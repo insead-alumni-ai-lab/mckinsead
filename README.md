@@ -38,6 +38,11 @@ npm run dev
 
 ### Steps
 
+For later production deployments, run this from the repository root:
+```bash
+./vercel-deploy.sh
+```
+
 1. **Set up Convex deployment**
    ```bash
    ./setup-convex.sh

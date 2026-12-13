@@ -9,7 +9,7 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,11 +21,10 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { EngagementData } from "./types";
+import { type EngagementData, parseApprovedGates } from "./types";
 
 // ─── Types ──────────────────────────────────────────────────────────
 interface ScopingData {
@@ -56,15 +55,8 @@ export function ScopingPanel({
   engagementId: Id<"engagements">;
 }) {
   const saved = parseScopingData(engagement.scopingData);
-  const savedGates: string[] = engagement.gatesApproved
-    ? (() => {
-        try {
-          return JSON.parse(engagement.gatesApproved!);
-        } catch {
-          return [];
-        }
-      })()
-    : [];
+  const savedGates = parseApprovedGates(engagement.gatesApproved);
+  const gateOneApproved = savedGates.includes("G1");
 
   // ── Mode: "input" = user describes problem | "review" = SCQA shown ──
   const hasScqa = Boolean(
@@ -90,13 +82,18 @@ export function ScopingPanel({
 
   // ── UI state ──
   const [inferring, setInferring] = useState(false);
+  const [savingApproval, setSavingApproval] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [approved, setApproved] = useState(savedGates.includes("G1"));
+  const [approved, setApproved] = useState(gateOneApproved);
 
   // ── Convex hooks ──
-  const updateStage = useMutation(api.engagements.updateStage);
   const saveStageData = useMutation(api.engagements.saveStageData);
+  const setGateApproval = useMutation(api.engagements.setGateApproval);
   const inferSCQA = useAction(api.frameworkAi.inferSCQA);
+
+  useEffect(() => {
+    setApproved(gateOneApproved);
+  }, [gateOneApproved]);
 
   // ── Save helper ──
   const persistScopingData = useCallback(
@@ -165,20 +162,31 @@ export function ScopingPanel({
     setError(null);
   }, []);
 
-  const handleApprove = () => {
+  const handleApprove = async () => {
     const newApproved = !approved;
-    setApproved(newApproved);
-    const gates = newApproved
-      ? [...savedGates.filter(g => g !== "G1"), "G1"]
-      : savedGates.filter(g => g !== "G1");
-    // Persist full scoping data (including problemDescription) before approving
-    persistScopingData();
-    saveStageData({
-      id: engagementId,
-      gatesApproved: JSON.stringify(gates),
+    const scopingData = JSON.stringify({
+      problemDescription,
+      situation,
+      complication,
+      question,
+      answer,
     });
-    if (newApproved) {
-      updateStage({ id: engagementId, stage: "frameworks", progress: 14 });
+    setSavingApproval(true);
+    setError(null);
+    try {
+      await setGateApproval({
+        id: engagementId,
+        gate: "G1",
+        approved: newApproved,
+        stageData: scopingData,
+      });
+      setApproved(newApproved);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not update Gate G1.",
+      );
+    } finally {
+      setSavingApproval(false);
     }
   };
 
@@ -336,13 +344,20 @@ export function ScopingPanel({
                 variant={approved ? "outline" : "default"}
                 className="gap-2"
                 onClick={handleApprove}
+                disabled={savingApproval}
               >
-                {approved ? (
+                {savingApproval ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : approved ? (
                   <Check className="size-4" />
                 ) : (
                   <Shield className="size-4" />
                 )}
-                {approved ? "G1 Approved" : "Approve G1"}
+                {savingApproval
+                  ? "Saving..."
+                  : approved
+                    ? "G1 Approved"
+                    : "Approve G1"}
               </Button>
             </div>
           </>

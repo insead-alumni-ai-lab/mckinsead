@@ -1,11 +1,13 @@
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import {
   CheckCircle2,
   GitBranch,
   LayoutList,
+  Loader2,
   Network,
   Plus,
   Shield,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
@@ -28,7 +30,7 @@ import {
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { EngagementData } from "./types";
+import { type EngagementData, parseApprovedGates } from "./types";
 
 export function HypothesisPanel({
   engagement,
@@ -68,22 +70,91 @@ export function HypothesisPanel({
     saved ?? [{ id: "H1", text: "", status: "open", children: [] }],
   );
   const [viewMode, setViewMode] = useState<"tree" | "list">("tree");
+  const [generating, setGenerating] = useState(false);
+  const [approvingGate, setApprovingGate] = useState(false);
+  const [gateError, setGateError] = useState("");
   const saveStageData = useMutation(api.engagements.saveStageData);
+  const setGateApproval = useMutation(api.engagements.setGateApproval);
+  const generateHypothesisTree = useAction(
+    api.frameworkAi.generateHypothesisTree,
+  );
+  const gateApproved = parseApprovedGates(engagement.gatesApproved).includes(
+    "G3",
+  );
+
+  const approveHypothesisTree = async () => {
+    setApprovingGate(true);
+    setGateError("");
+    try {
+      await setGateApproval({
+        id: engagementId,
+        gate: "G3",
+        approved: true,
+        stageData: JSON.stringify(hypotheses),
+      });
+    } catch (err) {
+      setGateError(
+        err instanceof Error ? err.message : "Could not approve Gate G3.",
+      );
+    } finally {
+      setApprovingGate(false);
+    }
+  };
+
+  const handleGenerateHypothesisTree = async () => {
+    setGenerating(true);
+    try {
+      const result = await generateHypothesisTree({ engagementId });
+      if (result.success && result.hypotheses) {
+        setHypotheses(result.hypotheses);
+      } else {
+        console.error("Hypothesis generation failed:", result.error);
+      }
+    } catch (err) {
+      console.error("Hypothesis generation failed:", err);
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   // Auto-save on any change (debounced)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSavedDataRef = useRef(JSON.stringify(hypotheses));
   useEffect(() => {
+    const hypothesisData = JSON.stringify(hypotheses);
+    if (hypothesisData === lastSavedDataRef.current) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    const previousSavedData = lastSavedDataRef.current;
     saveTimerRef.current = setTimeout(() => {
-      saveStageData({
+      lastSavedDataRef.current = hypothesisData;
+      void saveStageData({
         id: engagementId,
-        hypothesisData: JSON.stringify(hypotheses),
+        hypothesisData,
+      }).catch(err => {
+        lastSavedDataRef.current = previousSavedData;
+        console.error("Could not save hypothesis tree:", err);
       });
     }, 1000);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, [hypotheses, saveStageData, engagementId]);
+
+  const saveHypothesesImmediately = (next: Hypothesis[]) => {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    const hypothesisData = JSON.stringify(next);
+    const previousSavedData = lastSavedDataRef.current;
+    lastSavedDataRef.current = hypothesisData;
+    setHypotheses(next);
+    setGateError("");
+    void saveStageData({ id: engagementId, hypothesisData }).catch(err => {
+      lastSavedDataRef.current = previousSavedData;
+      const message =
+        err instanceof Error ? err.message : "Unknown save error.";
+      setGateError(`Could not save the hypothesis status: ${message}`);
+      console.error("Could not save hypothesis status:", err);
+    });
+  };
 
   const completedFrameworks = frameworkDataList.filter(
     f => f.status === "done",
@@ -181,6 +252,28 @@ export function HypothesisPanel({
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant={
+                hypotheses.length === 1 && !hypotheses[0].text
+                  ? "default"
+                  : "outline"
+              }
+              className="gap-2 text-xs"
+              onClick={handleGenerateHypothesisTree}
+              disabled={generating}
+            >
+              {generating ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : (
+                <Sparkles className="size-3" />
+              )}
+              {generating
+                ? "Generating..."
+                : hypotheses.length === 1 && !hypotheses[0].text
+                  ? "Generate Hypothesis Tree"
+                  : "Regenerate Hypothesis Tree"}
+            </Button>
             <button
               onClick={() => setViewMode("tree")}
               className={`p-1.5 rounded text-xs ${viewMode === "tree" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
@@ -264,7 +357,7 @@ export function HypothesisPanel({
             <div className="flex justify-center mb-2">
               <div className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold shadow-md">
                 {engagement.question ||
-                  engagement.company + " — Strategic Question"}
+                  `${engagement.company} — Strategic Question`}
               </div>
             </div>
             {/* Vertical connector */}
@@ -312,7 +405,7 @@ export function HypothesisPanel({
                           onValueChange={val => {
                             const next = [...hypotheses];
                             next[hi] = { ...next[hi], status: val };
-                            setHypotheses(next);
+                            saveHypothesesImmediately(next);
                           }}
                         >
                           <SelectTrigger className="h-5 w-20 text-[10px] ml-auto">
@@ -411,7 +504,7 @@ export function HypothesisPanel({
                                         ...next[hi].children[ci],
                                         status: val,
                                       };
-                                      setHypotheses(next);
+                                      saveHypothesesImmediately(next);
                                     }}
                                   >
                                     <SelectTrigger className="h-4 w-16 text-[9px] ml-auto">
@@ -496,7 +589,7 @@ export function HypothesisPanel({
                       onValueChange={val => {
                         const next = [...hypotheses];
                         next[hi] = { ...next[hi], status: val };
-                        setHypotheses(next);
+                        saveHypothesesImmediately(next);
                       }}
                     >
                       <SelectTrigger className="h-5 w-24 text-[10px]">
@@ -565,7 +658,7 @@ export function HypothesisPanel({
                                 ...next[hi].children[ci],
                                 status: val,
                               };
-                              setHypotheses(next);
+                              saveHypothesesImmediately(next);
                             }}
                           >
                             <SelectTrigger className="h-5 w-16 text-[9px]">
@@ -636,10 +729,32 @@ export function HypothesisPanel({
         >
           <Plus className="size-3" /> Add Hypothesis
         </Button>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
-          <Shield className="size-4 text-primary shrink-0" />
-          Gate G3: Approve hypothesis tree before proceeding to analysis
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Shield className="size-4 shrink-0 text-primary" />
+            Gate G3: Approve the hypothesis tree before analysis
+          </div>
+          <Button
+            size="sm"
+            className="gap-2"
+            onClick={approveHypothesisTree}
+            disabled={approvingGate || gateApproved || generating}
+          >
+            {approvingGate ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : gateApproved ? (
+              <CheckCircle2 className="size-4" />
+            ) : (
+              <Shield className="size-4" />
+            )}
+            {approvingGate
+              ? "Approving..."
+              : gateApproved
+                ? "G3 Approved"
+                : "Approve G3 and continue"}
+          </Button>
         </div>
+        {gateError && <p className="text-sm text-destructive">{gateError}</p>}
       </CardContent>
     </Card>
   );

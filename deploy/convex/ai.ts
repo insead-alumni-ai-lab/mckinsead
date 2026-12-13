@@ -4,9 +4,15 @@
  * Uses the configurable LLM client from llm.ts.
  * Providers, models, and endpoints are set via environment variables.
  */
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { chatCompletion, listProviders } from "./llm";
+import {
+  callLLMChat,
+  chatCompletion,
+  listProviders,
+  resolveAiConfig,
+} from "./llm";
 
 /**
  * General-purpose chat completion action.
@@ -72,7 +78,10 @@ export const strategyAnalysis = action({
     context: v.optional(v.string()),
   },
   returns: v.string(),
-  handler: async (_ctx, { prompt, framework, context }) => {
+  handler: async (ctx, { prompt, framework, context }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
     const systemPrompt = [
       "You are a senior strategy consultant trained in McKinsey-style problem solving.",
       "Apply structured frameworks (MECE, hypothesis-driven, so-what discipline).",
@@ -83,10 +92,9 @@ export const strategyAnalysis = action({
       .filter(Boolean)
       .join(" ");
 
-    return chatCompletion({
-      messages: [{ role: "user", content: prompt }],
-      systemPrompt,
-      temperature: 0.3,
-    });
+    const aiConfig = await resolveAiConfig(ctx, userId);
+    return callLLMChat(aiConfig, systemPrompt, [
+      { role: "user", content: prompt },
+    ]);
   },
 });

@@ -72,6 +72,8 @@ const schema = defineSchema({
     // Persisted stage data (JSON-stringified)
     scopingData: v.optional(v.string()), // SCQA framework
     hypothesisData: v.optional(v.string()), // Hypothesis tree
+    analysisData: v.optional(v.string()), // Hypothesis test analysis
+    analysisInputs: v.optional(v.string()), // User-provided evidence for analysis gaps
     synthesisData: v.optional(v.string()), // Pyramid principle
     communicationData: v.optional(v.string()), // Slide structure
     gatesApproved: v.optional(v.string()), // JSON array of approved gates

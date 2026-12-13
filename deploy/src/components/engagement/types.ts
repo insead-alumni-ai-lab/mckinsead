@@ -30,9 +30,23 @@ export interface EngagementData {
   progress: number;
   scopingData?: string | null;
   hypothesisData?: string | null;
+  analysisData?: string | null;
+  analysisInputs?: string | null;
   synthesisData?: string | null;
   communicationData?: string | null;
   gatesApproved?: string | null;
+}
+
+export function parseApprovedGates(value?: string | null): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((gate): gate is string => typeof gate === "string")
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 export interface FrameworkProps {

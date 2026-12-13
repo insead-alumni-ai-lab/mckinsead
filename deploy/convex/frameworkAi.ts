@@ -351,6 +351,166 @@ export const generateAll = action({
   },
 });
 
+/** Generate an MECE hypothesis tree from scoping and completed framework data. */
+export const generateHypothesisTree = action({
+  args: {
+    engagementId: v.id("engagements"),
+  },
+  returns: v.object({
+    success: v.boolean(),
+    hypotheses: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          text: v.string(),
+          status: v.string(),
+          evidence: v.optional(v.string()),
+          priority: v.optional(v.string()),
+          children: v.array(
+            v.object({
+              id: v.string(),
+              text: v.string(),
+              status: v.string(),
+              evidence: v.optional(v.string()),
+              priority: v.optional(v.string()),
+            }),
+          ),
+        }),
+      ),
+    ),
+    error: v.optional(v.string()),
+  }),
+  handler: async (ctx, { engagementId }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return { success: false, error: "Not authenticated" };
+
+    const engagement = await ctx.runQuery(api.engagements.get, {
+      id: engagementId,
+    });
+    if (!engagement) return { success: false, error: "Engagement not found" };
+
+    const frameworkData = await ctx.runQuery(
+      api.frameworkData.listByEngagement,
+      { engagementId },
+    );
+    const completedFrameworks = frameworkData
+      .filter(item => item.status === "done" && item.data !== "{}")
+      .map(item => {
+        try {
+          return `### ${item.framework}\n${sanitizeForLLM(item.data)}`;
+        } catch {
+          return "";
+        }
+      })
+      .filter(Boolean)
+      .join("\n\n");
+
+    let scopingContext = "";
+    if (engagement.scopingData) {
+      scopingContext = `\n### SCQA Scoping\n${sanitizeForLLM(engagement.scopingData)}`;
+    }
+
+    const prompt = `You are a senior strategy consultant building a hypothesis tree.
+
+Company: ${sanitizeForLLM(engagement.company)}
+Industry: ${sanitizeForLLM(engagement.industry)}
+Strategic Question: ${sanitizeForLLM(engagement.question || "")}
+Geographies: ${sanitizeForLLM(engagement.geographies || "")}
+Competitors: ${sanitizeForLLM(engagement.competitors || "")}
+${scopingContext}
+${completedFrameworks ? `\n## Completed Framework Evidence\n${completedFrameworks}` : ""}
+
+Create 3-5 governing hypotheses that are mutually exclusive and collectively exhaustive (MECE) for the strategic question. Each governing hypothesis must have 2-4 testable sub-hypotheses.
+
+Use only this JSON shape:
+[
+  {
+    "id": "H1",
+    "text": "A specific, testable governing hypothesis",
+    "status": "open",
+    "evidence": "Key evidence or data gap",
+    "priority": "high",
+    "children": [
+      {
+        "id": "H1.1",
+        "text": "A specific, falsifiable sub-hypothesis",
+        "status": "open",
+        "evidence": "What would confirm or reject it",
+        "priority": "high"
+      }
+    ]
+  }
+]
+
+Status must be open, testing, confirmed, or rejected. Priority must be high, medium, or low. Respond ONLY with valid JSON, with no markdown or explanation.`;
+
+    try {
+      const aiConfig = await resolveAiConfig(ctx, engagement.userId);
+      const rawResponse = await callLLMPrompt(aiConfig, prompt);
+      const parsed = parseJsonResponse(rawResponse);
+      if (!Array.isArray(parsed)) {
+        throw new Error("AI returned an invalid hypothesis tree");
+      }
+
+      const hypotheses = parsed.map((item, index) => {
+        const root = item as Record<string, unknown>;
+        const children = Array.isArray(root.children) ? root.children : [];
+        const status =
+          typeof root.status === "string" &&
+          ["open", "testing", "confirmed", "rejected"].includes(root.status)
+            ? root.status
+            : "open";
+        const priority =
+          typeof root.priority === "string" &&
+          ["high", "medium", "low"].includes(root.priority)
+            ? root.priority
+            : "medium";
+        return {
+          id: `H${index + 1}`,
+          text: typeof root.text === "string" ? root.text : "",
+          status,
+          ...(typeof root.evidence === "string"
+            ? { evidence: root.evidence }
+            : {}),
+          priority,
+          children: children.map((child, childIndex) => {
+            const sub = child as Record<string, unknown>;
+            const childStatus =
+              typeof sub.status === "string" &&
+              ["open", "testing", "confirmed", "rejected"].includes(sub.status)
+                ? sub.status
+                : "open";
+            const childPriority =
+              typeof sub.priority === "string" &&
+              ["high", "medium", "low"].includes(sub.priority)
+                ? sub.priority
+                : "medium";
+            return {
+              id: `H${index + 1}.${childIndex + 1}`,
+              text: typeof sub.text === "string" ? sub.text : "",
+              status: childStatus,
+              ...(typeof sub.evidence === "string"
+                ? { evidence: sub.evidence }
+                : {}),
+              priority: childPriority,
+            };
+          }),
+        };
+      });
+
+      await ctx.runMutation(api.engagements.saveStageData, {
+        id: engagementId,
+        hypothesisData: JSON.stringify(hypotheses),
+      });
+
+      return { success: true, hypotheses };
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      return { success: false, error: errorMessage };
+    }
+  },
+});
+
 /**
  * Infer SCQA (Situation / Complication / Question / Answer) from a
  * plain-text problem description using the LLM.

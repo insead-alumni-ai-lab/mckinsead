@@ -32,7 +32,11 @@ import {
   SynthesisPanel,
 } from "@/components/engagement/StagePanels";
 // Extracted sub-components (#5 — EngagementPage split)
-import type { FrameworkTab, Stage } from "@/components/engagement/types";
+import {
+  type FrameworkTab,
+  parseApprovedGates,
+  type Stage,
+} from "@/components/engagement/types";
 import { FA, FaIcon } from "@/components/FaIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +101,7 @@ export function EngagementPage() {
   const [showVersions, setShowVersions] = useState(false);
   const [versionLabel, setVersionLabel] = useState("");
   const [savingVersion, setSavingVersion] = useState(false);
+  const [stageNavigationError, setStageNavigationError] = useState("");
 
   // ─── Load engagement from Convex ─────────────────────────
   const engagement = useQuery(api.engagements.get, { id: engagementId });
@@ -118,10 +123,50 @@ export function EngagementPage() {
 
   // Sync stage from engagement
   useEffect(() => {
-    if (engagement?.stage) {
-      setCurrentStage(engagement.stage as Stage);
+    if (!engagement?.stage) return;
+    const stageIndex = STAGES.findIndex(stage => stage.id === engagement.stage);
+    const approvedGates = new Set(parseApprovedGates(engagement.gatesApproved));
+    const requiredGates = [
+      ...(stageIndex >= 1 ? ["G1"] : []),
+      ...(stageIndex >= 3 ? ["G3"] : []),
+      ...(stageIndex >= 5 ? ["G4"] : []),
+      ...(stageIndex >= 6 ? ["G5"] : []),
+    ];
+    const missingGate = requiredGates.find(gate => !approvedGates.has(gate));
+    if (missingGate) {
+      const returnStage: Record<string, Stage> = {
+        G1: "scoping",
+        G3: "hypothesis",
+        G4: "synthesis",
+        G5: "communication",
+      };
+      const stage = returnStage[missingGate];
+      setCurrentStage(stage);
+      if (engagement.stage !== stage) {
+        void updateStage({
+          id: engagementId,
+          stage,
+          progress: engagement.progress,
+        }).catch(err => {
+          setStageNavigationError(
+            err instanceof Error
+              ? err.message
+              : "Could not return to the stage that needs approval.",
+          );
+        });
+      }
+      return;
     }
-  }, [engagement?.stage]);
+
+    setCurrentStage(engagement.stage as Stage);
+    setStageNavigationError("");
+  }, [
+    engagement?.stage,
+    engagement?.gatesApproved,
+    engagement?.progress,
+    engagementId,
+    updateStage,
+  ]);
 
   // Get framework data by type
   const getFrameworkData = useCallback(
@@ -137,15 +182,41 @@ export function EngagementPage() {
   const generatingFrameworks =
     frameworkDataList?.filter(f => f.status === "generating").length ?? 0;
 
-  const handleStageChange = (stage: Stage) => {
-    setCurrentStage(stage);
+  const handleStageChange = async (stage: Stage) => {
     const stageIndex = STAGES.findIndex(s => s.id === stage);
+    const approvedGates = new Set(
+      parseApprovedGates(engagement?.gatesApproved),
+    );
+    const requiredGates = [
+      ...(stageIndex >= 1 ? ["G1"] : []),
+      ...(stageIndex >= 3 ? ["G3"] : []),
+      ...(stageIndex >= 5 ? ["G4"] : []),
+      ...(stageIndex >= 6 ? ["G5"] : []),
+    ];
+    const missingGate = requiredGates.find(gate => !approvedGates.has(gate));
+    if (missingGate) {
+      setStageNavigationError(
+        `Approve ${missingGate} before proceeding to ${stage}.`,
+      );
+      return;
+    }
+
     const progress = Math.round(((stageIndex + 1) / STAGES.length) * 100);
-    updateStage({
-      id: engagementId,
-      stage,
-      progress: Math.max(engagement?.progress ?? 0, progress),
-    });
+    setStageNavigationError("");
+    try {
+      await updateStage({
+        id: engagementId,
+        stage,
+        progress: Math.max(engagement?.progress ?? 0, progress),
+      });
+      setCurrentStage(stage);
+    } catch (err) {
+      setStageNavigationError(
+        err instanceof Error
+          ? err.message
+          : "Could not change the engagement stage.",
+      );
+    }
   };
 
   if (!engagement) {
@@ -312,6 +383,11 @@ export function EngagementPage() {
       {/* Workflow Stepper */}
       <Card>
         <CardContent className="py-3">
+          {stageNavigationError && (
+            <p className="mb-3 text-sm text-destructive" role="alert">
+              {stageNavigationError}
+            </p>
+          )}
           <div className="flex items-center gap-1 overflow-x-auto">
             {STAGES.map((stage, i) => {
               const isCurrent = stage.id === currentStage;
@@ -453,11 +529,26 @@ export function EngagementPage() {
           frameworkDataList={frameworkDataList ?? []}
         />
       )}
-      {currentStage === "analysis" && <AnalysisPanel />}
-      {currentStage === "synthesis" && (
-        <SynthesisPanel engagement={engagement} engagementId={engagementId} />
+      {currentStage === "analysis" && (
+        <AnalysisPanel
+          engagement={engagement}
+          frameworkDataList={frameworkDataList ?? []}
+        />
       )}
-      {currentStage === "communication" && <CommunicationPanel />}
+      {currentStage === "synthesis" && (
+        <SynthesisPanel
+          engagement={engagement}
+          engagementId={engagementId}
+          frameworkDataList={frameworkDataList ?? []}
+        />
+      )}
+      {currentStage === "communication" && (
+        <CommunicationPanel
+          engagement={engagement}
+          engagementId={engagementId}
+          frameworkDataList={frameworkDataList ?? []}
+        />
+      )}
       {currentStage === "export" && (
         <ExportPanel
           engagement={engagement}

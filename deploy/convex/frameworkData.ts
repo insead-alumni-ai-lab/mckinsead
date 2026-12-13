@@ -78,6 +78,38 @@ export const save = mutation({
       )
       .unique();
 
+    const frameworkChanged = existing
+      ? existing.data !== args.data
+      : args.data !== "{}";
+    if (frameworkChanged) {
+      let approvedGates: unknown = [];
+      try {
+        approvedGates = JSON.parse(eng.gatesApproved ?? "[]");
+      } catch {
+        approvedGates = [];
+      }
+      if (Array.isArray(approvedGates)) {
+        const remainingGates = approvedGates.filter(
+          gate =>
+            typeof gate === "string" && !["G3", "G4", "G5"].includes(gate),
+        );
+        if (remainingGates.length !== approvedGates.length) {
+          const patch: { gatesApproved: string; stage?: string } = {
+            gatesApproved: JSON.stringify(remainingGates),
+          };
+          if (
+            approvedGates.includes("G3") &&
+            ["analysis", "synthesis", "communication", "export"].includes(
+              eng.stage,
+            )
+          ) {
+            patch.stage = "hypothesis";
+          }
+          await ctx.db.patch(eng._id, patch);
+        }
+      }
+    }
+
     if (existing) {
       await ctx.db.patch(existing._id, {
         data: args.data,

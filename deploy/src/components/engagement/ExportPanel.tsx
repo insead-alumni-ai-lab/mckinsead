@@ -19,7 +19,16 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { downloadStrategyPptx } from "./strategyPptx";
 import type { EngagementData } from "./types";
+
+export const escapeHtml = (value: unknown) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 export function ExportPanel({
   engagement,
@@ -31,8 +40,9 @@ export function ExportPanel({
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
 }) {
   const [format, setFormat] = useState("pdf");
-  const [theme, setTheme] = useState("navy");
+  const [theme, setTheme] = useState<"navy" | "minimal" | "dark">("navy");
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   const frameworkLabels: Record<string, string> = {
     swot: "SWOT Analysis",
@@ -66,6 +76,40 @@ export function ExportPanel({
         }
       })()
     : null;
+  const communicationData = engagement.communicationData
+    ? (() => {
+        try {
+          return JSON.parse(engagement.communicationData!);
+        } catch {
+          return null;
+        }
+      })()
+    : null;
+  const communicationSlides = Array.isArray(communicationData?.slides)
+    ? communicationData.slides
+        .filter(
+          (
+            slide: unknown,
+          ): slide is { title: string; body: string; sources?: unknown } =>
+            typeof slide === "object" &&
+            slide !== null &&
+            "title" in slide &&
+            typeof slide.title === "string" &&
+            "body" in slide &&
+            typeof slide.body === "string",
+        )
+        .map(slide => ({
+          title: slide.title,
+          body: slide.body,
+          sources:
+            "sources" in slide && Array.isArray(slide.sources)
+              ? slide.sources.filter(
+                  (source: unknown): source is string =>
+                    typeof source === "string",
+                )
+              : [],
+        }))
+    : [];
 
   const themeColors: Record<
     string,
@@ -93,6 +137,7 @@ export function ExportPanel({
 
   const handleExport = async () => {
     setExporting(true);
+    setExportError("");
     try {
       const t = themeColors[theme];
       const now = new Date().toLocaleDateString("en-US", {
@@ -120,7 +165,7 @@ export function ExportPanel({
               ["strengths", "weaknesses", "opportunities", "threats"]
                 .map(
                   q =>
-                    `<div style="background:${t.lightBg};border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:13px;margin:0 0 8px;text-transform:uppercase">${q}</h4><ul style="margin:0;padding-left:18px;font-size:11px">${(d[q] || []).map((i: string) => `<li style="margin-bottom:4px">${i}</li>`).join("")}</ul></div>`,
+                    `<div style="background:${t.lightBg};border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:13px;margin:0 0 8px;text-transform:uppercase">${escapeHtml(q)}</h4><ul style="margin:0;padding-left:18px;font-size:11px">${(d[q] || []).map((i: string) => `<li style="margin-bottom:4px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
                 )
                 .join("") +
               `</div>`;
@@ -129,14 +174,134 @@ export function ExportPanel({
             content = Object.entries(d)
               .map(
                 ([k, items]) =>
-                  `<div style="margin-bottom:8px"><span style="display:inline-block;background:${t.bg};color:white;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;margin-bottom:4px">${k}</span><ul style="margin:4px 0 0;padding-left:18px;font-size:11px">${(items as string[]).map((i: string) => `<li style="margin-bottom:2px">${i}</li>`).join("")}</ul></div>`,
+                  `<div style="margin-bottom:8px"><span style="display:inline-block;background:${t.bg};color:white;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;margin-bottom:4px">${escapeHtml(k)}</span><ul style="margin:4px 0 0;padding-left:18px;font-size:11px">${(items as string[]).map((i: string) => `<li style="margin-bottom:2px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
               )
               .join("");
+          } else if (fw.framework === "porter5") {
+            const d = parsed as {
+              forces?: Array<{
+                name?: string;
+                intensity?: number;
+                notes?: string;
+              }>;
+            };
+            content = (d.forces || [])
+              .map(force => {
+                const intensity = Math.max(
+                  1,
+                  Math.min(5, Number(force.intensity) || 1),
+                );
+                return `<div style="margin-bottom:8px;border:1px solid #ddd;border-radius:8px;padding:10px"><div style="display:flex;justify-content:space-between;gap:12px"><h4 style="color:${t.bg};font-size:12px;margin:0">${escapeHtml(force.name)}</h4><strong style="font-size:11px">Intensity ${intensity}/5</strong></div><p style="font-size:11px;margin:6px 0 0">${escapeHtml(force.notes) || "—"}</p></div>`;
+              })
+              .join("");
+          } else if (fw.framework === "bcg") {
+            const d = parsed as {
+              products?: Array<{
+                name?: string;
+                growth?: number;
+                share?: number;
+                revenue?: number;
+                quadrant?: string;
+              }>;
+            };
+            const quadrants: Record<string, string> = {
+              star: "Star",
+              "cash-cow": "Cash Cow",
+              "question-mark": "Question Mark",
+              dog: "Dog",
+            };
+            content =
+              `<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Product / BU</th><th style="text-align:right;border-bottom:1px solid #ddd;padding:6px">Growth</th><th style="text-align:right;border-bottom:1px solid #ddd;padding:6px">Rel. Share</th><th style="text-align:right;border-bottom:1px solid #ddd;padding:6px">Revenue</th><th style="text-align:center;border-bottom:1px solid #ddd;padding:6px">Quadrant</th></tr></thead><tbody>` +
+              (d.products || [])
+                .map(
+                  product =>
+                    `<tr><td style="border-bottom:1px solid #eee;padding:6px;font-weight:600">${escapeHtml(product.name)}</td><td style="text-align:right;border-bottom:1px solid #eee;padding:6px">${escapeHtml(product.growth)}%</td><td style="text-align:right;border-bottom:1px solid #eee;padding:6px">${escapeHtml(product.share)}%</td><td style="text-align:right;border-bottom:1px solid #eee;padding:6px">$${escapeHtml(product.revenue)}M</td><td style="text-align:center;border-bottom:1px solid #eee;padding:6px">${escapeHtml(quadrants[product.quadrant || ""] || product.quadrant)}</td></tr>`,
+                )
+                .join("") +
+              `</tbody></table>`;
+          } else if (fw.framework === "ansoff") {
+            const d = parsed as {
+              cells?: Array<{
+                label?: string;
+                risk?: string;
+                strategies?: string[];
+              }>;
+            };
+            content =
+              `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">` +
+              (d.cells || [])
+                .map(
+                  cell =>
+                    `<div style="border:1px solid #ddd;border-radius:8px;padding:10px"><div style="display:flex;justify-content:space-between;gap:8px"><h4 style="color:${t.bg};font-size:12px;margin:0">${escapeHtml(cell.label)}</h4><strong style="font-size:10px">Risk: ${escapeHtml(cell.risk)}</strong></div><ul style="margin:8px 0 0;padding-left:18px;font-size:11px">${(cell.strategies || []).map(strategy => `<li>${escapeHtml(strategy)}</li>`).join("")}</ul></div>`,
+                )
+                .join("") +
+              `</div>`;
+          } else if (fw.framework === "sipoc") {
+            const d = parsed as {
+              rows?: Array<{
+                suppliers?: string;
+                inputs?: string;
+                process?: string;
+                outputs?: string;
+                customers?: string;
+              }>;
+            };
+            content =
+              `<table style="width:100%;border-collapse:collapse;font-size:10px"><thead><tr>${["Suppliers", "Inputs", "Process", "Outputs", "Customers"].map(header => `<th style="text-align:left;border-bottom:1px solid #ddd;padding:5px;color:${t.bg}">${header}</th>`).join("")}</tr></thead><tbody>` +
+              (d.rows || [])
+                .map(
+                  row =>
+                    `<tr>${["suppliers", "inputs", "process", "outputs", "customers"].map(key => `<td style="vertical-align:top;border-bottom:1px solid #eee;padding:5px">${escapeHtml(row[key as keyof typeof row]) || "—"}</td>`).join("")}</tr>`,
+                )
+                .join("") +
+              `</tbody></table>`;
+          } else if (fw.framework === "value_chain") {
+            const d = parsed as {
+              primary?: Array<{
+                activity?: string;
+                cost?: number;
+                diff?: string;
+                notes?: string;
+              }>;
+              support?: string[];
+            };
+            const support =
+              d.support && d.support.length > 0
+                ? `<div style="margin-bottom:10px"><h4 style="color:${t.bg};font-size:12px;margin:0 0 6px">Support Activities</h4>${d.support.map(item => `<span style="display:inline-block;margin:0 4px 4px 0;background:${t.lightBg};border-radius:12px;padding:3px 8px;font-size:10px">${escapeHtml(item)}</span>`).join("")}</div>`
+                : "";
+            content =
+              support +
+              `<div style="display:grid;grid-template-columns:repeat(${Math.max(1, (d.primary || []).length)},1fr);gap:6px">` +
+              (d.primary || [])
+                .map(
+                  activity =>
+                    `<div style="border:1px solid #ddd;border-radius:8px;padding:8px"><h4 style="color:${t.bg};font-size:11px;margin:0 0 5px">${escapeHtml(activity.activity)}</h4><strong style="font-size:10px">Cost: ${escapeHtml(activity.cost)}%</strong><p style="font-size:10px;margin:5px 0">Diff: ${escapeHtml(activity.diff) || "—"}</p><p style="font-size:10px;margin:0">${escapeHtml(activity.notes) || "—"}</p></div>`,
+                )
+                .join("") +
+              `</div>`;
+          } else if (fw.framework === "root_cause") {
+            const d = parsed as {
+              problem?: string;
+              whys?: string[];
+              ishikawa?: Array<{ name?: string; items?: string[] }>;
+            };
+            const problem = d.problem
+              ? `<div style="border:1px solid #d99;border-radius:8px;background:#fff5f5;padding:10px;margin-bottom:10px;text-align:center"><strong style="font-size:12px">Problem: ${escapeHtml(d.problem)}</strong></div>`
+              : "";
+            const whys =
+              d.whys && d.whys.length > 0
+                ? `<div>${d.whys.map((why, i) => `<div style="margin-bottom:6px;border-left:3px solid ${i === d.whys!.length - 1 ? "#c62828" : t.bg};padding:5px 8px"><strong style="font-size:10px">Why ${i + 1}${i === d.whys!.length - 1 ? " — Root Cause" : ""}</strong><p style="font-size:11px;margin:3px 0 0">${escapeHtml(why) || "—"}</p></div>`).join("")}</div>`
+                : "";
+            const ishikawa =
+              d.ishikawa && d.ishikawa.length > 0
+                ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${d.ishikawa.map(category => `<div style="border:1px solid #ddd;border-radius:8px;padding:8px"><h4 style="color:${t.bg};font-size:11px;margin:0 0 5px">${escapeHtml(category.name)}</h4><ul style="margin:0;padding-left:16px;font-size:10px">${(category.items || []).map(item => `<li style="margin-bottom:3px">${escapeHtml(item)}</li>`).join("")}</ul></div>`).join("")}</div>`
+                : "";
+            content = problem + whys + ishikawa;
           } else {
-            content = `<pre style="font-size:10px;white-space:pre-wrap;background:${t.lightBg};padding:12px;border-radius:8px">${JSON.stringify(parsed, null, 2)}</pre>`;
+            content = `<pre style="font-size:10px;white-space:pre-wrap;background:${t.lightBg};padding:12px;border-radius:8px">${escapeHtml(JSON.stringify(parsed, null, 2))}</pre>`;
           }
 
-          return `<div style="page-break-inside:avoid;margin-bottom:24px"><h3 style="color:${t.bg};font-size:16px;border-bottom:2px solid ${t.bg};padding-bottom:4px;margin-bottom:12px">${label}</h3>${content}</div>`;
+          return `<div style="page-break-inside:avoid;margin-bottom:24px"><h3 style="color:${t.bg};font-size:16px;border-bottom:2px solid ${t.bg};padding-bottom:4px;margin-bottom:12px">${escapeHtml(label)}</h3>${content}</div>`;
         })
         .join("");
 
@@ -149,7 +314,7 @@ export function ExportPanel({
             ${["situation", "complication", "question", "answer"]
               .map(
                 k =>
-                  `<div style="background:${t.lightBg};border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:12px;margin:0 0 6px;text-transform:uppercase">${k}</h4><p style="font-size:11px;margin:0">${scopingData[k] || "—"}</p></div>`,
+                  `<div style="background:${t.lightBg};border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:12px;margin:0 0 6px;text-transform:uppercase">${escapeHtml(k)}</h4><p style="font-size:11px;margin:0">${escapeHtml(scopingData[k] || "—")}</p></div>`,
               )
               .join("")}
           </div>
@@ -163,33 +328,55 @@ export function ExportPanel({
           <h3 style="color:${t.bg};font-size:16px;border-bottom:2px solid ${t.bg};padding-bottom:4px;margin-bottom:12px">Synthesis — Pyramid Principle</h3>
           <div style="text-align:center;background:${t.lightBg};border:2px solid ${t.bg};border-radius:8px;padding:16px;margin-bottom:12px">
             <div style="font-size:10px;color:${t.bg};font-weight:600;text-transform:uppercase;margin-bottom:4px">Governing Thought</div>
-            <p style="font-size:13px;font-weight:600;margin:0">${synthesisData.governingThought || "—"}</p>
+            <p style="font-size:13px;font-weight:600;margin:0">${escapeHtml(synthesisData.governingThought || "—")}</p>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
             ${(synthesisData.keyLines || [])
               .map(
                 (line: string, i: number) =>
-                  `<div style="background:${t.lightBg};border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:11px;margin:0 0 6px">Key Line ${i + 1}</h4><p style="font-size:11px;margin:0">${line || "—"}</p></div>`,
+                  `<div style="background:${t.lightBg};border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:11px;margin:0 0 6px">Key Line ${i + 1}</h4><p style="font-size:11px;margin:0">${escapeHtml(line || "—")}</p></div>`,
               )
               .join("")}
           </div>
         </div>`
         : "";
 
-      const htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${engagement.company} — Strategy Report</title>
+      const communicationSection =
+        communicationSlides.length > 0
+          ? `<div style="margin-top:32px"><h2 style="color:${t.bg};font-size:20px;border-bottom:2px solid ${t.bg};padding-bottom:6px;margin-bottom:16px">Communication — Slide Deck</h2>${communicationSlides
+              .map(
+                (slide, index) =>
+                  `<div style="page-break-inside:avoid;border:1px solid #ddd;border-radius:8px;padding:14px;margin-bottom:12px"><div style="color:${t.accent};font-size:10px;text-transform:uppercase;margin-bottom:6px">Slide ${index + 1}</div><h3 style="color:${t.bg};font-size:15px;margin:0 0 8px">${escapeHtml(slide.title)}</h3><p style="font-size:12px;line-height:1.5;white-space:pre-wrap;margin:0">${escapeHtml(slide.body)}</p>${slide.sources.length ? `<p style="font-size:9px;color:#666;margin:8px 0 0">Sources: ${slide.sources.map(escapeHtml).join(", ")}</p>` : ""}</div>`,
+              )
+              .join("")}</div>`
+          : "";
+
+      const htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(engagement.company)} — Strategy Report</title>
 <style>@media print{body{margin:0}}</style></head><body style="font-family:'Helvetica Neue',Arial,sans-serif;max-width:800px;margin:0 auto;padding:40px;color:#333">
 <div style="background:${t.bg};color:white;padding:40px;border-radius:12px;margin-bottom:32px;text-align:center">
-  <h1 style="margin:0 0 8px;font-size:28px">${engagement.company}</h1>
-  <p style="margin:0;opacity:0.85;font-size:14px">Strategic Analysis — ${engagement.industry}</p>
-  ${engagement.question ? `<p style="margin:12px 0 0;opacity:0.7;font-size:12px">${engagement.question}</p>` : ""}
-  <p style="margin:16px 0 0;opacity:0.5;font-size:10px">${now} · Generated by mckinsead</p>
+  <h1 style="margin:0 0 8px;font-size:28px">${escapeHtml(engagement.company)}</h1>
+  <p style="margin:0;opacity:0.85;font-size:14px">Strategic Analysis — ${escapeHtml(engagement.industry)}</p>
+  ${engagement.question ? `<p style="margin:12px 0 0;opacity:0.7;font-size:12px">${escapeHtml(engagement.question)}</p>` : ""}
+  <p style="margin:16px 0 0;opacity:0.5;font-size:10px">${escapeHtml(now)} · Generated by mckinsead</p>
 </div>
-${scqaSection}${fwSections}${synthesisSection}
+${scqaSection}${fwSections}${synthesisSection}${communicationSection}
 <div style="text-align:center;color:#999;font-size:9px;margin-top:40px;padding-top:16px;border-top:1px solid #eee">Generated by mckinsead — Agentic Strategy Cockpit</div>
 </body></html>`;
 
       if (format === "pptx") {
-        // Export as structured JSON for PowerPoint import
+        if (communicationSlides.length === 0) {
+          throw new Error(
+            "Generate a communication slide deck before exporting to PowerPoint.",
+          );
+        }
+        await downloadStrategyPptx({
+          company: engagement.company,
+          industry: engagement.industry,
+          question: engagement.question ?? undefined,
+          slides: communicationSlides,
+          theme,
+        });
+      } else if (format === "json") {
         const slideData = {
           title: engagement.company,
           subtitle: `Strategic Analysis — ${engagement.industry}`,
@@ -197,6 +384,7 @@ ${scqaSection}${fwSections}${synthesisSection}
           date: now,
           scoping: scopingData || null,
           synthesis: synthesisData || null,
+          slides: communicationSlides,
           frameworks: completedFrameworks.map(fw => ({
             name: frameworkLabels[fw.framework] || fw.framework,
             key: fw.framework,
@@ -231,6 +419,9 @@ ${scqaSection}${fwSections}${synthesisSection}
       }
     } catch (err) {
       console.error("Export failed:", err);
+      setExportError(
+        err instanceof Error ? err.message : "The strategy export failed.",
+      );
     } finally {
       setExporting(false);
     }
@@ -275,6 +466,14 @@ ${scqaSection}${fwSections}${synthesisSection}
               )}
               Pyramid Principle Synthesis
             </div>
+            <div className="flex items-center gap-1.5">
+              {communicationSlides.length > 0 ? (
+                <Check className="size-3 text-green-600" />
+              ) : (
+                <Minus className="size-3" />
+              )}
+              Communication Slides
+            </div>
           </div>
         </div>
 
@@ -294,9 +493,15 @@ ${scqaSection}${fwSections}${synthesisSection}
             },
             {
               id: "pptx",
-              label: "PowerPoint / JSON",
-              desc: "Slide-ready data export",
+              label: "PowerPoint (.pptx)",
+              desc: "Editable presentation deck",
               icon: "fa-solid fa-file-powerpoint",
+            },
+            {
+              id: "json",
+              label: "Structured JSON",
+              desc: "Slide and framework data",
+              icon: "fa-solid fa-code",
             },
           ].map(f => (
             <button
@@ -317,7 +522,14 @@ ${scqaSection}${fwSections}${synthesisSection}
 
         <div className="space-y-2">
           <Label>Theme</Label>
-          <Select value={theme} onValueChange={setTheme}>
+          <Select
+            value={theme}
+            onValueChange={value => {
+              if (value === "navy" || value === "minimal" || value === "dark") {
+                setTheme(value);
+              }
+            }}
+          >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -342,6 +554,12 @@ ${scqaSection}${fwSections}${synthesisSection}
           )}
           {exporting ? "Generating..." : `Export as ${format.toUpperCase()}`}
         </Button>
+
+        {exportError && (
+          <p className="text-sm text-destructive" role="alert">
+            {exportError}
+          </p>
+        )}
 
         {completedFrameworks.length === 0 && (
           <p className="text-xs text-amber-600 text-center">

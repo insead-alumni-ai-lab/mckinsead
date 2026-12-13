@@ -3,6 +3,131 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 
+const STAGE_ORDER = [
+  "scoping",
+  "frameworks",
+  "hypothesis",
+  "analysis",
+  "synthesis",
+  "communication",
+  "export",
+];
+
+const GATE_STAGES = {
+  G1: {
+    stage: "scoping",
+    nextStage: "frameworks",
+    invalidates: ["G1", "G3", "G4", "G5"],
+  },
+  G3: {
+    stage: "hypothesis",
+    nextStage: "analysis",
+    invalidates: ["G3", "G4", "G5"],
+  },
+  G4: {
+    stage: "synthesis",
+    nextStage: "communication",
+    invalidates: ["G4", "G5"],
+  },
+  G5: { stage: "communication", nextStage: "export", invalidates: ["G5"] },
+} as const;
+
+type GateId = keyof typeof GATE_STAGES;
+
+function parseApprovedGates(value?: string): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((gate): gate is string => typeof gate === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function validateGateData(gate: GateId, raw: string | undefined) {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw ?? "");
+  } catch {
+    throw new Error(`${gate} cannot be approved until its content is saved.`);
+  }
+
+  if (gate === "G1") {
+    if (
+      !isRecord(data) ||
+      !["situation", "complication", "question", "answer"].every(key =>
+        isNonEmptyString(data[key]),
+      )
+    ) {
+      throw new Error("Complete all four SCQA fields before approving G1.");
+    }
+    return;
+  }
+
+  if (gate === "G3") {
+    if (
+      !Array.isArray(data) ||
+      data.length === 0 ||
+      !data.every(
+        hypothesis =>
+          isRecord(hypothesis) &&
+          isNonEmptyString(hypothesis.text) &&
+          Array.isArray(hypothesis.children) &&
+          hypothesis.children.length > 0 &&
+          hypothesis.children.every(
+            child => isRecord(child) && isNonEmptyString(child.text),
+          ),
+      )
+    ) {
+      throw new Error(
+        "Add a non-empty hypothesis tree with at least one sub-hypothesis per branch before approving G3.",
+      );
+    }
+    return;
+  }
+
+  if (gate === "G4") {
+    if (
+      !isRecord(data) ||
+      !isNonEmptyString(data.governingThought) ||
+      !Array.isArray(data.keyLines) ||
+      data.keyLines.length !== 3 ||
+      !data.keyLines.every(isNonEmptyString)
+    ) {
+      throw new Error(
+        "Complete the governing thought and all three key lines before approving G4.",
+      );
+    }
+    return;
+  }
+
+  if (
+    !isRecord(data) ||
+    !Array.isArray(data.slides) ||
+    data.slides.length < 3 ||
+    !data.slides.every(
+      slide =>
+        isRecord(slide) &&
+        isNonEmptyString(slide.title) &&
+        isNonEmptyString(slide.body),
+    )
+  ) {
+    throw new Error(
+      "Create at least three slides with a title and body before approving G5.",
+    );
+  }
+}
+
 // ─── Queries ──────────────────────────────────────────────────
 
 /** List all engagements for the current user (newest first). */
@@ -191,6 +316,23 @@ export const updateStage = mutation({
     if (!userId) throw new Error("Not authenticated");
     const eng = await ctx.db.get(id);
     if (!eng || eng.userId !== userId) throw new Error("Not found");
+    if (stage !== undefined) {
+      const targetIndex = STAGE_ORDER.indexOf(stage);
+      if (targetIndex === -1) throw new Error("Invalid engagement stage");
+      const approved = new Set(parseApprovedGates(eng.gatesApproved));
+      const requiredGates = [
+        ...(targetIndex >= 1 ? ["G1"] : []),
+        ...(targetIndex >= 3 ? ["G3"] : []),
+        ...(targetIndex >= 5 ? ["G4"] : []),
+        ...(targetIndex >= 6 ? ["G5"] : []),
+      ];
+      const missingGate = requiredGates.find(gate => !approved.has(gate));
+      if (missingGate) {
+        throw new Error(
+          `Approve ${missingGate} before proceeding to ${stage}.`,
+        );
+      }
+    }
     const patch: Record<string, unknown> = {};
     if (stage !== undefined) patch.stage = stage;
     if (progress !== undefined) patch.progress = progress;
@@ -210,15 +352,99 @@ export const updateStage = mutation({
   },
 });
 
+/** Approve or revoke a workflow gate after validating its persisted stage data. */
+export const setGateApproval = mutation({
+  args: {
+    id: v.id("engagements"),
+    gate: v.union(
+      v.literal("G1"),
+      v.literal("G3"),
+      v.literal("G4"),
+      v.literal("G5"),
+    ),
+    approved: v.boolean(),
+    stageData: v.optional(v.string()),
+  },
+  handler: async (ctx, { id, gate, approved, stageData }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    const eng = await ctx.db.get(id);
+    if (!eng || eng.userId !== userId) throw new Error("Not found");
+
+    if (approved && eng.stage !== GATE_STAGES[gate].stage) {
+      throw new Error(
+        `Open the ${GATE_STAGES[gate].stage} stage to approve ${gate}.`,
+      );
+    }
+
+    const dataField = {
+      G1: "scopingData",
+      G3: "hypothesisData",
+      G4: "synthesisData",
+      G5: "communicationData",
+    } as const;
+    const data = stageData ?? eng[dataField[gate]];
+    if (approved) validateGateData(gate, data);
+
+    const gates = new Set(parseApprovedGates(eng.gatesApproved));
+    if (approved) {
+      const prerequisites: Partial<Record<GateId, GateId[]>> = {
+        G3: ["G1"],
+        G4: ["G1", "G3"],
+        G5: ["G1", "G3", "G4"],
+      };
+      const missingGate = prerequisites[gate]?.find(
+        prerequisite => !gates.has(prerequisite),
+      );
+      if (missingGate) {
+        throw new Error(`Approve ${missingGate} before approving ${gate}.`);
+      }
+      gates.add(gate);
+    } else {
+      for (const invalidatedGate of GATE_STAGES[gate].invalidates) {
+        gates.delete(invalidatedGate);
+      }
+    }
+
+    const patch: Record<string, unknown> = {
+      gatesApproved: JSON.stringify([...gates]),
+    };
+    if (stageData !== undefined) patch[dataField[gate]] = stageData;
+
+    const targetStage = GATE_STAGES[gate].stage;
+    const nextStage = GATE_STAGES[gate].nextStage;
+    if (approved) {
+      patch.stage = nextStage;
+      const nextProgress = Math.round(
+        ((STAGE_ORDER.indexOf(nextStage) + 1) / STAGE_ORDER.length) * 100,
+      );
+      patch.progress = Math.max(eng.progress, nextProgress);
+    } else if (
+      STAGE_ORDER.indexOf(eng.stage) > STAGE_ORDER.indexOf(targetStage)
+    ) {
+      patch.stage = targetStage;
+    }
+
+    await ctx.db.patch(id, patch);
+    await ctx.scheduler.runAfter(0, internal.audit.logAction, {
+      userId,
+      engagementId: id,
+      action: approved ? "engagement.gateApproved" : "engagement.gateRevoked",
+      details: JSON.stringify({ gate }),
+    });
+  },
+});
+
 /** Save stage-specific data (SCQA, hypothesis tree, synthesis, etc.). */
 export const saveStageData = mutation({
   args: {
     id: v.id("engagements"),
     scopingData: v.optional(v.string()),
     hypothesisData: v.optional(v.string()),
+    analysisData: v.optional(v.string()),
+    analysisInputs: v.optional(v.string()),
     synthesisData: v.optional(v.string()),
     communicationData: v.optional(v.string()),
-    gatesApproved: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
     const userId = await getAuthUserId(ctx);
@@ -230,12 +456,58 @@ export const saveStageData = mutation({
     if (data.scopingData !== undefined) patch.scopingData = data.scopingData;
     if (data.hypothesisData !== undefined)
       patch.hypothesisData = data.hypothesisData;
+    if (data.analysisData !== undefined) patch.analysisData = data.analysisData;
+    if (data.analysisInputs !== undefined)
+      patch.analysisInputs = data.analysisInputs;
     if (data.synthesisData !== undefined)
       patch.synthesisData = data.synthesisData;
     if (data.communicationData !== undefined)
       patch.communicationData = data.communicationData;
-    if (data.gatesApproved !== undefined)
-      patch.gatesApproved = data.gatesApproved;
+
+    const invalidated = new Set<string>();
+    if (
+      data.scopingData !== undefined &&
+      data.scopingData !== eng.scopingData
+    ) {
+      for (const gate of GATE_STAGES.G1.invalidates) invalidated.add(gate);
+    }
+    if (
+      data.hypothesisData !== undefined &&
+      data.hypothesisData !== eng.hypothesisData
+    ) {
+      for (const gate of GATE_STAGES.G3.invalidates) invalidated.add(gate);
+    }
+    if (
+      (data.analysisData !== undefined &&
+        data.analysisData !== eng.analysisData) ||
+      (data.analysisInputs !== undefined &&
+        data.analysisInputs !== eng.analysisInputs) ||
+      (data.synthesisData !== undefined &&
+        data.synthesisData !== eng.synthesisData)
+    ) {
+      for (const gate of GATE_STAGES.G4.invalidates) invalidated.add(gate);
+    }
+    if (
+      data.communicationData !== undefined &&
+      data.communicationData !== eng.communicationData
+    ) {
+      for (const gate of GATE_STAGES.G5.invalidates) invalidated.add(gate);
+    }
+    const approvedGates = parseApprovedGates(eng.gatesApproved);
+    const remainingGates = approvedGates.filter(gate => !invalidated.has(gate));
+    if (remainingGates.length !== approvedGates.length) {
+      patch.gatesApproved = JSON.stringify(remainingGates);
+      const earliestInvalidatedGate = (["G1", "G3", "G4", "G5"] as const).find(
+        gate => approvedGates.includes(gate) && invalidated.has(gate),
+      );
+      if (
+        earliestInvalidatedGate &&
+        STAGE_ORDER.indexOf(eng.stage) >
+          STAGE_ORDER.indexOf(GATE_STAGES[earliestInvalidatedGate].stage)
+      ) {
+        patch.stage = GATE_STAGES[earliestInvalidatedGate].stage;
+      }
+    }
 
     if (Object.keys(patch).length > 0) {
       await ctx.db.patch(id, patch);
@@ -279,6 +551,8 @@ export const clone = mutation({
       template: eng.template,
       scopingData: eng.scopingData,
       hypothesisData: eng.hypothesisData,
+      analysisData: eng.analysisData,
+      analysisInputs: eng.analysisInputs,
       synthesisData: eng.synthesisData,
       communicationData: eng.communicationData,
       gatesApproved: eng.gatesApproved,
