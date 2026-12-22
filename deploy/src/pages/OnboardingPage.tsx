@@ -240,11 +240,11 @@ export function OnboardingPage() {
         <div className="flex flex-wrap items-center justify-center gap-8 mt-12 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4" />
-            <span>SOC 2 Compliant</span>
+            <span>Your engagements stay private to your account</span>
           </div>
           <div className="flex items-center gap-2">
             <Key className="size-4" />
-            <span>BYOK keys never leave your browser</span>
+            <span>BYOK keys are stored securely on our servers, never shown again</span>
           </div>
           <div className="flex items-center gap-2">
             <Headphones className="size-4" />

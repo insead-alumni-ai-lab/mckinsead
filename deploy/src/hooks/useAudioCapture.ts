@@ -19,10 +19,37 @@ export interface UseAudioCaptureReturn {
   permission: PermissionState | "unsupported";
 }
 
+// Minimal Web Speech API types (not yet in TypeScript's DOM lib).
+interface SpeechRecognitionResultItem {
+  transcript: string;
+}
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  [index: number]: SpeechRecognitionResultItem;
+}
+interface SpeechRecognitionEvent {
+  resultIndex: number;
+  results: { length: number; [index: number]: SpeechRecognitionResult };
+}
+interface SpeechRecognitionErrorEvent {
+  error: string;
+}
+interface SpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
 declare global {
   interface Window {
-    SpeechRecognition: typeof SpeechRecognition | undefined;
-    webkitSpeechRecognition: typeof SpeechRecognition | undefined;
+    SpeechRecognition: (new () => SpeechRecognition) | undefined;
+    webkitSpeechRecognition: (new () => SpeechRecognition) | undefined;
   }
 }
 
@@ -31,7 +58,7 @@ const SpeechRecognitionAPI =
     ? window.SpeechRecognition ?? window.webkitSpeechRecognition
     : undefined;
 
-async function getMicPermission(): Promise<PermissionState> {
+async function getMicPermission(): Promise<PermissionState | "unsupported"> {
   try {
     const result = await navigator.permissions.query({
       name: "microphone" as PermissionName,

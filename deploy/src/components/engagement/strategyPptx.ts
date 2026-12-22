@@ -52,7 +52,6 @@ export async function downloadStrategyPptx(input: StrategyPptxInput) {
   pptx.theme = {
     headFontFace: "Aptos Display",
     bodyFontFace: "Aptos",
-    lang: "en-US",
   };
 
   const cover = pptx.addSlide();
@@ -128,7 +127,7 @@ export async function downloadStrategyPptx(input: StrategyPptxInput) {
       fontSize: 17,
       color: "FFFFFF",
       margin: 0,
-      valign: "mid",
+      valign: "middle",
       fit: "shrink",
     });
   }
@@ -221,8 +220,7 @@ export async function downloadStrategyPptx(input: StrategyPptxInput) {
       color: colors.text,
       breakLine: false,
       bullet: { indent: 18 },
-      hanging: 4,
-      paraSpaceAfterPt: 12,
+      paraSpaceAfter: 12,
       valign: "top",
       margin: 0,
       fit: "shrink",
@@ -261,8 +259,7 @@ export async function downloadStrategyPptx(input: StrategyPptxInput) {
       fontSize: 12,
       color: colors.text,
       bullet: content.sources.length ? { indent: 13 } : undefined,
-      hanging: 3,
-      paraSpaceAfterPt: 8,
+      paraSpaceAfter: 8,
       valign: "top",
       margin: 0,
       fit: "shrink",

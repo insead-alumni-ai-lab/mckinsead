@@ -228,7 +228,7 @@ export function ScopingPanel({
                 }
                 rows={5}
                 className="text-sm"
-                captureOptions={{ model: "whisper-base", language: "en" }}
+                captureOptions={{ language: "en" }}
                 onTranscription={text => {
                   setProblemDescription(prev => {
                     const trimmed = prev.trim();
