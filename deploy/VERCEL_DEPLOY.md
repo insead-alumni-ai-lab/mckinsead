@@ -18,9 +18,14 @@ cd deploy
 In Vercel dashboard → Settings → Environment Variables, add:
 
 ```
-VITE_CONVEX_URL=https://your-project.convex.cloud
-CONVEX_DEPLOY_KEY=your-deploy-key
+CONVEX_DEPLOY_KEY=<production deploy key>   # Production environment only
+CONVEX_DEPLOY_KEY=<preview deploy key>      # Preview environment only
 ```
+
+Do not copy the same `CONVEX_DEPLOY_KEY` into both environments: the build
+deploys Convex functions, so a production key in Preview would let
+pull-request code target the production backend. `VITE_CONVEX_URL` is set
+automatically by `convex deploy` during the build.
 
 Get these values by running:
 ```bash
@@ -32,7 +37,7 @@ grep CONVEX_DEPLOY_KEY .env.local
 ### 3. Deploy
 Vercel will automatically:
 - Detect Vite framework
-- Run `npm run build` (which runs `npx convex dev --once` first)
+- Run `npx convex codegen && npx convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd 'npm run build'` (deploys Convex functions, then builds the frontend)
 - Deploy to `dist/` directory
 - Provide `*.vercel.app` URL
 
@@ -52,7 +57,7 @@ Vercel will automatically:
 ### vercel.json (already configured)
 ```json
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "npx convex codegen && npx convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd 'npm run build'",
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
@@ -77,7 +82,7 @@ Vercel will automatically:
 
 ### Build Configuration
 - **Framework**: Vite (auto-detected)
-- **Build Command**: `npm run build` (runs `npx convex dev --once` first)
+- **Build Command**: `npx convex codegen && npx convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd 'npm run build'`
 - **Output Directory**: `dist`
 - **Install Command**: `npm install` (default)
 
