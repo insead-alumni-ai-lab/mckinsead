@@ -6,6 +6,7 @@
  */
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { requireEngagementAccess } from "./access";
 import { mutation, query } from "./_generated/server";
 
 // ─── Queries ──────────────────────────────────────────────────
@@ -145,8 +146,11 @@ export const setStatus = mutation({
     error: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    // Owner or editor only, consistent with save().
+    await requireEngagementAccess(ctx, args.engagementId, [
+      "owner",
+      "editor",
+    ]);
 
     const existing = await ctx.db
       .query("frameworkData")

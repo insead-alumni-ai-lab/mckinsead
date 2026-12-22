@@ -37,7 +37,10 @@ export const chat = action({
     maxTokens: v.optional(v.number()),
   },
   returns: v.string(),
-  handler: async (_ctx, args) => {
+  handler: async (ctx, args) => {
+    // Auth-gated: this spends platform (env-var) AI credits.
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
     return chatCompletion({
       messages: args.messages,
       systemPrompt: args.systemPrompt,
@@ -62,7 +65,9 @@ export const providers = action({
       baseUrl: v.string(),
     }),
   ),
-  handler: async () => {
+  handler: async ctx => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
     return listProviders();
   },
 });

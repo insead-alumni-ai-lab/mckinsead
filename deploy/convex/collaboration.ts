@@ -5,14 +5,16 @@
 
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { getEngagementAccess } from "./access";
 import { mutation, query } from "./_generated/server";
 
 /** List shared links for an engagement. */
 export const listShares = query({
   args: { engagementId: v.id("engagements") },
   handler: async (ctx, { engagementId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
+    // Owner only: share rows contain invite tokens and recipient emails.
+    const access = await getEngagementAccess(ctx, engagementId);
+    if (!access || access.role !== "owner") return [];
     return await ctx.db
       .query("shares")
       .withIndex("by_engagementId", q => q.eq("engagementId", engagementId))

@@ -5,10 +5,10 @@
  * Sanitizes user inputs before LLM calls (#6).
  */
 
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
 import { action, mutation, query } from "./_generated/server";
+import { getEngagementAccess, requireEngagementAccess } from "./access";
 import { callLLMChat, resolveAiConfig, sanitizeForLLM } from "./llm";
 
 // ─── Queries ──────────────────────────────────────────────────────────
@@ -19,8 +19,10 @@ import { callLLMChat, resolveAiConfig, sanitizeForLLM } from "./llm";
 export const list = query({
   args: { engagementId: v.id("engagements") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
+    // Owner or active share recipient only — never leak another
+    // engagement's conversation to any logged-in user.
+    const access = await getEngagementAccess(ctx, args.engagementId);
+    if (!access) return [];
 
     return await ctx.db
       .query("chatMessages")
@@ -48,6 +50,14 @@ export const addMessage = mutation({
     stage: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // Authenticated owner/editor/commenter only. Viewers are read-only.
+    // (sendMessage calls this via runMutation, which carries the
+    // caller's auth identity.)
+    await requireEngagementAccess(ctx, args.engagementId, [
+      "owner",
+      "editor",
+      "commenter",
+    ]);
     return await ctx.db.insert("chatMessages", {
       engagementId: args.engagementId,
       role: args.role,
@@ -64,8 +74,8 @@ export const addMessage = mutation({
 export const clearHistory = mutation({
   args: { engagementId: v.id("engagements") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    // Owner only: clearing history is destructive.
+    await requireEngagementAccess(ctx, args.engagementId, ["owner"]);
 
     const messages = await ctx.db
       .query("chatMessages")
