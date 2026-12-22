@@ -2,7 +2,9 @@
  * User AI Config — per-user API keys, models, and base URLs for BYOK users.
  *
  * Users configure their own provider credentials from the Settings page.
- * Keys are stored server-side in Convex (encrypted at rest by Convex).
+ * Keys are stored server-side in Convex and never returned to the
+ * client (list() exposes only apiKeySet). Application-level
+ * encryption of keys at rest is a planned follow-up.
  */
 
 import { getAuthUserId } from "@convex-dev/auth/server";

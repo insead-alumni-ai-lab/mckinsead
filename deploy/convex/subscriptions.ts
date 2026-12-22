@@ -83,12 +83,22 @@ export const chooseBYOK = mutation({
       .unique();
 
     if (existingSub) {
-      await ctx.db.patch(existingSub._id, {
-        plan: "free",
-        mode: "byok",
-        status: "active",
-        sessionsLimit: PLAN_LIMITS.free.sessionsLimit,
-      });
+      // Never silently downgrade a paid subscription: choosing BYOK
+      // must not cancel Starter/Premium the user is paying for.
+      // Paid users manage/cancel via the Stripe billing portal.
+      const hasPaidPlan =
+        existingSub.plan !== "free" &&
+        (existingSub.status === "active" ||
+          existingSub.status === "trialing" ||
+          existingSub.status === "past_due");
+      if (!hasPaidPlan) {
+        await ctx.db.patch(existingSub._id, {
+          plan: "free",
+          mode: "byok",
+          status: "active",
+          sessionsLimit: PLAN_LIMITS.free.sessionsLimit,
+        });
+      }
     } else {
       await ctx.db.insert("subscriptions", {
         userId,
