@@ -97,13 +97,13 @@ export const createCheckout = action({
       "subscription_data[metadata][plan]": plan,
     })) as { url: string };
 
-    // Save customer ID now
-    await ctx.runMutation(internal.stripe.upsertSubscription, {
+    // Record the Stripe customer ID only. The paid plan is activated
+    // exclusively by the signed webhook (checkout.session.completed /
+    // customer.subscription.*) once payment actually succeeds —
+    // creating or cancelling a Checkout session grants nothing.
+    await ctx.runMutation(internal.stripe.recordStripeCustomer, {
       userId,
-      plan,
-      mode: "cloud",
       stripeCustomerId: customerId,
-      status: "active",
     });
 
     return { url: session.url };
@@ -141,6 +141,39 @@ export const internalGetSubscription = internalQuery({
       .query("subscriptions")
       .withIndex("by_userId", q => q.eq("userId", userId))
       .unique();
+  },
+});
+
+/**
+ * Remember a user's Stripe customer ID without touching their plan.
+ * Used when a Checkout session is created; plan activation happens
+ * only in the webhook handler after payment.
+ */
+export const recordStripeCustomer = internalMutation({
+  args: {
+    userId: v.id("users"),
+    stripeCustomerId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("subscriptions")
+      .withIndex("by_userId", q => q.eq("userId", args.userId))
+      .unique();
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        stripeCustomerId: args.stripeCustomerId,
+      });
+    } else {
+      await ctx.db.insert("subscriptions", {
+        userId: args.userId,
+        plan: "free",
+        mode: "byok",
+        stripeCustomerId: args.stripeCustomerId,
+        status: "active",
+        sessionsUsed: 0,
+        sessionsLimit: PLAN_LIMITS.free.sessionsLimit,
+      });
+    }
   },
 });
 

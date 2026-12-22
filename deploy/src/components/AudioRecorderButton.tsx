@@ -1,4 +1,4 @@
-import { Loader2, Mic, MicOff, TriangleAlert } from "lucide-react";
+import { Mic, MicOff, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   type AudioCaptureStatus,

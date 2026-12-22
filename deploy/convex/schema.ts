@@ -35,7 +35,7 @@ const schema = defineSchema({
   userProfiles: defineTable({
     userId: v.id("users"),
     onboardingComplete: v.boolean(),
-    // For BYOK users — they store their own key client-side (never sent to us)
+    // "byok" = user supplies their own provider key (stored server-side in userAiConfig); "cloud" = platform keys
     aiMode: v.optional(v.union(v.literal("byok"), v.literal("cloud"))),
   }).index("by_userId", ["userId"]),
 

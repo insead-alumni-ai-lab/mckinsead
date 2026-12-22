@@ -252,7 +252,7 @@ export function ChatSidebar({
               rows={2}
               className="resize-none text-sm"
               disabled={sending}
-              captureOptions={{ model: "whisper-base", language: "en" }}
+              captureOptions={{ language: "en" }}
               onTranscription={text => {
                 setInput(prev => {
                   const trimmed = prev.trim();

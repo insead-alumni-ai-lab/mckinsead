@@ -54,13 +54,17 @@ http.route({
     const sigHeader = request.headers.get("stripe-signature");
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-    // Verify signature if secret is configured
-    if (webhookSecret) {
-      const valid = await verifyStripeSignature(body, sigHeader, webhookSecret);
-      if (!valid) {
-        console.error("Stripe webhook: invalid signature");
-        return new Response("Invalid signature", { status: 401 });
-      }
+    // Signature verification is mandatory: without a configured
+    // secret we cannot trust the event, so refuse it rather than
+    // activating subscriptions from unsigned payloads.
+    if (!webhookSecret) {
+      console.error("Stripe webhook: STRIPE_WEBHOOK_SECRET not set");
+      return new Response("Webhook not configured", { status: 500 });
+    }
+    const valid = await verifyStripeSignature(body, sigHeader, webhookSecret);
+    if (!valid) {
+      console.error("Stripe webhook: invalid signature");
+      return new Response("Invalid signature", { status: 401 });
     }
 
     let event: {
@@ -69,6 +73,10 @@ http.route({
         object: {
           id?: string;
           customer?: string;
+          // On checkout.session.* events: the subscription ID and
+          // whether payment actually completed.
+          subscription?: string;
+          payment_status?: string;
           status?: string;
           metadata?: Record<string, string>;
           current_period_start?: number;
@@ -93,7 +101,17 @@ http.route({
     ) {
       const userId = obj.metadata?.convex_user_id;
       const plan = obj.metadata?.plan;
-      if (userId && plan && (plan === "starter" || plan === "premium")) {
+      // A completed Checkout session only counts once payment succeeded.
+      const checkoutPaid =
+        event.type !== "checkout.session.completed" ||
+        obj.payment_status === "paid" ||
+        obj.payment_status === "no_payment_required";
+      if (
+        checkoutPaid &&
+        userId &&
+        plan &&
+        (plan === "starter" || plan === "premium")
+      ) {
         // Map Stripe status to our status
         let status: "active" | "past_due" | "canceled" | "trialing" = "active";
         if (obj.status === "past_due") status = "past_due";
@@ -105,7 +123,13 @@ http.route({
           plan,
           mode: "cloud",
           stripeCustomerId: obj.customer,
-          stripeSubscriptionId: obj.id,
+          // checkout.session.* carries the subscription ID in
+          // `subscription` (obj.id is the session); subscription
+          // events carry it in obj.id.
+          stripeSubscriptionId:
+            event.type === "checkout.session.completed"
+              ? obj.subscription
+              : obj.id,
           status,
         });
 
