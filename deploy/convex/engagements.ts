@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
+import { getEngagementAccess, requireEngagementAccess } from "./access";
 import {
   SAMPLE_TEMPLATE,
   sampleEngagement,
@@ -155,33 +156,8 @@ export const list = query({
 export const get = query({
   args: { id: v.id("engagements") },
   handler: async (ctx, { id }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return null;
-    const eng = await ctx.db.get(id);
-    if (!eng) return null;
-
-    // Owner check
-    if (eng.userId === userId) return eng;
-
-    // Collaboration check (#3): look up shares for this engagement + user email
-    const user = await ctx.db.get(userId);
-    if (!user) return null;
-    const email = (user as Record<string, unknown>).email as string | undefined;
-    if (email) {
-      const share = await ctx.db
-        .query("shares")
-        .withIndex("by_engagementId", q => q.eq("engagementId", id))
-        .filter(q =>
-          q.and(
-            q.eq(q.field("sharedWithEmail"), email),
-            q.eq(q.field("active"), true),
-          ),
-        )
-        .first();
-      if (share) return eng;
-    }
-
-    return null;
+    const access = await getEngagementAccess(ctx, id);
+    return access?.engagement ?? null;
   },
 });
 
@@ -326,10 +302,9 @@ export const updateStage = mutation({
     progress: v.optional(v.number()),
   },
   handler: async (ctx, { id, stage, progress }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(id);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
+    const userId = access.userId;
+    const eng = access.engagement;
     if (stage !== undefined) {
       const targetIndex = STAGE_ORDER.indexOf(stage);
       if (targetIndex === -1) throw new Error("Invalid engagement stage");
@@ -380,10 +355,9 @@ export const setGateApproval = mutation({
     stageData: v.optional(v.string()),
   },
   handler: async (ctx, { id, gate, approved, stageData }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(id);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
+    const userId = access.userId;
+    const eng = access.engagement;
 
     if (approved && eng.stage !== GATE_STAGES[gate].stage) {
       throw new Error(
@@ -461,10 +435,8 @@ export const saveStageData = mutation({
     communicationData: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(id);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
+    const eng = access.engagement;
 
     const patch: Record<string, string> = {};
     if (data.scopingData !== undefined) patch.scopingData = data.scopingData;
@@ -529,14 +501,18 @@ export const saveStageData = mutation({
   },
 });
 
-/** Clone an engagement (deep copy with all stage data). */
+/** Clone an engagement to your own account (anyone with access). */
 export const clone = mutation({
   args: { id: v.id("engagements") },
   handler: async (ctx, { id }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(id);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    const access = await requireEngagementAccess(ctx, id, [
+      "owner",
+      "editor",
+      "commenter",
+      "viewer",
+    ]);
+    const userId = access.userId;
+    const eng = access.engagement;
 
     // Check session limit
     const sub = await ctx.db
@@ -641,13 +617,22 @@ export const remove = mutation({
       details: JSON.stringify({ company: eng.company, industry: eng.industry }),
     });
 
-    // Remove attached sources with the engagement (sprint 4).
-    const sources = await ctx.db
-      .query("engagementSources")
-      .withIndex("by_engagementId", q => q.eq("engagementId", id))
-      .collect();
-    for (const source of sources) {
-      await ctx.db.delete(source._id);
+    // Remove attached data with the engagement (sources sprint 4;
+    // shares/framework/chat/versions sprint 7 — no orphaned access).
+    for (const table of [
+      "engagementSources",
+      "shares",
+      "frameworkData",
+      "chatMessages",
+      "engagementVersions",
+    ] as const) {
+      const rows = await ctx.db
+        .query(table)
+        .withIndex("by_engagementId", q => q.eq("engagementId", id))
+        .collect();
+      for (const row of rows) {
+        await ctx.db.delete(row._id);
+      }
     }
 
     await ctx.db.delete(id);
