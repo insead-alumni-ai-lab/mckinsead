@@ -345,8 +345,11 @@ export function DashboardPage() {
               <DialogHeader>
                 <DialogTitle>Describe your decision or problem</DialogTitle>
                 <DialogDescription>
-                  Autopilot frames the decision, runs the diagnosis, and builds
-                  your deck — pausing only for your approval at each checkpoint.
+                  Don't worry about phrasing it perfectly — most people don't
+                  know how to describe a problem. First step: we reformulate it
+                  together into Situation / Complications / Key Questions for
+                  your approval, then autopilot runs the diagnosis and builds
+                  your deck.
                   {sessionsRemaining > 0 && (
                     <span className="block mt-1 text-xs">
                       This will use 1 of your {sessionsRemaining} remaining
@@ -360,7 +363,7 @@ export function DashboardPage() {
                 <div className="space-y-2">
                   <Label>Your decision or problem *</Label>
                   <TextareaWithMic
-                    placeholder="e.g. Growth has stalled for two quarters. Should we cut prices, launch a cheaper tier, or double down on enterprise?"
+                    placeholder="Tell it as it comes, in French or English. e.g. Growth has stalled for two quarters, a competitor cut prices, I don't know whether to follow or move upmarket…"
                     value={autopilotProblem}
                     onChange={e => setAutopilotProblem(e.target.value)}
                     onTranscription={t => setAutopilotProblem(t)}
@@ -415,7 +418,10 @@ export function DashboardPage() {
               <DialogHeader>
                 <DialogTitle>New Strategy Engagement</DialogTitle>
                 <DialogDescription>
-                  Define the company and strategic question to analyze.
+                  Define the company and describe the situation in your own
+                  words — the first step inside will reformulate it into a clear
+                  problem (Situation / Complications / Key Questions) for your
+                  approval.
                   {sessionsRemaining > 0 && (
                     <span className="block mt-1 text-xs">
                       This will use 1 of your {sessionsRemaining} remaining
@@ -443,9 +449,9 @@ export function DashboardPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Strategic Question</Label>
+                  <Label>Your situation / problem, in your own words</Label>
                   <TextareaWithMic
-                    placeholder="e.g., Should we expand into the European market?"
+                    placeholder="e.g. Sales are flat, a competitor is cheaper, should we expand into Europe or defend home first? (French or English)"
                     value={question}
                     onChange={e => setQuestion(e.target.value)}
                     onTranscription={t => setQuestion(t)}
