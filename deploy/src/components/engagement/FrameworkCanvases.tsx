@@ -33,6 +33,8 @@ import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { visualForFramework } from "./chartData";
+import { FrameworkVisual } from "./FrameworkVisual";
 import type { FrameworkProps } from "./types";
 
 export function GenerateAllButton({
@@ -308,6 +310,9 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
       </CardHeader>
       <CardContent>
         <FrameworkStatusBanner data={data ?? undefined} />
+        <FrameworkVisual
+          visual={visualForFramework("swot", data?.data, data?.status)}
+        />
         {!hasData && data?.status !== "generating" && (
           <EmptyFramework name="SWOT" />
         )}
@@ -601,6 +606,9 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <FrameworkStatusBanner data={data ?? undefined} />
+        <FrameworkVisual
+          visual={visualForFramework("porter5", data?.data, data?.status)}
+        />
         {!hasData && data?.status !== "generating" && (
           <EmptyFramework name="Porter's Five Forces" />
         )}
@@ -771,6 +779,9 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <FrameworkStatusBanner data={data ?? undefined} />
+        <FrameworkVisual
+          visual={visualForFramework("bcg", data?.data, data?.status)}
+        />
         {!hasData && data?.status !== "generating" && (
           <EmptyFramework name="BCG Matrix" />
         )}
@@ -1192,6 +1203,9 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <FrameworkStatusBanner data={data ?? undefined} />
+        <FrameworkVisual
+          visual={visualForFramework("value_chain", data?.data, data?.status)}
+        />
         {!hasData && data?.status !== "generating" && (
           <EmptyFramework name="Value Chain" />
         )}

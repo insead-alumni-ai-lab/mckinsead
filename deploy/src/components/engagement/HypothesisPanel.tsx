@@ -30,6 +30,8 @@ import {
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { visualForHypotheses } from "./chartData";
+import { FrameworkVisual } from "./FrameworkVisual";
 import { type EngagementData, parseApprovedGates } from "./types";
 
 export function HypothesisPanel({
@@ -292,6 +294,9 @@ export function HypothesisPanel({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        <FrameworkVisual
+          visual={visualForHypotheses(engagement.hypothesisData)}
+        />
         {/* MECE Coverage Bar */}
         <div className="bg-muted/50 rounded-lg p-3">
           <div className="flex items-center justify-between mb-2">

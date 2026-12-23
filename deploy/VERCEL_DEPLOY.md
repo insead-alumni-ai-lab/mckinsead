@@ -184,3 +184,11 @@ The `vercel.json` rewrites handle SPA routing:
 2. **Test**: Verify all features work with Convex backend
 3. **Monitor**: Check Vercel dashboard for usage/bandwidth
 4. **Scale**: Upgrade if you exceed free tier limits
+
+## Plan / visibility note
+
+The Vercel Hobby plan cannot deploy from a private GitHub organisation
+repository, and Hobby is for non-commercial use. While this repository is
+public, Hobby deploys work; before commercial launch (paid Founder plan),
+move to Vercel Pro or an alternative host that supports private repos
+(e.g. Cloudflare Pages).

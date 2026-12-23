@@ -73,6 +73,24 @@ const FRAMEWORKS = [
   "Root Cause (5 Whys + Ishikawa)",
 ];
 
+const SHIPPED_FEATURES = [
+  "Autopilot: one problem in, guided run to a deck, pausing only at your checkpoints",
+  "Web research (Tavily) and your own documents attached as citable sources",
+  "Citations on sourced claims; estimates labelled as estimates, never dressed as facts",
+  "8 frameworks with inline visuals, hypothesis tree and data-gap test plan",
+  "Share with your co-founder or board: viewer, commenter and editor roles",
+  "Board-ready PowerPoint export with appendix visuals and a deck quality check",
+  "Free trial with cloud AI included — no API key needed; Founder plan €49/month",
+];
+
+const SAMPLE_SLIDES = [
+  "Grow revenue without opening more cafés",
+  "Retention is the cheapest growth we have",
+  "Wholesale turns spare roastery capacity into margin",
+  "A fourth café can wait",
+  "Next 90 days",
+];
+
 export function LandingPage() {
   const { isAuthenticated } = useConvexAuth();
 
@@ -179,6 +197,89 @@ export function LandingPage() {
                 <span className="text-sm font-medium">{fw}</span>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Proof: sample deck + before/after (sprint 9). The sample is
+          the in-app Northwind Coffee example — labelled as a sample,
+          no invented testimonials, logos or metrics. */}
+      <section className="px-4 py-16">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-2">
+            See what comes out
+          </h2>
+          <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
+            Below is the sample engagement built into the app — a fictional
+            coffee business deciding how to grow. Explore it yourself in the
+            free trial; your own deck is built from your decision, your sources
+            and your approvals.
+          </p>
+          <div className="grid md:grid-cols-2 gap-6 items-start">
+            <div className="space-y-4">
+              <div className="rounded-xl border p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                  Before
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  “Growth has stalled. Should we open another café, push
+                  subscriptions, or sell wholesale?” — a decision stuck in your
+                  head, argued from gut feel.
+                </p>
+              </div>
+              <div className="rounded-xl border border-primary/40 p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-2">
+                  After
+                </p>
+                <p className="text-sm">
+                  A framed decision, 8-lens diagnosis with cited sources,
+                  hypotheses with a test plan and labelled data gaps, and a deck
+                  whose titles already make the argument — ready to export to
+                  PowerPoint.
+                </p>
+              </div>
+              <ul className="space-y-2 text-sm">
+                {SHIPPED_FEATURES.map(feature => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border shadow-sm overflow-hidden">
+              <div className="bg-muted/60 px-5 py-3 flex items-center justify-between">
+                <span className="text-sm font-semibold">
+                  Northwind Coffee — sample deck
+                </span>
+                <span className="text-[11px] font-medium rounded-full border px-2 py-0.5">
+                  Sample
+                </span>
+              </div>
+              <ol className="divide-y">
+                {SAMPLE_SLIDES.map((title, i) => (
+                  <li key={title} className="px-5 py-4 flex gap-3">
+                    <span className="text-xs text-muted-foreground mt-0.5">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p className="font-medium text-sm">{title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Action title — the slide makes one point, sources
+                        footnoted, estimates labelled.
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <div className="px-5 py-4 bg-muted/40">
+                <Button className="gap-2" asChild>
+                  <Link to={isAuthenticated ? "/dashboard" : "/signup"}>
+                    Explore the sample free <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
