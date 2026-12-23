@@ -44,14 +44,14 @@ const PROVIDER_DEFAULTS = {
   anthropic: {
     label: "Anthropic",
     initial: "A",
-    defaultModel: "claude-sonnet-4-20250514",
+    defaultModel: "claude-sonnet-5-6",
     defaultBaseUrl: "https://api.anthropic.com",
     keyPlaceholder: "sk-ant-api03-...",
   },
   openai: {
     label: "OpenAI",
     initial: "O",
-    defaultModel: "gpt-4o",
+    defaultModel: "gpt-6.2-sol",
     defaultBaseUrl: "https://api.openai.com/v1",
     keyPlaceholder: "sk-...",
   },
@@ -78,7 +78,7 @@ export function SettingsPage() {
 
   // AI config
   const userAiConfigs = useQuery(api.userAiConfig.list) ?? [];
-  const saveAiConfig = useMutation(api.userAiConfig.save);
+  const saveAiConfig = useAction(api.userAiConfig.save);
   const removeAiConfig = useMutation(api.userAiConfig.remove);
 
   // Subscription
@@ -379,8 +379,8 @@ export function SettingsPage() {
             AI Providers
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            Configure your API keys and model preferences. Keys are stored
-            securely on the server.
+            Configure your API keys and model preferences. Keys are encrypted at
+            rest on the server and never shown again.
           </p>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -538,9 +538,9 @@ export function SettingsPage() {
             );
           })}
           <p className="text-xs text-muted-foreground px-1">
-            Your API keys are stored securely and only used to make requests on
-            your behalf. Supports custom endpoints (Azure OpenAI, vLLM, Ollama,
-            LiteLLM, etc.) via Base URL.
+            Your API keys are encrypted at rest (AES-256-GCM) and only used to
+            make requests on your behalf. Supports custom endpoints (Azure
+            OpenAI, vLLM, Ollama, LiteLLM, etc.) via Base URL.
           </p>
         </CardContent>
       </Card>

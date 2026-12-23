@@ -1,8 +1,7 @@
 /**
  * Sources panel (sprint 4) — attach evidence to an engagement.
- * Uploads are text-based files read in the browser (.txt/.md/
- * .csv/.json) or pasted text; PDFs are not parsed yet, so the UI
- * says so and offers paste instead. Generation cites attached
+ * Uploads are files read in the browser (.txt/.md/.csv/.json, and
+ * PDFs extracted client-side with pdfjs-dist) or pasted text. Generation cites attached
  * sources as [S1], [S2], … and labels unsourced figures as
  * estimates (see convex/evidence.ts).
  */
@@ -28,7 +27,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
 const ACCEPTED =
-  ".txt,.md,.markdown,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json";
+  ".txt,.md,.markdown,.csv,.json,.log,.pdf,text/plain,text/markdown,text/csv,application/json,application/pdf";
 const MAX_FILE_BYTES = 2_000_000;
 
 export function SourcesPanel({
@@ -63,7 +62,12 @@ export function SourcesPanel({
             `${file.name} is too large (max ${MAX_FILE_BYTES / 1_000_000} MB of text).`,
           );
         }
-        const text = await file.text();
+        const isPdf =
+          file.type === "application/pdf" ||
+          file.name.toLowerCase().endsWith(".pdf");
+        const text = isPdf
+          ? await (await import("@/lib/pdfText")).extractPdfText(file)
+          : await file.text();
         if (!text.trim()) throw new Error(`${file.name} contains no text.`);
         await addSource({
           engagementId,
@@ -150,8 +154,8 @@ export function SourcesPanel({
           <p className="text-xs text-muted-foreground">
             Attach reports, exports or notes and generation will cite them as
             [S1], [S2], … Anything without a source is labelled an estimate or a
-            data gap — never presented as fact. Text files only (.txt, .md,
-            .csv, .json); for a PDF, paste its text below.
+            data gap — never presented as fact. Text files (.txt, .md, .csv,
+            .json) and PDFs up to 2 MB; scanned PDFs without text need paste.
           </p>
 
           {sources && sources.length > 0 && (

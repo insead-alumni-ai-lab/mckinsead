@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import {
   Activity,
   Bot,
@@ -29,14 +29,14 @@ const PROVIDER_META = {
   anthropic: {
     label: "Anthropic",
     initial: "A",
-    defaultModel: "claude-sonnet-4-20250514",
+    defaultModel: "claude-sonnet-5-6",
     defaultBaseUrl: "https://api.anthropic.com",
     keyPlaceholder: "sk-ant-api03-...",
   },
   openai: {
     label: "OpenAI",
     initial: "O",
-    defaultModel: "gpt-4o",
+    defaultModel: "gpt-6.2-sol",
     defaultBaseUrl: "https://api.openai.com/v1",
     keyPlaceholder: "sk-...",
   },
@@ -60,7 +60,7 @@ export function AdminPage() {
   const stats = useQuery(api.admin.dashboardStats);
   const users = useQuery(api.admin.listUsers);
   const platformConfig = useQuery(api.admin.getPlatformAiConfig);
-  const savePlatformConfig = useMutation(api.admin.savePlatformAiConfig);
+  const savePlatformConfig = useAction(api.admin.savePlatformAiConfig);
   const removePlatformConfig = useMutation(api.admin.removePlatformAiConfig);
   const updateUserSessions = useMutation(api.admin.updateUserSessions);
 

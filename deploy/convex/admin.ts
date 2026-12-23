@@ -6,7 +6,15 @@
 
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { internalQuery, mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import {
+  action,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
+import { encryptSecret } from "./secretCrypto";
 
 // ─── Admin whitelist ──────────────────────────────────────────────────
 const ADMIN_EMAILS = [
@@ -53,10 +61,39 @@ export const getPlatformAiConfig = query({
   },
 });
 
+/** Internal: assert caller is admin, return userId (for actions). */
+export const assertAdmin = internalQuery({
+  args: {},
+  handler: async ctx => {
+    const { userId } = await requireAdmin(ctx as any);
+    return userId;
+  },
+});
+
 /**
- * Save a managed AI provider config.
+ * Save a managed AI provider config. Action because encryption needs
+ * a random IV; fails closed without BYOK_ENCRYPTION_KEY.
  */
-export const savePlatformAiConfig = mutation({
+export const savePlatformAiConfig = action({
+  args: {
+    provider: v.union(v.literal("anthropic"), v.literal("openai")),
+    apiKey: v.string(),
+    model: v.optional(v.string()),
+    baseUrl: v.optional(v.string()),
+  },
+  handler: async (ctx, args): Promise<void> => {
+    await ctx.runQuery(internal.admin.assertAdmin, {});
+    const encrypted = await encryptSecret(args.apiKey);
+    await ctx.runMutation(internal.admin.upsertPlatform, {
+      provider: args.provider,
+      apiKey: encrypted,
+      model: args.model,
+      baseUrl: args.baseUrl,
+    });
+  },
+});
+
+export const upsertPlatform = internalMutation({
   args: {
     provider: v.union(v.literal("anthropic"), v.literal("openai")),
     apiKey: v.string(),
@@ -64,12 +101,10 @@ export const savePlatformAiConfig = mutation({
     baseUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
     const existing = await ctx.db
       .query("platformAiConfig")
       .withIndex("by_provider", (q: any) => q.eq("provider", args.provider))
       .unique();
-
     if (existing) {
       await ctx.db.patch(existing._id, {
         apiKey: args.apiKey,
@@ -84,6 +119,14 @@ export const savePlatformAiConfig = mutation({
         baseUrl: args.baseUrl || undefined,
       });
     }
+  },
+});
+
+/** Replace a legacy plaintext platform key with its encrypted form. */
+export const migratePlatformKey = internalMutation({
+  args: { id: v.id("platformAiConfig"), apiKey: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.id, { apiKey: args.apiKey });
   },
 });
 
