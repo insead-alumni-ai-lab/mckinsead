@@ -63,6 +63,8 @@ export function AdminPage() {
   const savePlatformConfig = useAction(api.admin.savePlatformAiConfig);
   const removePlatformConfig = useMutation(api.admin.removePlatformAiConfig);
   const updateUserSessions = useMutation(api.admin.updateUserSessions);
+  const [funnelDays, setFunnelDays] = useState<7 | 30>(30);
+  const funnel = useQuery(api.admin.funnel, { days: funnelDays });
 
   const [providerForms, setProviderForms] = useState<
     Record<ProviderName, ProviderFormState>
@@ -296,6 +298,105 @@ export function AdminPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* ─── Funnel (sprint 8) ───────────────────────────────────── */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Activity className="size-4 text-muted-foreground" />
+              Funnel — last {funnelDays} days
+            </CardTitle>
+            <div className="flex gap-2">
+              {([7, 30] as const).map(days => (
+                <Button
+                  key={days}
+                  size="sm"
+                  variant={funnelDays === days ? "default" : "outline"}
+                  onClick={() => setFunnelDays(days)}
+                >
+                  {days} days
+                </Button>
+              ))}
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground mt-1">
+            Unique users per step from first-party events stored in Convex. No
+            third-party trackers, no engagement content. Activity in the window,
+            not a signup cohort.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {!funnel ? (
+            <p className="text-sm text-muted-foreground">Loading funnel…</p>
+          ) : funnel.totalEvents === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No events recorded yet in this window. Events start flowing as
+              users sign up, create engagements and export decks.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {funnel.steps.map(step => (
+                <div key={step.key}>
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="font-medium">{step.label}</span>
+                    <span className="text-muted-foreground">
+                      <strong className="text-foreground">{step.users}</strong>{" "}
+                      users · {step.events} events ·{" "}
+                      {step.conversionFromPrevious}% of previous ·{" "}
+                      {step.conversionFromTop}% of signups
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{
+                        width: `${Math.min(100, step.conversionFromTop)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+              <div className="flex gap-6 flex-wrap pt-2 text-sm text-muted-foreground">
+                <span>
+                  Sample viewed:{" "}
+                  <strong className="text-foreground">
+                    {funnel.eventCounts.sample_viewed ?? 0}
+                  </strong>
+                </span>
+                <span>
+                  Research runs:{" "}
+                  <strong className="text-foreground">
+                    {funnel.eventCounts.research_run ?? 0}
+                  </strong>
+                </span>
+                <span>
+                  Checkout started:{" "}
+                  <strong className="text-foreground">
+                    {funnel.eventCounts.checkout_started ?? 0}
+                  </strong>
+                </span>
+                <span>
+                  Gates:{" "}
+                  <strong className="text-foreground">
+                    {Object.entries(funnel.gates)
+                      .map(([gate, count]) => `${gate} ${count}`)
+                      .join(" · ") || "—"}
+                  </strong>
+                </span>
+                <span>
+                  Export formats:{" "}
+                  <strong className="text-foreground">
+                    {Object.entries(funnel.exportFormats)
+                      .map(([format, count]) => `${format} ${count}`)
+                      .join(" · ") || "—"}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* ─── Managed AI Config ───────────────────────────────────── */}
       <Card>
