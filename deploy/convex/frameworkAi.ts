@@ -339,12 +339,18 @@ export const generateAll = action({
     // Parallel: each framework is an independent action writing its
     // own frameworkData row; per-framework status updates stream to
     // the UI through Convex reactivity as they land.
-    const generated = await Promise.all(
-      toGenerate.map(async fw => {
-        const result = await ctx.runAction(api.frameworkAi.generateFramework, {
-          engagementId,
-          framework: fw,
-        });
+    type FrameworkResult = {
+      framework: string;
+      success: boolean;
+      error?: string;
+    };
+    const generated: FrameworkResult[] = await Promise.all(
+      toGenerate.map(async (fw): Promise<FrameworkResult> => {
+        const result: { success: boolean; error?: string } =
+          await ctx.runAction(api.frameworkAi.generateFramework, {
+            engagementId,
+            framework: fw,
+          });
         return {
           framework: fw,
           success: result.success,
@@ -352,14 +358,20 @@ export const generateAll = action({
         };
       }),
     );
-    const generatedByFramework = new Map(
-      generated.map(result => [result.framework, result]),
+    const generatedByFramework = new Map<string, FrameworkResult>(
+      generated.map((result): [string, FrameworkResult] => [
+        result.framework,
+        result,
+      ]),
     );
-    const results = frameworks.map(
-      fw => generatedByFramework.get(fw) ?? { framework: fw, success: true },
+    const results: FrameworkResult[] = frameworks.map(
+      (fw): FrameworkResult =>
+        generatedByFramework.get(fw) ?? { framework: fw, success: true },
     );
 
-    const allSuccess = results.every(r => r.success);
+    const allSuccess: boolean = results.every(
+      (r: FrameworkResult) => r.success,
+    );
 
     // ── Gamification (#1): Award badge if all 8 generated successfully ──
     if (allSuccess) {
@@ -421,8 +433,11 @@ export const generateHypothesisTree = action({
       { engagementId },
     );
     const completedFrameworks = frameworkData
-      .filter(item => item.status === "done" && item.data !== "{}")
-      .map(item => {
+      .filter(
+        (item: { status: string; data: string }) =>
+          item.status === "done" && item.data !== "{}",
+      )
+      .map((item: { framework: string; data: string }) => {
         try {
           return `### ${item.framework}\n${sanitizeForLLM(item.data)}`;
         } catch {
