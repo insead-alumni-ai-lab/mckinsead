@@ -315,8 +315,9 @@ export function SettingsPage() {
                   )}
                 </div>
                 <div>
-                  <p className="font-medium text-sm capitalize">
-                    {subscription.plan} Plan
+                  <p className="font-medium text-sm">
+                    {subscription.plan === "free" ? "Free trial" : "Founder"}{" "}
+                    Plan
                     <span
                       className={`ml-2 text-xs px-1.5 py-0.5 rounded ${
                         subscription.status === "active"
@@ -329,10 +330,11 @@ export function SettingsPage() {
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {subscription.mode === "byok"
-                      ? "Bring Your Own Key"
-                      : "Cloud AI"}{" "}
+                      ? "Your own API key"
+                      : "Cloud AI included"}{" "}
                     · {subscription.sessionsUsed} / {subscription.sessionsLimit}{" "}
-                    sessions used this month
+                    engagements used
+                    {subscription.plan === "free" ? " in trial" : " this month"}
                   </p>
                 </div>
               </div>
@@ -649,7 +651,7 @@ export function SettingsPage() {
             </p>
           </div>
           <Badge variant="secondary" className="text-[10px]">
-            Premium Feature
+            Not yet available
           </Badge>
         </CardContent>
       </Card>
@@ -702,7 +704,7 @@ export function SettingsPage() {
             />
           </div>
           <Badge variant="secondary" className="text-[10px]">
-            Premium Feature
+            Not yet available
           </Badge>
         </CardContent>
       </Card>

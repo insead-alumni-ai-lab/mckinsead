@@ -21,31 +21,31 @@ const WORKFLOW_STEPS = [
   {
     icon: Target,
     label: "Scope",
-    desc: "Frame the problem (SCQA)",
+    desc: "Say what decision you face, in plain words",
     color: "text-blue-500",
   },
   {
     icon: Search,
     label: "Diagnose",
-    desc: "Run 8 strategy frameworks",
+    desc: "See your market from 8 proven angles",
     color: "text-indigo-500",
   },
   {
     icon: Network,
     label: "Hypothesize",
-    desc: "Build hypothesis tree",
+    desc: "Turn hunches into testable claims",
     color: "text-violet-500",
   },
   {
     icon: LineChart,
     label: "Analyze",
-    desc: "Test each hypothesis",
+    desc: "Check each claim against evidence",
     color: "text-purple-500",
   },
   {
     icon: Layers,
     label: "Synthesize",
-    desc: "Pyramid principle",
+    desc: "Put the answer first, then the reasons",
     color: "text-fuchsia-500",
   },
   {
@@ -53,6 +53,12 @@ const WORKFLOW_STEPS = [
     label: "Communicate",
     desc: "Build slide deck",
     color: "text-pink-500",
+  },
+  {
+    icon: CheckCircle2,
+    label: "Export",
+    desc: "Board-ready deck",
+    color: "text-green-500",
   },
 ];
 
@@ -81,24 +87,25 @@ export function LandingPage() {
         <div className="max-w-5xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border bg-background text-xs font-medium">
             <Brain className="size-3 text-primary" />
-            Agentic Strategy Cockpit
+            For founders and executives
           </div>
 
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1]">
-            McKinsey-grade strategy
-            <span className="block text-primary"> powered by AI agents</span>
+            A consultant's discipline,
+            <span className="block text-primary"> without the consultant</span>
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-            A fleet of specialized agents walks you through a full strategy
-            engagement — from problem scoping to slide deck export — using the
-            same frameworks taught at top consulting firms.
+            mckinsead walks you through a real strategy decision step by step —
+            frame the problem, test your assumptions, and finish with a
+            board-ready deck. Start with a free trial, cloud AI included; the
+            Founder plan is €49/month.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Button size="lg" className="gap-2 text-base px-8" asChild>
               <Link to={isAuthenticated ? "/dashboard" : "/signup"}>
-                Start an Engagement <ArrowRight className="size-4" />
+                Start free trial <ArrowRight className="size-4" />
               </Link>
             </Button>
             {!isAuthenticated && (
@@ -119,14 +126,14 @@ export function LandingPage() {
       <section className="px-4 py-16 bg-muted/40">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold text-center mb-2">
-            The McKinsey-Mirrored Workflow
+            How it works
           </h2>
           <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
-            Every engagement follows the same rigorous 6-stage process used at
-            top strategy firms, with human-in-the-loop gates at every critical
-            decision.
+            Seven guided stages, with 4 approval checkpoints where you decide
+            before the AI moves on. You stay in control of the judgement; the
+            tool keeps the structure.
           </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
             {WORKFLOW_STEPS.map((step, i) => (
               <Card
                 key={step.label}
@@ -159,8 +166,8 @@ export function LandingPage() {
             8 Strategy Frameworks
           </h2>
           <p className="text-muted-foreground text-center mb-10">
-            Every framework has an interactive canvas and a specialized AI
-            agent.
+            Proven strategy lenses, explained in plain language as you go. You
+            do not need a consulting background to use them.
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {FRAMEWORKS.map(fw => (
@@ -180,39 +187,39 @@ export function LandingPage() {
       <section className="px-4 py-16 bg-muted/40">
         <div className="max-w-5xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-bold text-center mb-10">
-            Non-Negotiable Principles
+            How we keep the thinking honest
           </h2>
           <div className="grid md:grid-cols-3 gap-6">
             {[
               {
                 icon: Layers,
-                title: "MECE Everywhere",
+                title: "No overlaps, no gaps (MECE)",
                 desc: "Every breakdown is mutually exclusive, collectively exhaustive. No overlaps, no gaps.",
               },
               {
                 icon: Shield,
-                title: "Hypothesis-First",
-                desc: "Never gather data without a testable claim. Hypothesis before analysis, always.",
+                title: "Claims before data",
+                desc: "Say what you believe first, then look for evidence that could prove you wrong.",
               },
               {
                 icon: Workflow,
-                title: "Human-in-the-Loop",
-                desc: "5 gates where the AI must pause for human approval before proceeding.",
+                title: "You approve the big calls",
+                desc: "4 checkpoints where the AI pauses for your approval before proceeding.",
               },
               {
                 icon: Compass,
-                title: "So-What Discipline",
+                title: "Every finding answers \u201cso what?\u201d",
                 desc: "Every finding must answer 'so what does this mean?' with actionable implications.",
               },
               {
                 icon: Brain,
-                title: "Pyramid Principle",
-                desc: "Structure the narrative top-down before building any slides. Answer first.",
+                title: "Answer first",
+                desc: "Lead with the recommendation, then the reasons — the way boards actually read.",
               },
               {
                 icon: FileBarChart,
-                title: "Grounded Claims",
-                desc: "Every assertion needs a citation or evidence ID. No unsubstantiated claims.",
+                title: "Show your working",
+                desc: "Assumptions and data gaps are labelled, so you know what still needs checking.",
               },
             ].map(p => (
               <Card key={p.title} className="border-none shadow-sm">
@@ -231,14 +238,15 @@ export function LandingPage() {
       <section className="px-4 py-20">
         <div className="max-w-2xl mx-auto text-center space-y-6">
           <h2 className="text-3xl md:text-4xl font-bold">
-            Ready to think like a consultant?
+            Ready to decide with confidence?
           </h2>
           <p className="text-muted-foreground text-lg">
-            Start your first strategy engagement in minutes.
+            Explore the sample engagement, then run your own decision — free to
+            start.
           </p>
           <Button size="lg" className="gap-2 text-base px-8" asChild>
             <Link to={isAuthenticated ? "/dashboard" : "/signup"}>
-              Get Started <ArrowRight className="size-4" />
+              Start free trial <ArrowRight className="size-4" />
             </Link>
           </Button>
         </div>

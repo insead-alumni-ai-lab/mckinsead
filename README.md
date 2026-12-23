@@ -121,25 +121,24 @@ For later production deployments, run this from the repository root:
 - **Analysis Panel** — 5 testing methods
 - **Synthesis** — Minto Pyramid Principle
 - **Communication** — Slide builder with consulting grammar
-- **Critique Engine** — 7-check quality linter
 - **Export** — HTML, PPTX, PDF
 
 ### Platform Features
-- **Auth** — Email/password + Google/GitHub SSO
+- **Auth** — Email/password + Google sign-in
 - **Real-time** — Automatic subscriptions
 - **Chat** — AI conversation per engagement
 - **Gamification** — XP, badges, streaks
 - **Admin Panel** — User management, AI config
 - **Sharing** — Token-based collaboration with roles
 - **Versioning** — Engagement snapshots + audit trail
-- **Billing** — Stripe integration, subscription plans
+- **Billing** — Stripe integration; free trial (3 engagements, cloud AI included), then Founder plan €49/month
 - **Prompt Library** — Custom AI prompts
 - **Command Palette** — Cmd+K navigation
 - **Theme** — Dark/light mode
 
 ### AI Integration
-- **BYOK Mode** — Users bring their own API keys
-- **Cloud Mode** — Platform-managed AI keys
+- **Cloud Mode (default)** — Platform-managed AI keys, included in the free trial and Founder plan
+- **BYOK Mode (optional)** — Users may bring their own API keys in Settings
 - **Multi-provider** — Anthropic + OpenAI support
 - **Custom endpoints** — Azure, vLLM, Ollama, LiteLLM
 
@@ -213,7 +212,7 @@ npx convex env set STRIPE_SECRET_KEY "sk_live_..."
 4. **Grounded claims** — every assertion needs a citation or evidence ID
 5. **Pyramid before slides** — always structure the narrative before building the deck
 6. **Reversible state** — any user can undo/redo; every action is audited
-7. **Human-in-the-loop** — 5 gates where the orchestrator must pause for approval
+7. **Human-in-the-loop** — 4 approval checkpoints (G1/G3/G4/G5) where the AI must pause for approval
 
 ---
 

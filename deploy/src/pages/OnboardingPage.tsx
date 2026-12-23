@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Check,
   Cloud,
-  Crown,
   Headphones,
   Key,
   Loader2,
@@ -30,62 +29,42 @@ import { api } from "../../convex/_generated/api";
 const PLANS = [
   {
     id: "free" as const,
-    name: "Free",
-    subtitle: "Bring Your Own Key",
+    name: "Free trial",
+    subtitle: "Cloud AI included — no API key needed",
     price: "€0",
-    period: "/month",
-    icon: Key,
+    period: "to start",
+    icon: Sparkles,
     color: "text-emerald-500",
-    borderColor: "border-emerald-500/30",
+    borderColor: "border-emerald-500/50",
     bgColor: "bg-emerald-500/5",
     features: [
-      "Use your own API key (OpenAI or Anthropic)",
-      "1 strategy session per month",
-      "All 10 frameworks included",
-      "PPTX export",
+      "3 strategy engagements included",
+      "Enough to take one decision all the way to a board-ready deck",
+      "All 8 frameworks, guided step by step",
+      "PPTX, PDF and HTML export",
+      "Sample engagement to explore first",
     ],
-    cta: "Get Started Free",
-    popular: false,
-  },
-  {
-    id: "starter" as const,
-    name: "Starter",
-    subtitle: "Cloud AI Included",
-    price: "€2,000",
-    period: "/month",
-    icon: Cloud,
-    color: "text-blue-500",
-    borderColor: "border-blue-500/50",
-    bgColor: "bg-blue-500/5",
-    features: [
-      "Cloud AI — no API key needed",
-      "10 strategy sessions per month",
-      "All 10 frameworks included",
-      "PPTX export",
-      "Priority support",
-    ],
-    cta: "Subscribe — €2,000/mo",
+    cta: "Start free trial",
     popular: true,
   },
   {
-    id: "premium" as const,
-    name: "Premium",
-    subtitle: "Enterprise + Consultants",
-    price: "€10,000",
+    id: "starter" as const,
+    name: "Founder",
+    subtitle: "For founders and executives deciding often",
+    price: "€49",
     period: "/month",
-    icon: Crown,
-    color: "text-amber-500",
-    borderColor: "border-amber-500/50",
-    bgColor: "bg-amber-500/5",
+    icon: Cloud,
+    color: "text-blue-500",
+    borderColor: "border-blue-500/30",
+    bgColor: "bg-blue-500/5",
     features: [
-      "Everything in Starter",
-      "30 Starter seats included",
-      "True consultant reviews",
-      "Forward-deployed consultants",
-      "Dedicated account manager",
-      "Custom integrations",
+      "Effectively unlimited engagements",
+      "Cloud AI included — or use your own API key if you prefer",
+      "All 8 frameworks, guided step by step",
+      "PPTX, PDF and HTML export",
+      "Cancel anytime",
     ],
-    cta: "Subscribe — €10,000/mo",
+    cta: "Subscribe — €49/mo",
     popular: false,
   },
 ] as const;
@@ -96,7 +75,7 @@ export function OnboardingPage() {
   const [loading, setLoading] = useState<string | null>(null);
 
   const profile = useQuery(api.subscriptions.profile);
-  const chooseBYOK = useMutation(api.subscriptions.chooseBYOK);
+  const startFreeTrial = useMutation(api.subscriptions.startFreeTrial);
   const createCheckout = useAction(api.stripe.createCheckout);
 
   // If checkout was successful, redirect to dashboard
@@ -113,11 +92,11 @@ export function OnboardingPage() {
     return null;
   }
 
-  const handleSelect = async (planId: "free" | "starter" | "premium") => {
+  const handleSelect = async (planId: "free" | "starter") => {
     setLoading(planId);
     try {
       if (planId === "free") {
-        await chooseBYOK();
+        await startFreeTrial();
         navigate("/dashboard", { replace: true });
       } else {
         const result = await createCheckout({ plan: planId });
@@ -152,16 +131,17 @@ export function OnboardingPage() {
             Welcome to McKinsead
           </div>
           <h1 className="text-3xl font-bold tracking-tight mb-3">
-            Choose how you want to use AI
+            Start with a free trial
           </h1>
           <p className="text-muted-foreground text-lg">
-            Bring your own API key for free, or let us handle the infrastructure
-            with a Cloud plan.
+            A consultant's discipline without the consultant: answer a few
+            questions, work through the evidence, and finish with a deck you can
+            take to your board. No API key needed to start.
           </p>
         </div>
 
         {/* Plan cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl w-full">
           {PLANS.map(plan => (
             <Card
               key={plan.id}
@@ -244,15 +224,17 @@ export function OnboardingPage() {
           </div>
           <div className="flex items-center gap-2">
             <Key className="size-4" />
-            <span>BYOK keys are stored securely on our servers, never shown again</span>
+            <span>
+              BYOK keys are stored securely on our servers, never shown again
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <Headphones className="size-4" />
-            <span>Priority support for paid plans</span>
+            <span>Prefer your own API key? Add it later in Settings</span>
           </div>
           <div className="flex items-center gap-2">
             <Users className="size-4" />
-            <span>Team seats on Premium</span>
+            <span>Cancel the Founder plan anytime</span>
           </div>
         </div>
       </main>

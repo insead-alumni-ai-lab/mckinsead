@@ -230,7 +230,7 @@ export function AdminPage() {
           icon={Activity}
           label="Active Subscriptions"
           value={stats?.activeSubscriptions ?? "—"}
-          sub={`${stats?.planBreakdown?.starter ?? 0} Starter · ${stats?.planBreakdown?.premium ?? 0} Premium`}
+          sub={`${(stats?.planBreakdown?.starter ?? 0) + (stats?.planBreakdown?.premium ?? 0)} Founder`}
         />
         <StatCard
           icon={Zap}
@@ -255,19 +255,19 @@ export function AdminPage() {
           <CardContent>
             <div className="flex gap-6 flex-wrap">
               <PlanBadge
-                label="Free (BYOK)"
+                label="Free trial"
                 count={stats.planBreakdown.free}
                 color="emerald"
                 icon={Key}
               />
               <PlanBadge
-                label="Starter (Cloud)"
+                label="Founder"
                 count={stats.planBreakdown.starter}
                 color="blue"
                 icon={Cloud}
               />
               <PlanBadge
-                label="Premium"
+                label="Founder (legacy)"
                 count={stats.planBreakdown.premium}
                 color="amber"
                 icon={Crown}

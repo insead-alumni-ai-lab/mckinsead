@@ -74,7 +74,13 @@ export const createCheckout = action({
     }
 
     const siteUrl = process.env.SITE_URL ?? "http://localhost:5173";
-    const priceAmount = plan === "starter" ? "200000" : "1000000";
+    // One paid plan: Founder at €49/month. "premium" is a legacy alias
+    // and is normalised to the same Founder checkout. The amount is
+    // set inline via price_data, so no Stripe Price ID/env var is
+    // needed; existing Stripe keys and webhook secret still apply.
+    const founderPlan = "starter" as const;
+    void plan;
+    const priceAmount = String(PLAN_LIMITS.starter.price);
 
     const session = (await stripeFetch("/checkout/sessions", {
       customer: customerId,
@@ -82,19 +88,16 @@ export const createCheckout = action({
       "line_items[0][price_data][currency]": "eur",
       "line_items[0][price_data][unit_amount]": priceAmount,
       "line_items[0][price_data][recurring][interval]": "month",
-      "line_items[0][price_data][product_data][name]":
-        plan === "starter" ? "McKinsead Starter" : "McKinsead Premium",
+      "line_items[0][price_data][product_data][name]": "McKinsead Founder",
       "line_items[0][price_data][product_data][description]":
-        plan === "starter"
-          ? "Cloud AI, 10 strategy sessions/month, support"
-          : "30 Starter seats, consultant reviews, forward-deployed consultants",
+        "Cloud AI included, effectively unlimited strategy engagements, all 8 frameworks, board-ready deck export",
       "line_items[0][quantity]": "1",
       success_url: `${siteUrl}/dashboard?checkout=success`,
       cancel_url: `${siteUrl}/onboarding?checkout=canceled`,
       "metadata[convex_user_id]": userId,
-      "metadata[plan]": plan,
+      "metadata[plan]": founderPlan,
       "subscription_data[metadata][convex_user_id]": userId,
-      "subscription_data[metadata][plan]": plan,
+      "subscription_data[metadata][plan]": founderPlan,
     })) as { url: string };
 
     // Record the Stripe customer ID only. The paid plan is activated
@@ -167,7 +170,7 @@ export const recordStripeCustomer = internalMutation({
       await ctx.db.insert("subscriptions", {
         userId: args.userId,
         plan: "free",
-        mode: "byok",
+        mode: "cloud",
         stripeCustomerId: args.stripeCustomerId,
         status: "active",
         sessionsUsed: 0,
