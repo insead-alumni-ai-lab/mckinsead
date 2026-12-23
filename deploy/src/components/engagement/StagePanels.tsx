@@ -23,16 +23,11 @@ import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { AnalysisReportView } from "./AnalysisReport";
-import { formatHypothesesForAnalysis } from "./analysisPrompt";
-import {
-  parseAnalysisInputs,
-  validateAnalysisRevision,
-} from "./analysisReport";
+import { parseAnalysisInputs } from "./analysisReport";
 import { type EngagementData, parseApprovedGates } from "./types";
 
 export function AnalysisPanel({
   engagement,
-  frameworkDataList,
 }: {
   engagement: EngagementData;
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
@@ -47,7 +42,7 @@ export function AnalysisPanel({
   const [gapDrafts, setGapDrafts] = useState(() =>
     parseAnalysisInputs(engagement.analysisInputs),
   );
-  const strategyAnalysis = useAction(api.ai.strategyAnalysis);
+  const generateAnalysisAction = useAction(api.autopilot.generateAnalysis);
   const saveStageData = useMutation(api.engagements.saveStageData);
 
   useEffect(() => {
@@ -96,73 +91,13 @@ export function AnalysisPanel({
     setGenerating(true);
     setError("");
     try {
-      const hypotheses = formatHypothesesForAnalysis(engagement.hypothesisData);
-      const frameworks = frameworkDataList
-        .filter(item => item.status === "done" && item.data !== "{}")
-        .map(item => `${item.framework}: ${item.data}`)
-        .join("\n");
-      const providedGapInformation = Object.entries(savedGapResponses)
-        .map(([testId, response]) => `${testId}: ${response}`)
-        .join("\n");
-      const result = await strategyAnalysis({
-        framework: "hypothesis-driven strategic analysis",
-        context: [
-          `Company: ${engagement.company}`,
-          `Industry: ${engagement.industry}`,
-          engagement.question
-            ? `Strategic question: ${engagement.question}`
-            : "",
-          `Hypotheses and current statuses:\n${hypotheses}`,
-          frameworks ? `Completed framework analyses:\n${frameworks}` : "",
-          analysis
-            ? `Existing analysis to preserve and revise:\n${analysis}`
-            : "",
-          providedGapInformation
-            ? `Analyst-provided information for data gaps:\n${providedGapInformation}`
-            : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-        prompt:
-          "Create a decision-ready plan that accounts for each hypothesis and sub-hypothesis status. " +
-          "Prioritize tests that quickly resolve feasibility gates and the strategic " +
-          "question. Use the supplied frameworks as evidence, state assumptions, " +
-          "identify missing data, and do not invent facts. Format the response as " +
-          "Markdown using this structure consistently:\n\n" +
-          "## Practical Test Plan\n" +
-          "**Prioritization Logic:** Explain the order and why early tests matter.\n" +
-          "**Data Gap Flag:** Explain how missing information is marked.\n\n" +
-          "### [Hypothesis area] (priority rationale)\n" +
-          "#### Test H1.1: [Short test name]\n" +
-          "* **Analysis Method:** [method]\n" +
-          "* **Steps:**\n  1. [specific action]\n  2. [specific action]\n" +
-          "* **Required Data Sources:** [named sources]\n" +
-          "* **Metrics:** [measurable indicators]\n" +
-          "* **Support H1.1:** [observable result that supports the hypothesis]\n" +
-          "* **Reject H1.1:** [observable result that rejects the hypothesis]\n" +
-          "* 🟡 **Data Gap:** [specific missing information, when applicable]\n\n" +
-          "Use the matching hypothesis IDs in test headings and criteria. Keep " +
-          "steps concrete enough to assign to an analyst; make support/reject " +
-          "thresholds measurable and mutually distinct. Treat hypothesis " +
-          "statuses as binding: confirmed hypotheses are supported findings " +
-          "and should not be retested without material residual uncertainty; " +
-          "rejected hypotheses must not be presented as open or retested as " +
-          "though undecided. If an existing test for a rejected hypothesis must " +
-          "be retained, reframe it as an evidence or reversal-monitoring trigger. " +
-          "Open/testing hypotheses need prioritized tests. Use saved evidence. Treat " +
-          "the existing analysis as the full baseline: preserve every existing " +
-          "test ID, method, step, data source, metric, and decision threshold " +
-          "unless the new evidence requires a clear revision. Return the complete " +
-          "revised report, not a summary or a list of changes. Incorporate analyst-" +
-          "provided information, revise tests where it closes a gap, and call " +
-          "out only the remaining unknowns.",
+      const result = await generateAnalysisAction({
+        engagementId: engagement._id,
       });
-      const revisedAnalysis = validateAnalysisRevision(analysis, result);
-      await saveStageData({
-        id: engagement._id,
-        analysisData: revisedAnalysis,
-      });
-      setAnalysis(revisedAnalysis);
+      if (!result.success) {
+        throw new Error(result.error ?? "Could not generate the analysis.");
+      }
+      // Server saved analysisData; the engagement query refreshes it.
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not generate the analysis.",
@@ -268,7 +203,6 @@ export function AnalysisPanel({
 export function SynthesisPanel({
   engagement,
   engagementId,
-  frameworkDataList,
 }: {
   engagement: EngagementData;
   engagementId: Id<"engagements">;
@@ -295,7 +229,7 @@ export function SynthesisPanel({
   const [error, setError] = useState("");
   const saveStageData = useMutation(api.engagements.saveStageData);
   const setGateApproval = useMutation(api.engagements.setGateApproval);
-  const strategyAnalysis = useAction(api.ai.strategyAnalysis);
+  const generateSynthesisAction = useAction(api.autopilot.generateSynthesis);
   const gateApproved = parseApprovedGates(engagement.gatesApproved).includes(
     "G4",
   );
@@ -318,60 +252,12 @@ export function SynthesisPanel({
     setGenerating(true);
     setError("");
     try {
-      const frameworks = frameworkDataList
-        .filter(item => item.status === "done" && item.data !== "{}")
-        .map(item => `${item.framework}: ${item.data}`)
-        .join("\n");
-      const response = await strategyAnalysis({
-        framework: "Pyramid Principle strategic synthesis",
-        context: [
-          `Company: ${engagement.company}`,
-          `Industry: ${engagement.industry}`,
-          engagement.question
-            ? `Strategic question: ${engagement.question}`
-            : "",
-          `Hypothesis tree: ${engagement.hypothesisData || "[]"}`,
-          engagement.analysisData
-            ? `Hypothesis testing analysis:\n${engagement.analysisData}`
-            : "",
-          frameworks ? `Completed frameworks:\n${frameworks}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-        prompt:
-          "Create a concise, evidence-led Pyramid Principle synthesis that directly answers the strategic question. " +
-          "The governing thought must be one decisive sentence. Provide exactly three mutually supporting key lines, " +
-          "each with a short supporting evidence note grounded in the supplied hypotheses, analysis, or frameworks. " +
-          "Identify uncertainty rather than inventing evidence. " +
-          'Respond ONLY as JSON in this shape: {"governingThought":"...","keyLines":["...","...","..."]}.',
-      });
-      const cleanResponse = response
-        .trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/, "");
-      const result = JSON.parse(cleanResponse) as {
-        governingThought?: unknown;
-        keyLines?: unknown;
-      };
-      if (
-        typeof result.governingThought !== "string" ||
-        !Array.isArray(result.keyLines) ||
-        result.keyLines.length !== 3 ||
-        !result.keyLines.every(line => typeof line === "string")
-      ) {
-        throw new Error("AI returned an invalid synthesis structure.");
+      const result = await generateSynthesisAction({ engagementId });
+      if (!result.success || !result.governingThought || !result.keyLines) {
+        throw new Error(result.error ?? "Could not generate the synthesis.");
       }
-
-      const next = {
-        governingThought: result.governingThought,
-        keyLines: result.keyLines,
-      };
-      await saveStageData({
-        id: engagementId,
-        synthesisData: JSON.stringify(next),
-      });
-      setGoverningThought(next.governingThought);
-      setKeyLines(next.keyLines);
+      setGoverningThought(result.governingThought);
+      setKeyLines(result.keyLines);
     } catch (err) {
       setError(
         err instanceof Error
@@ -561,7 +447,6 @@ function parseCommunicationSlides(data?: string | null): CommunicationSlide[] {
 export function CommunicationPanel({
   engagement,
   engagementId,
-  frameworkDataList,
 }: {
   engagement: EngagementData;
   engagementId: Id<"engagements">;
@@ -578,7 +463,7 @@ export function CommunicationPanel({
   const [error, setError] = useState("");
   const saveStageData = useMutation(api.engagements.saveStageData);
   const setGateApproval = useMutation(api.engagements.setGateApproval);
-  const strategyAnalysis = useAction(api.ai.strategyAnalysis);
+  const generateSlidesAction = useAction(api.autopilot.generateSlides);
   const gateApproved = parseApprovedGates(engagement.gatesApproved).includes(
     "G5",
   );
@@ -608,72 +493,11 @@ export function CommunicationPanel({
     setGenerating(true);
     setError("");
     try {
-      const frameworks = frameworkDataList
-        .filter(item => item.status === "done" && item.data !== "{}")
-        .map(item => `${item.framework}: ${item.data}`)
-        .join("\n");
-      const response = await strategyAnalysis({
-        framework: "consulting communication and slide structure",
-        context: [
-          `Company: ${engagement.company}`,
-          `Industry: ${engagement.industry}`,
-          engagement.question
-            ? `Strategic question: ${engagement.question}`
-            : "",
-          engagement.synthesisData
-            ? `Pyramid synthesis: ${engagement.synthesisData}`
-            : "",
-          engagement.analysisData
-            ? `Hypothesis analysis: ${engagement.analysisData}`
-            : "",
-          frameworks ? `Completed frameworks:\n${frameworks}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-        prompt:
-          "Build a concise consulting-style strategy slide deck of 5 to 8 slides. " +
-          "Every slide title must be an action title of 14 words or fewer that states the so-what. " +
-          "Give each slide concise body content with specific supporting points, and list only source names " +
-          "that appear in the supplied context. Do not invent data or citations; clearly identify evidence gaps. " +
-          'Respond ONLY as JSON in this shape: {"slides":[{"title":"Action title","body":"Supporting points","sources":["Source name"]}]}.',
-      });
-      const cleanResponse = response
-        .trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/, "");
-      const result = JSON.parse(cleanResponse) as {
-        slides?: unknown;
-      };
-      if (!Array.isArray(result.slides) || result.slides.length < 3) {
-        throw new Error("AI returned an invalid slide deck.");
+      const result = await generateSlidesAction({ engagementId });
+      if (!result.success) {
+        throw new Error(result.error ?? "Could not generate the slides.");
       }
-      const generatedSlides = result.slides.map(slide => {
-        if (
-          typeof slide !== "object" ||
-          slide === null ||
-          !("title" in slide) ||
-          !("body" in slide) ||
-          typeof slide.title !== "string" ||
-          typeof slide.body !== "string"
-        ) {
-          throw new Error("AI returned a slide without a title or body.");
-        }
-        return {
-          title: slide.title,
-          body: slide.body,
-          sources:
-            "sources" in slide && Array.isArray(slide.sources)
-              ? slide.sources.filter(
-                  (source): source is string => typeof source === "string",
-                )
-              : [],
-        };
-      });
-      await saveStageData({
-        id: engagementId,
-        communicationData: JSON.stringify({ slides: generatedSlides }),
-      });
-      setSlides(generatedSlides);
+      // Server saved communicationData; the engagement query refreshes it.
       setSaveStatus("saved");
     } catch (err) {
       setError(
