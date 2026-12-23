@@ -4,12 +4,12 @@ import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { getEngagementAccess, requireEngagementAccess } from "./access";
 import { recordEvent } from "./analytics";
+import { parseProblemData, parseProblemReformulation } from "./problem";
 import {
   SAMPLE_TEMPLATE,
   sampleEngagement,
   sampleFrameworks,
 } from "./sampleEngagement";
-import { parseProblemData, parseProblemReformulation } from "./problem";
 import { PLAN_DISPLAY_NAMES } from "./subscriptions";
 
 const STAGE_ORDER = [
@@ -451,6 +451,7 @@ export const saveStageData = mutation({
     synthesisData: v.optional(v.string()),
     communicationData: v.optional(v.string()),
     problemData: v.optional(v.string()),
+    interviewData: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
     const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
@@ -468,6 +469,8 @@ export const saveStageData = mutation({
     if (data.communicationData !== undefined)
       patch.communicationData = data.communicationData;
     if (data.problemData !== undefined) patch.problemData = data.problemData;
+    if (data.interviewData !== undefined)
+      patch.interviewData = data.interviewData;
 
     const invalidated = new Set<string>();
     if (
@@ -616,6 +619,7 @@ export const clone = mutation({
       communicationData: eng.communicationData,
       gatesApproved: eng.gatesApproved,
       problemData: eng.problemData,
+      interviewData: eng.interviewData,
     });
 
     // Clone framework data

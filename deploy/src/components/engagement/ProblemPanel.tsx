@@ -7,32 +7,45 @@ import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
+  INTERVIEW_LABELS,
+  type InterviewAnswer,
+  type InterviewQuestion,
+  parseInterviewData,
+} from "../../../convex/interview";
+import {
   detectProblemLanguage,
   PROBLEM_LABELS,
-  parseProblemData,
   type ProblemReformulation,
+  parseProblemData,
 } from "../../../convex/problem";
 
 /**
- * Sprint 10: first step of every engagement — reformulate the user's
- * free text into Situation / Complications / Key Questions, editable,
- * confirmed before SCQA/autopilot proceeds. Guided with plain
- * prompts because most people don't know how to describe a problem.
+ * Sprints 10-11: first step of every engagement. The user describes
+ * the situation in free text, answers a short guided interview
+ * (3-4 targeted questions, like a consultant's first meeting, all
+ * skippable), then confirms the reformulation into Situation /
+ * Complications / Key Questions before SCQA/autopilot proceeds.
  */
 export function ProblemPanel({
   engagementId,
   problemData,
+  interviewData,
   initialInput,
   onConfirmed,
 }: {
   engagementId: Id<"engagements">;
   problemData?: string | null;
+  interviewData?: string | null;
   initialInput?: string;
   onConfirmed?: (clearProblem: string) => void;
 }) {
   const saved = useMemo(() => parseProblemData(problemData), [problemData]);
+  const savedInterviewMemo = useMemo(
+    () => parseInterviewData(interviewData),
+    [interviewData],
+  );
   const [rawInput, setRawInput] = useState(
-    saved?.rawInput ?? initialInput ?? "",
+    saved?.rawInput ?? savedInterviewMemo?.rawInput ?? initialInput ?? "",
   );
   const [draft, setDraft] = useState<ProblemReformulation | null>(
     saved?.reformulation ?? null,
@@ -40,13 +53,37 @@ export function ProblemPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const reformulate = useAction(api.problemAi.reformulateProblem);
+  const generateQuestions = useAction(api.problemAi.generateInterviewQuestions);
   const confirmProblem = useMutation(api.engagements.confirmProblem);
+  const saveStageData = useMutation(api.engagements.saveStageData);
 
-  const language = draft?.language ?? detectProblemLanguage(rawInput || "the");
+  // Sprint 11 guided interview state (resume-safe via interviewData).
+  const savedInterview = savedInterviewMemo;
+  const [questions, setQuestions] = useState<InterviewQuestion[]>(
+    savedInterview?.questions ?? [],
+  );
+  const [answers, setAnswers] = useState<InterviewAnswer[]>(
+    savedInterview?.answers ?? [],
+  );
+  const [interviewDone, setInterviewDone] = useState(
+    savedInterview?.completed ?? false,
+  );
+  const [answerText, setAnswerText] = useState("");
+
+  const language =
+    draft?.language ??
+    savedInterview?.language ??
+    detectProblemLanguage(rawInput || "the");
   const labels = PROBLEM_LABELS[language];
+  const interviewLabels = INTERVIEW_LABELS[language];
+  const currentQuestion =
+    !draft && !interviewDone && questions.length > 0
+      ? questions[Math.min(answers.length, questions.length - 1)]
+      : null;
+  const inInterview = Boolean(currentQuestion);
   const confirmed = saved?.confirmed && draft === saved.reformulation;
 
-  const runReformulate = async () => {
+  const runReformulate = async (withAnswers?: InterviewAnswer[]) => {
     if (!rawInput.trim()) return;
     setBusy(true);
     setError("");
@@ -54,6 +91,7 @@ export function ProblemPanel({
       const result = await reformulate({
         engagementId,
         rawInput: rawInput.trim(),
+        interviewAnswers: withAnswers ? JSON.stringify(withAnswers) : undefined,
       });
       if (!result.success || !result.reformulation) {
         throw new Error(result.error ?? "Reformulation failed.");
@@ -64,6 +102,89 @@ export function ProblemPanel({
     } finally {
       setBusy(false);
     }
+  };
+
+  const persistInterview = async (
+    nextAnswers: InterviewAnswer[],
+    completed: boolean,
+    nextQuestions: InterviewQuestion[] = questions,
+  ) => {
+    try {
+      await saveStageData({
+        id: engagementId,
+        interviewData: JSON.stringify({
+          rawInput: rawInput.trim(),
+          language,
+          questions: nextQuestions,
+          answers: nextAnswers,
+          completed,
+          completedAt: completed ? Date.now() : undefined,
+        }),
+      });
+    } catch {
+      // Best-effort persistence; local state still carries the flow.
+    }
+  };
+
+  const startInterview = async () => {
+    if (!rawInput.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await generateQuestions({
+        engagementId,
+        rawInput: rawInput.trim(),
+      });
+      if (!result.success || !result.questions) {
+        throw new Error(result.error ?? "Could not prepare questions.");
+      }
+      setQuestions(result.questions);
+      setAnswers([]);
+      setInterviewDone(false);
+      setAnswerText("");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not prepare questions.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const answerCurrent = async (skipped: boolean) => {
+    if (!currentQuestion) return;
+    const answer: InterviewAnswer = {
+      questionId: currentQuestion.id,
+      topic: currentQuestion.topic,
+      question: currentQuestion.question,
+      answer: skipped ? "" : answerText.trim(),
+      skipped: skipped || !answerText.trim(),
+    };
+    const nextAnswers = [...answers, answer];
+    setAnswers(nextAnswers);
+    setAnswerText("");
+    const done = nextAnswers.length >= questions.length;
+    if (done) setInterviewDone(true);
+    await persistInterview(nextAnswers, done);
+    if (done) await runReformulate(nextAnswers);
+  };
+
+  const skipAllInterview = async () => {
+    const nextAnswers: InterviewAnswer[] = questions.map((q, i) =>
+      answers[i]
+        ? answers[i]
+        : {
+            questionId: q.id,
+            topic: q.topic,
+            question: q.question,
+            answer: "",
+            skipped: true,
+          },
+    );
+    setAnswers(nextAnswers);
+    setInterviewDone(true);
+    await persistInterview(nextAnswers, true);
+    await runReformulate(nextAnswers);
   };
 
   const confirm = async () => {
@@ -107,7 +228,7 @@ export function ProblemPanel({
         <p className="text-sm text-muted-foreground">{labels.intro}</p>
       </div>
 
-      {!draft && (
+      {!draft && !inInterview && (
         <div className="space-y-3">
           <ul className="flex flex-wrap gap-2 text-xs">
             {labels.prompts.map(prompt => (
@@ -137,18 +258,104 @@ export function ProblemPanel({
               rows={4}
             />
           </div>
-          <Button
-            onClick={runReformulate}
-            disabled={!rawInput.trim() || busy}
-            className="gap-2"
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={startInterview}
+              disabled={!rawInput.trim() || busy}
+              className="gap-2"
+            >
+              {busy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Sparkles className="size-4" />
+              )}
+              {busy ? interviewLabels.starting : interviewLabels.start}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => runReformulate()}
+              disabled={!rawInput.trim() || busy}
+            >
+              {interviewLabels.skipAll}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {inInterview && currentQuestion && (
+        <div className="space-y-3">
+          <div>
+            <p className="font-medium">{interviewLabels.title}</p>
+            <p className="text-sm text-muted-foreground">
+              {interviewLabels.intro}
+            </p>
+          </div>
+          <div
+            className="h-1.5 rounded-full bg-muted"
+            role="progressbar"
+            aria-valuenow={answers.length + 1}
+            aria-valuemax={questions.length}
           >
-            {busy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Sparkles className="size-4" />
+            <div
+              className="h-1.5 rounded-full bg-primary transition-all"
+              style={{
+                width: `${((answers.length + 1) / questions.length) * 100}%`,
+              }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {interviewLabels.progress(answers.length + 1, questions.length)}
+          </p>
+          <div className="space-y-2">
+            <Label className="text-base">{currentQuestion.question}</Label>
+            <p className="text-xs text-muted-foreground">
+              {interviewLabels.why} : {currentQuestion.why}
+            </p>
+            {currentQuestion.chips.length > 0 && (
+              <ul className="flex flex-wrap gap-2 text-xs">
+                {currentQuestion.chips.map(chip => (
+                  <li key={chip}>
+                    <button
+                      type="button"
+                      className="rounded-full border px-2.5 py-1 text-muted-foreground hover:text-foreground"
+                      onClick={() => setAnswerText(chip)}
+                    >
+                      {chip}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-            {busy ? labels.reformulating : labels.reformulate}
-          </Button>
+            <TextareaWithMic
+              value={answerText}
+              onChange={e => setAnswerText(e.target.value)}
+              onTranscription={text => setAnswerText(text)}
+              placeholder={interviewLabels.answerPlaceholder}
+              rows={3}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => answerCurrent(false)}
+              disabled={busy}
+              className="gap-2"
+            >
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              {answers.length + 1 >= questions.length
+                ? interviewLabels.finish
+                : interviewLabels.next}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => answerCurrent(true)}
+              disabled={busy}
+            >
+              {interviewLabels.skip}
+            </Button>
+            <Button variant="ghost" onClick={skipAllInterview} disabled={busy}>
+              {interviewLabels.skipAll}
+            </Button>
+          </div>
         </div>
       )}
 
@@ -229,7 +436,12 @@ export function ProblemPanel({
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() => setDraft(null)}
+                onClick={() => {
+                  setDraft(null);
+                  setQuestions([]);
+                  setAnswers([]);
+                  setInterviewDone(false);
+                }}
               >
                 {labels.editAgain}
               </Button>

@@ -80,6 +80,7 @@ const schema = defineSchema({
     archived: v.optional(v.boolean()), // Soft-archive flag
     autopilotData: v.optional(v.string()), // JSON autopilot run state (sprint 3)
     problemData: v.optional(v.string()), // JSON clear-problem reformulation (sprint 10)
+    interviewData: v.optional(v.string()), // JSON guided interview Q&A (sprint 11)
   }).index("by_userId", ["userId"]),
 
   // AI-generated framework data per engagement
