@@ -47,6 +47,11 @@ export const setState = mutation({
     ),
     step: v.string(),
     error: v.optional(v.string()),
+    // Sprint 9: autopilot web-research opt-in. Optional so older
+    // clients/state keep working; undefined preserves previous value.
+    researchFirst: v.optional(v.boolean()),
+    researchDone: v.optional(v.boolean()),
+    researchNotice: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const access = await requireEngagementAccess(ctx, args.engagementId, [
@@ -56,11 +61,13 @@ export const setState = mutation({
     // Record the start of a run, not every state update: only the
     // transition into an enabled, running autopilot counts.
     let wasRunning = false;
+    let prev: Record<string, unknown> = {};
     try {
-      const prev = JSON.parse(access.engagement.autopilotData ?? "{}");
+      prev = JSON.parse(access.engagement.autopilotData ?? "{}");
       wasRunning = prev.enabled === true && prev.status === "running";
     } catch {
       wasRunning = false;
+      prev = {};
     }
     await ctx.db.patch(args.engagementId, {
       autopilotData: JSON.stringify({
@@ -69,6 +76,9 @@ export const setState = mutation({
         status: args.status,
         step: args.step,
         error: args.error,
+        researchFirst: args.researchFirst ?? prev.researchFirst,
+        researchDone: args.researchDone ?? prev.researchDone,
+        researchNotice: args.researchNotice ?? prev.researchNotice,
         updatedAt: Date.now(),
       }),
     });

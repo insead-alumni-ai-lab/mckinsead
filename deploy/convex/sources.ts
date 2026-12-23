@@ -208,10 +208,11 @@ export const addWebSources = internalMutation({
 
 /**
  * Run live web research (Tavily) for an engagement and attach
- * the results as citable sources. User-triggered from the
- * Sources panel — never automatic — so search credits are only
- * spent on request. Failures return success:false and leave
- * generation untouched.
+ * the results as citable sources. Triggered from the Sources
+ * panel, or by autopilot when the user opts in to "research the
+ * web first" (sprint 9, default on only when Tavily is
+ * configured) — search credits are only spent with consent.
+ * Failures return success:false and leave generation untouched.
  */
 export const runWebResearch = action({
   args: {
