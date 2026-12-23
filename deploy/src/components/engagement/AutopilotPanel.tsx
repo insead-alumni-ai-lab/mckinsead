@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { parseInterviewData } from "../../../convex/interview";
 import { parseProblemData } from "../../../convex/problem";
 import { researchDefaultOn } from "./chartData";
 import { ProblemPanel } from "./ProblemPanel";
@@ -172,6 +173,9 @@ export function AutopilotPanel({
   const generateSlides = useAction(api.autopilot.generateSlides);
   const runWebResearch = useAction(api.sources.runWebResearch);
   const reformulateProblem = useAction(api.problemAi.reformulateProblem);
+  const generateInterviewQuestions = useAction(
+    api.problemAi.generateInterviewQuestions,
+  );
 
   const gates = useMemo(
     () => new Set(parseApprovedGates(engagement.gatesApproved)),
@@ -220,7 +224,11 @@ export function AutopilotPanel({
   const problemConfirmed = problemData?.confirmed === true;
   const step: Step = (() => {
     if (!scopingComplete && !problemConfirmed) {
-      return problemData?.reformulation ? "confirm-problem" : "problem";
+      // Sprint 11: interview (or reformulation) pauses in ProblemPanel.
+      return problemData?.reformulation ||
+        parseInterviewData(engagement.interviewData)
+        ? "confirm-problem"
+        : "problem";
     }
     if (!scopingComplete) return "problem";
     if (!gates.has("G1")) return "confirm-scope";
@@ -304,13 +312,15 @@ export function AutopilotPanel({
           // Sprint 10: reformulate first, pause for confirmation.
           attemptedRef.current.add("reformulate");
           await runStep("reformulate", async () => {
-            const result = await reformulateProblem({
+            // Sprint 11: guided interview first, then reformulation
+            // confirmation — both pause in ProblemPanel.
+            const result = await generateInterviewQuestions({
               engagementId,
               rawInput: text,
             });
             if (!result.success) {
               throw new Error(
-                result.error ?? "Could not reformulate the problem.",
+                result.error ?? "Could not prepare interview questions.",
               );
             }
           });
@@ -655,6 +665,7 @@ export function AutopilotPanel({
           <ProblemPanel
             engagementId={engagementId}
             problemData={engagement.problemData}
+            interviewData={engagement.interviewData}
             initialInput={problem}
             onConfirmed={() => {
               attemptedRef.current.delete("scoping");
