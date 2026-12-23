@@ -176,10 +176,12 @@ export const sendMessage = action({
       const aiConfig = await resolveAiConfig(ctx, engagement.userId);
 
       // 7. Build message array for API
-      const apiMessages = recentMessages.map(m => ({
-        role: m.role as "user" | "assistant" | "system",
-        content: m.content,
-      }));
+      const apiMessages = recentMessages.map(
+        (m: { role: string; content: string }) => ({
+          role: m.role as "user" | "assistant" | "system",
+          content: m.content,
+        }),
+      );
 
       // 8. Call LLM via shared utility (#4)
       const response = await callLLMChat(aiConfig, systemPrompt, apiMessages);
