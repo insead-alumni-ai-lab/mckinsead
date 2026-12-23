@@ -10,6 +10,7 @@ import {
   Globe,
   Loader2,
   Plus,
+  Sparkles,
   Trash2,
   Trophy,
   Wrench,
@@ -111,6 +112,7 @@ export function DashboardPage() {
   const userAiConfigs = useQuery(api.userAiConfig.list) ?? [];
   const createEngagement = useMutation(api.engagements.create);
   const createSample = useMutation(api.engagements.createSample);
+  const setAutopilotState = useMutation(api.autopilot.setState);
   const removeEngagement = useMutation(api.engagements.remove);
   const cloneEngagement = useMutation(api.engagements.clone);
   const toggleArchive = useMutation(api.engagements.toggleArchive);
@@ -126,6 +128,8 @@ export function DashboardPage() {
 
   // ─── Local state ─────────────────────────────────────────
   const [showCreate, setShowCreate] = useState(false);
+  const [showAutopilot, setShowAutopilot] = useState(false);
+  const [autopilotProblem, setAutopilotProblem] = useState("");
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
   const [company, setCompany] = useState("");
@@ -173,6 +177,41 @@ export function DashboardPage() {
       }
     } catch (err) {
       console.error("Failed to create engagement:", err);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleAutopilot = async () => {
+    if (!autopilotProblem.trim() || !company.trim() || creating) return;
+    setCreating(true);
+    try {
+      const result = await createEngagement({
+        company,
+        industry: industry.trim() || "Not specified",
+        question: autopilotProblem.trim(),
+        geographies: geos || undefined,
+        competitors: competitors || undefined,
+      });
+      if (result.success && result.engagementId) {
+        await setAutopilotState({
+          engagementId: result.engagementId,
+          enabled: true,
+          problem: autopilotProblem.trim(),
+          status: "running",
+          step: "scoping",
+        });
+        setShowAutopilot(false);
+        setAutopilotProblem("");
+        resetForm();
+        navigate(`/engagement/${result.engagementId}`);
+      } else {
+        setShowAutopilot(false);
+        setLimitMessage(result.reason ?? "Session limit reached.");
+        setShowLimitModal(true);
+      }
+    } catch (err) {
+      console.error("Failed to start autopilot:", err);
     } finally {
       setCreating(false);
     }
@@ -295,9 +334,79 @@ export function DashboardPage() {
               </span>
             </div>
           )}
-          <Dialog open={showCreate} onOpenChange={setShowCreate}>
+          <Dialog open={showAutopilot} onOpenChange={setShowAutopilot}>
             <DialogTrigger asChild>
               <Button className="gap-2" disabled={isAtLimit}>
+                <Sparkles className="size-4" /> Autopilot to deck
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Describe your decision or problem</DialogTitle>
+                <DialogDescription>
+                  Autopilot frames the decision, runs the diagnosis, and builds
+                  your deck — pausing only for your approval at each checkpoint.
+                  {sessionsRemaining > 0 && (
+                    <span className="block mt-1 text-xs">
+                      This will use 1 of your {sessionsRemaining} remaining
+                      engagement{sessionsRemaining !== 1 ? "s" : ""}
+                      {isFree ? " in your free trial" : ""}.
+                    </span>
+                  )}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Your decision or problem *</Label>
+                  <TextareaWithMic
+                    placeholder="e.g. Growth has stalled for two quarters. Should we cut prices, launch a cheaper tier, or double down on enterprise?"
+                    value={autopilotProblem}
+                    onChange={e => setAutopilotProblem(e.target.value)}
+                    onTranscription={t => setAutopilotProblem(t)}
+                    rows={3}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Company *</Label>
+                    <Input
+                      placeholder="e.g., Acme Corp"
+                      value={company}
+                      onChange={e => setCompany(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Industry</Label>
+                    <Input
+                      placeholder="e.g., B2B software"
+                      value={industry}
+                      onChange={e => setIndustry(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowAutopilot(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleAutopilot}
+                  disabled={
+                    !autopilotProblem.trim() || !company.trim() || creating
+                  }
+                >
+                  {creating && <Loader2 className="size-4 mr-2 animate-spin" />}
+                  Start autopilot
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={showCreate} onOpenChange={setShowCreate}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="gap-2" disabled={isAtLimit}>
                 <Plus className="size-4" /> New Engagement
               </Button>
             </DialogTrigger>
