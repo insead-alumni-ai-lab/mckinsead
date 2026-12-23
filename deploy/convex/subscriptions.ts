@@ -4,10 +4,22 @@ import { mutation, query } from "./_generated/server";
 declare const process: { env: Record<string, string | undefined> };
 
 // ─── Plan limits ──────────────────────────────────────────────
+// Internal plan ids are unchanged (free/starter/premium) to avoid a data
+// migration; user-facing names are Free trial / Founder (premium is a
+// legacy alias of Founder). A "session" is one engagement created.
+// Free trial: 3 engagements in total (enough to complete one full
+// journey to a deck, with room to retry), cloud AI included.
+// Founder: €49/month, 999 engagements/month (effectively unlimited).
 export const PLAN_LIMITS = {
   free: { sessionsLimit: 3, price: 0 },
-  starter: { sessionsLimit: 10, price: 200000 }, // €2,000 in cents
-  premium: { sessionsLimit: 999, price: 1000000 }, // €10,000 in cents
+  starter: { sessionsLimit: 999, price: 4900 }, // Founder, €49 in cents
+  premium: { sessionsLimit: 999, price: 4900 }, // legacy alias of Founder
+} as const;
+
+export const PLAN_DISPLAY_NAMES = {
+  free: "Free trial",
+  starter: "Founder",
+  premium: "Founder",
 } as const;
 
 // ─── Queries ──────────────────────────────────────────────────
@@ -50,67 +62,84 @@ export const stripePublishableKey = query({
 
 // ─── Mutations ────────────────────────────────────────────────
 
-/** Complete onboarding by choosing BYOK (free tier). */
+async function startFreePlan(
+  ctx: { db: any },
+  userId: any,
+  mode: "byok" | "cloud",
+) {
+  // Create or update profile
+  const existing = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_userId", q => q.eq("userId", userId))
+    .unique();
+
+  if (existing) {
+    await ctx.db.patch(existing._id, {
+      onboardingComplete: true,
+      aiMode: mode,
+    });
+  } else {
+    await ctx.db.insert("userProfiles", {
+      userId,
+      onboardingComplete: true,
+      aiMode: mode,
+    });
+  }
+
+  // Create free subscription
+  const existingSub = await ctx.db
+    .query("subscriptions")
+    .withIndex("by_userId", q => q.eq("userId", userId))
+    .unique();
+
+  if (existingSub) {
+    // Never silently downgrade a paid subscription: starting the
+    // free trial must not cancel a Founder plan being paid for.
+    // Paid users manage/cancel via the Stripe billing portal.
+    const hasPaidPlan =
+      existingSub.plan !== "free" &&
+      (existingSub.status === "active" ||
+        existingSub.status === "trialing" ||
+        existingSub.status === "past_due");
+    if (!hasPaidPlan) {
+      await ctx.db.patch(existingSub._id, {
+        plan: "free",
+        mode,
+        status: "active",
+        sessionsLimit: PLAN_LIMITS.free.sessionsLimit,
+      });
+    }
+  } else {
+    await ctx.db.insert("subscriptions", {
+      userId,
+      plan: "free",
+      mode,
+      status: "active",
+      sessionsUsed: 0,
+      sessionsLimit: PLAN_LIMITS.free.sessionsLimit,
+    });
+  }
+
+  return { success: true };
+}
+
+/** Complete onboarding with the free trial: cloud AI included, no API key needed. */
+export const startFreeTrial = mutation({
+  args: {},
+  handler: async ctx => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    return await startFreePlan(ctx, userId, "cloud");
+  },
+});
+
+/** Complete onboarding with your own API key (optional alternative to the trial). */
 export const chooseBYOK = mutation({
   args: {},
   handler: async ctx => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-
-    // Create or update profile
-    const existing = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_userId", q => q.eq("userId", userId))
-      .unique();
-
-    if (existing) {
-      await ctx.db.patch(existing._id, {
-        onboardingComplete: true,
-        aiMode: "byok",
-      });
-    } else {
-      await ctx.db.insert("userProfiles", {
-        userId,
-        onboardingComplete: true,
-        aiMode: "byok",
-      });
-    }
-
-    // Create free subscription
-    const existingSub = await ctx.db
-      .query("subscriptions")
-      .withIndex("by_userId", q => q.eq("userId", userId))
-      .unique();
-
-    if (existingSub) {
-      // Never silently downgrade a paid subscription: choosing BYOK
-      // must not cancel Starter/Premium the user is paying for.
-      // Paid users manage/cancel via the Stripe billing portal.
-      const hasPaidPlan =
-        existingSub.plan !== "free" &&
-        (existingSub.status === "active" ||
-          existingSub.status === "trialing" ||
-          existingSub.status === "past_due");
-      if (!hasPaidPlan) {
-        await ctx.db.patch(existingSub._id, {
-          plan: "free",
-          mode: "byok",
-          status: "active",
-          sessionsLimit: PLAN_LIMITS.free.sessionsLimit,
-        });
-      }
-    } else {
-      await ctx.db.insert("subscriptions", {
-        userId,
-        plan: "free",
-        mode: "byok",
-        status: "active",
-        sessionsUsed: 0,
-        sessionsLimit: PLAN_LIMITS.free.sessionsLimit,
-      });
-    }
-
-    return { success: true };
+    return await startFreePlan(ctx, userId, "byok");
   },
 });
 

@@ -148,7 +148,7 @@ http.route({
         await ctx.runMutation(internal.stripe.upsertSubscription, {
           userId: userId as never,
           plan: "free",
-          mode: "byok",
+          mode: "cloud",
           stripeCustomerId: obj.customer,
           status: "canceled",
         });
