@@ -253,8 +253,17 @@ export function SynthesisPanel({
     setError("");
     try {
       const result = await generateSynthesisAction({ engagementId });
-      if (!result.success || !result.governingThought || !result.keyLines) {
-        throw new Error(result.error ?? "Could not generate the synthesis.");
+      if (
+        !result.success ||
+        !("governingThought" in result) ||
+        !result.governingThought ||
+        !("keyLines" in result) ||
+        !result.keyLines
+      ) {
+        throw new Error(
+          ("error" in result && result.error) ||
+            "Could not generate the synthesis.",
+        );
       }
       setGoverningThought(result.governingThought);
       setKeyLines(result.keyLines);
