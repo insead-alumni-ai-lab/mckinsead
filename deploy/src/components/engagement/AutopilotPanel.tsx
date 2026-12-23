@@ -1,4 +1,4 @@
-import { useAction, useMutation } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   X,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { researchDefaultOn } from "./chartData";
 import { type EngagementData, parseApprovedGates, type Stage } from "./types";
 
 /**
@@ -78,6 +80,9 @@ interface AutopilotState {
   status?: string;
   step?: string;
   error?: string;
+  researchFirst?: boolean;
+  researchDone?: boolean;
+  researchNotice?: string;
 }
 
 function parseJson<T>(raw?: string | null): T | null {
@@ -132,6 +137,21 @@ export function AutopilotPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [acceptPartial, setAcceptPartial] = useState(false);
+  // Sprint 9: research opt-in. Null = no explicit choice yet, so the
+  // default applies (on only when Tavily is configured).
+  const [researchChoice, setResearchChoice] = useState<boolean | null>(null);
+  const [researchDone, setResearchDone] = useState<boolean>(
+    saved?.researchDone ?? false,
+  );
+  const [researchNotice, setResearchNotice] = useState<string>(
+    saved?.researchNotice ?? "",
+  );
+  const researchStatus = useQuery(api.sources.researchStatus, {});
+  const researchConfigured = researchStatus?.configured === true;
+  const researchFirst =
+    researchChoice ??
+    saved?.researchFirst ??
+    researchDefaultOn(researchConfigured);
   const attemptedRef = useRef<Set<string>>(new Set());
 
   const setState = useMutation(api.autopilot.setState);
@@ -146,6 +166,7 @@ export function AutopilotPanel({
   const generateAnalysis = useAction(api.autopilot.generateAnalysis);
   const generateSynthesis = useAction(api.autopilot.generateSynthesis);
   const generateSlides = useAction(api.autopilot.generateSlides);
+  const runWebResearch = useAction(api.sources.runWebResearch);
 
   const gates = useMemo(
     () => new Set(parseApprovedGates(engagement.gatesApproved)),
@@ -219,12 +240,24 @@ export function AutopilotPanel({
           status,
           step: stepName,
           error: errorMessage,
+          researchFirst,
+          researchDone,
+          researchNotice: researchNotice || undefined,
         });
       } catch {
         // Persisting run state is best-effort; derived state still resumes.
       }
     },
-    [setState, engagementId, problem, saved?.problem, engagement.question],
+    [
+      setState,
+      engagementId,
+      problem,
+      saved?.problem,
+      engagement.question,
+      researchFirst,
+      researchDone,
+      researchNotice,
+    ],
   );
 
   const runStep = useCallback(
@@ -273,6 +306,42 @@ export function AutopilotPanel({
         if (attemptedRef.current.has("frameworks")) return;
         attemptedRef.current.add("frameworks");
         await runStep("frameworks", async () => {
+          // Sprint 9: opt-in web research before diagnosis, so web
+          // sources are citable in framework generation. Failure
+          // degrades gracefully with a notice; diagnosis proceeds.
+          if (researchFirst && researchConfigured && !researchDone) {
+            setBusy("research");
+            try {
+              const research = await runWebResearch({
+                engagementId,
+                query:
+                  (saved?.problem ?? problem ?? engagement.question ?? "")
+                    .trim()
+                    .slice(0, 400) || undefined,
+              });
+              const notice = research.success
+                ? research.message
+                : `Web research didn't complete (${research.message}) Continuing without web sources — you can retry from Sources & evidence.`;
+              setResearchNotice(notice);
+              setResearchDone(true);
+              await setState({
+                engagementId,
+                enabled: true,
+                problem:
+                  problem || saved?.problem || engagement.question || undefined,
+                status: "running",
+                step: "frameworks",
+                researchFirst,
+                researchDone: true,
+                researchNotice: notice,
+              }).catch(() => undefined);
+            } catch (err) {
+              const notice = `Web research didn't complete (${err instanceof Error ? err.message : "unknown error"}). Continuing without web sources — you can retry from Sources & evidence.`;
+              setResearchNotice(notice);
+              setResearchDone(true);
+            }
+            setBusy("frameworks");
+          }
           const result = await generateAll({
             engagementId,
             skipCompleted: true,
@@ -334,6 +403,13 @@ export function AutopilotPanel({
     generateAnalysis,
     generateSlides,
     runStep,
+    researchFirst,
+    researchConfigured,
+    researchDone,
+    runWebResearch,
+    setState,
+    problem,
+    engagement.question,
   ]);
 
   // ─── Gate approvals ───────────────────────────────────────────
@@ -362,6 +438,9 @@ export function AutopilotPanel({
         problem: text,
         status: "running",
         step: "scoping",
+        researchFirst,
+        researchDone,
+        researchNotice: researchNotice || undefined,
       });
       const result = await inferSCQA({
         engagementId,
@@ -388,6 +467,36 @@ export function AutopilotPanel({
     if (step === "slides") return item.id === "confirm-deck";
     return item.id === step;
   });
+
+  const researchToggle = (
+    <label className="flex items-start gap-2.5 rounded-lg border p-3 text-sm cursor-pointer">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4 accent-primary"
+        checked={researchFirst && researchConfigured}
+        disabled={!researchConfigured || researchDone || busy !== null}
+        onChange={e => setResearchChoice(e.target.checked)}
+      />
+      <span>
+        <span className="font-medium inline-flex items-center gap-1.5">
+          <Search className="size-4" /> Research the web first
+        </span>
+        <span className="block text-muted-foreground">
+          {researchDone
+            ? "Web research already ran for this engagement — sources are attached below."
+            : researchConfigured
+              ? "Before the diagnosis, autopilot searches the web (Tavily) and attaches sources so claims can be cited. This spends Tavily search credits."
+              : "Web research isn't configured on this deployment, so autopilot will use only sources you attach."}
+        </span>
+      </span>
+    </label>
+  );
+
+  const researchNoticeBanner = researchNotice ? (
+    <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+      {researchNotice}
+    </p>
+  ) : null;
 
   const pauseCard = (
     title: string,
@@ -492,6 +601,8 @@ export function AutopilotPanel({
                 rows={3}
               />
             </div>
+            {researchToggle}
+            {researchNoticeBanner}
             <Button
               onClick={startFromProblem}
               disabled={!problem.trim() || busy !== null}
@@ -511,26 +622,30 @@ export function AutopilotPanel({
           scoping &&
           pauseCard(
             "Here's how we've framed it — does this look right?",
-            <dl className="space-y-2 text-sm">
-              <div>
-                <dt className="font-medium">Where you are</dt>
-                <dd className="text-muted-foreground">{scoping.situation}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">What changed</dt>
-                <dd className="text-muted-foreground">
-                  {scoping.complication}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium">The decision</dt>
-                <dd className="text-muted-foreground">{scoping.question}</dd>
-              </div>
-              <div>
-                <dt className="font-medium">Our first hypothesis</dt>
-                <dd className="text-muted-foreground">{scoping.answer}</dd>
-              </div>
-            </dl>,
+            <div className="space-y-3">
+              <dl className="space-y-2 text-sm">
+                <div>
+                  <dt className="font-medium">Where you are</dt>
+                  <dd className="text-muted-foreground">{scoping.situation}</dd>
+                </div>
+                <div>
+                  <dt className="font-medium">What changed</dt>
+                  <dd className="text-muted-foreground">
+                    {scoping.complication}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium">The decision</dt>
+                  <dd className="text-muted-foreground">{scoping.question}</dd>
+                </div>
+                <div>
+                  <dt className="font-medium">Our first hypothesis</dt>
+                  <dd className="text-muted-foreground">{scoping.answer}</dd>
+                </div>
+              </dl>
+              {researchToggle}
+              {researchNoticeBanner}
+            </div>,
             "scoping",
             "Looks right — run the diagnosis",
             () => void approveGate("G1", "scoping"),
@@ -539,9 +654,11 @@ export function AutopilotPanel({
         {step === "frameworks" && (
           <div className="space-y-3">
             <p className="font-semibold">
-              Diagnosing through 8 lenses ({doneCount}/8 done
-              {generatingCount > 0 ? `, ${generatingCount} running` : ""})
+              {busy === "research"
+                ? "Researching the web first..."
+                : `Diagnosing through 8 lenses (${doneCount}/8 done${generatingCount > 0 ? `, ${generatingCount} running` : ""})`}
             </p>
+            {researchNoticeBanner}
             <ul className="grid sm:grid-cols-2 gap-2 text-sm">
               {FRAMEWORKS.map(fw => {
                 const status = frameworkStatus(fw.id);
