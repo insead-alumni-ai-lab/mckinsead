@@ -32,8 +32,11 @@ const MAX_FILE_BYTES = 2_000_000;
 
 export function SourcesPanel({
   engagementId,
+  canEdit = true,
 }: {
   engagementId: Id<"engagements">;
+  /** Viewers/commenters see sources but cannot add/remove/research. */
+  canEdit?: boolean;
 }) {
   const sources = useQuery(api.sources.list, { engagementId });
   const research = useQuery(api.sources.researchStatus, {});
@@ -181,80 +184,86 @@ export function SourcesPanel({
                     {source.charCount.toLocaleString()} chars
                     {source.truncated ? " (truncated)" : ""}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-6 shrink-0"
-                    title={`Remove ${source.name}`}
-                    onClick={() =>
-                      void removeSource({ sourceId: source._id }).catch(err =>
-                        setError(
-                          err instanceof Error
-                            ? err.message
-                            : "Could not remove source.",
-                        ),
-                      )
-                    }
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
+                  {canEdit && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-6 shrink-0"
+                      title={`Remove ${source.name}`}
+                      onClick={() =>
+                        void removeSource({ sourceId: source._id }).catch(err =>
+                          setError(
+                            err instanceof Error
+                              ? err.message
+                              : "Could not remove source.",
+                          ),
+                        )
+                      }
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept={ACCEPTED}
-              multiple
-              className="hidden"
-              onChange={event => void handleFiles(event.target.files)}
-            />
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5 text-xs"
-              disabled={busy}
-              onClick={() => fileRef.current?.click()}
-            >
-              {busy ? (
-                <Loader2 className="size-3 animate-spin" />
-              ) : (
-                <Upload className="size-3" />
-              )}
-              Upload text files
-            </Button>
-            <span className="text-[11px] text-muted-foreground">
-              Re-run generation after adding sources to get citations.
-            </span>
-          </div>
+          {canEdit && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept={ACCEPTED}
+                  multiple
+                  className="hidden"
+                  onChange={event => void handleFiles(event.target.files)}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 text-xs"
+                  disabled={busy}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  {busy ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <Upload className="size-3" />
+                  )}
+                  Upload text files
+                </Button>
+                <span className="text-[11px] text-muted-foreground">
+                  Re-run generation after adding sources to get citations.
+                </span>
+              </div>
 
-          <div className="space-y-2">
-            <Input
-              placeholder="Name for pasted source (e.g. Q3 board pack)"
-              value={pasteName}
-              onChange={event => setPasteName(event.target.value)}
-              className="text-sm"
-            />
-            <Textarea
-              placeholder="Paste source text here…"
-              value={pasteText}
-              onChange={event => setPasteText(event.target.value)}
-              className="min-h-24 text-sm"
-            />
-            <Button
-              size="sm"
-              className="text-xs"
-              disabled={busy || !pasteText.trim()}
-              onClick={() => void handlePaste()}
-            >
-              Add pasted source
-            </Button>
-          </div>
+              <div className="space-y-2">
+                <Input
+                  placeholder="Name for pasted source (e.g. Q3 board pack)"
+                  value={pasteName}
+                  onChange={event => setPasteName(event.target.value)}
+                  className="text-sm"
+                />
+                <Textarea
+                  placeholder="Paste source text here…"
+                  value={pasteText}
+                  onChange={event => setPasteText(event.target.value)}
+                  className="min-h-24 text-sm"
+                />
+                <Button
+                  size="sm"
+                  className="text-xs"
+                  disabled={busy || !pasteText.trim()}
+                  onClick={() => void handlePaste()}
+                >
+                  Add pasted source
+                </Button>
+              </div>
+            </>
+          )}
 
-          {research?.configured && (
+          {research?.configured && canEdit && (
             <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
               <p className="flex items-center gap-1.5 text-xs font-semibold">
                 <Globe className="size-3.5 text-primary" /> Web research (
