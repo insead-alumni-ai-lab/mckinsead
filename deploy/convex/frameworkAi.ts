@@ -287,10 +287,16 @@ export const generateFramework = action({
   },
 });
 
-/** Generate all 8 frameworks for an engagement. */
+/**
+ * Generate all 8 frameworks for an engagement, in parallel.
+ * With skipCompleted, frameworks already "done" are left untouched
+ * (autopilot resume / retry-incomplete); the manual Generate All
+ * button omits it and regenerates everything, as before.
+ */
 export const generateAll = action({
   args: {
     engagementId: v.id("engagements"),
+    skipCompleted: v.optional(v.boolean()),
   },
   returns: v.object({
     success: v.boolean(),
@@ -302,7 +308,7 @@ export const generateAll = action({
       }),
     ),
   }),
-  handler: async (ctx, { engagementId }) => {
+  handler: async (ctx, { engagementId, skipCompleted }) => {
     const frameworks = [
       "swot",
       "pestel",
@@ -314,23 +320,41 @@ export const generateAll = action({
       "root_cause",
     ];
 
-    const results: Array<{
-      framework: string;
-      success: boolean;
-      error?: string;
-    }> = [];
-
-    for (const fw of frameworks) {
-      const result = await ctx.runAction(api.frameworkAi.generateFramework, {
+    let toGenerate = frameworks;
+    if (skipCompleted) {
+      const existing = await ctx.runQuery(api.frameworkData.listByEngagement, {
         engagementId,
-        framework: fw,
       });
-      results.push({
-        framework: fw,
-        success: result.success,
-        error: result.error ?? undefined,
-      });
+      const done = new Set(
+        existing
+          .filter(item => item.status === "done" && item.data !== "{}")
+          .map(item => item.framework),
+      );
+      toGenerate = frameworks.filter(fw => !done.has(fw));
     }
+
+    // Parallel: each framework is an independent action writing its
+    // own frameworkData row; per-framework status updates stream to
+    // the UI through Convex reactivity as they land.
+    const generated = await Promise.all(
+      toGenerate.map(async fw => {
+        const result = await ctx.runAction(api.frameworkAi.generateFramework, {
+          engagementId,
+          framework: fw,
+        });
+        return {
+          framework: fw,
+          success: result.success,
+          error: result.error ?? undefined,
+        };
+      }),
+    );
+    const generatedByFramework = new Map(
+      generated.map(result => [result.framework, result]),
+    );
+    const results = frameworks.map(
+      fw => generatedByFramework.get(fw) ?? { framework: fw, success: true },
+    );
 
     const allSuccess = results.every(r => r.success);
 
