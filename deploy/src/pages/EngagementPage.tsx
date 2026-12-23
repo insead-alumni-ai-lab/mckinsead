@@ -8,6 +8,7 @@ import {
   MessageSquare,
   RotateCcw,
   Save,
+  Share2,
   Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -28,6 +29,7 @@ import {
 } from "@/components/engagement/FrameworkCanvases";
 import { HypothesisPanel } from "@/components/engagement/HypothesisPanel";
 import { ScopingPanel } from "@/components/engagement/ScopingPanel";
+import { SharePanel } from "@/components/engagement/SharePanel";
 import {
   FrameworkEvidence,
   SourcesPanel,
@@ -109,9 +111,14 @@ export function EngagementPage() {
   const [savingVersion, setSavingVersion] = useState(false);
   const [stageNavigationError, setStageNavigationError] = useState("");
   const [showAutopilot, setShowAutopilot] = useState(false);
+  const [showShare, setShowShare] = useState(false);
 
   // ─── Load engagement from Convex ─────────────────────────
   const engagement = useQuery(api.engagements.get, { id: engagementId });
+  const myRole = useQuery(api.collaboration.myRole, { engagementId });
+  const canEdit = myRole === "owner" || myRole === "editor";
+  const canComment = canEdit || myRole === "commenter";
+  const isOwner = myRole === "owner";
   const frameworkDataList = useQuery(api.frameworkData.listByEngagement, {
     engagementId,
   });
@@ -123,10 +130,15 @@ export function EngagementPage() {
 
   // Initialize frameworks on first load
   useEffect(() => {
-    if (engagement && frameworkDataList && frameworkDataList.length === 0) {
+    if (
+      canEdit &&
+      engagement &&
+      frameworkDataList &&
+      frameworkDataList.length === 0
+    ) {
       initializeFrameworks({ engagementId });
     }
-  }, [engagement?._id, frameworkDataList?.length]);
+  }, [engagement?._id, frameworkDataList?.length, canEdit]);
 
   // Sync stage from engagement
   useEffect(() => {
@@ -149,7 +161,7 @@ export function EngagementPage() {
       };
       const stage = returnStage[missingGate];
       setCurrentStage(stage);
-      if (engagement.stage !== stage) {
+      if (canEdit && engagement.stage !== stage) {
         void updateStage({
           id: engagementId,
           stage,
@@ -201,6 +213,13 @@ export function EngagementPage() {
   })();
 
   const handleStageChange = async (stage: Stage) => {
+    if (!canEdit) {
+      // Viewers/commenters browse locally without moving the
+      // engagement's stage for everyone else.
+      setStageNavigationError("");
+      setCurrentStage(stage);
+      return;
+    }
     const stageIndex = STAGES.findIndex(s => s.id === stage);
     const approvedGates = new Set(
       parseApprovedGates(engagement?.gatesApproved),
@@ -267,15 +286,33 @@ export function EngagementPage() {
           <Badge variant="secondary" className="bg-primary/10 text-primary">
             {STAGES.find(s => s.id === currentStage)?.label || currentStage}
           </Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs"
-            onClick={() => setShowAutopilot(true)}
-          >
-            <Sparkles className="size-3" />
-            Autopilot
-          </Button>
+          {myRole && myRole !== "owner" && (
+            <Badge variant="outline" className="capitalize">
+              Shared · {myRole}
+            </Badge>
+          )}
+          {isOwner && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs"
+              onClick={() => setShowShare(true)}
+            >
+              <Share2 className="size-3" />
+              Share
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs"
+              onClick={() => setShowAutopilot(true)}
+            >
+              <Sparkles className="size-3" />
+              Autopilot
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -312,7 +349,7 @@ export function EngagementPage() {
               <Button
                 size="sm"
                 className="gap-1.5 shrink-0"
-                disabled={savingVersion}
+                disabled={savingVersion || !canEdit}
                 onClick={async () => {
                   setSavingVersion(true);
                   try {
@@ -364,6 +401,7 @@ export function EngagementPage() {
                     variant="ghost"
                     size="sm"
                     className="gap-1.5 text-xs"
+                    disabled={!canEdit}
                     onClick={async () => {
                       if (
                         confirm(
@@ -392,6 +430,22 @@ export function EngagementPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <SharePanel
+        engagementId={engagementId}
+        open={showShare}
+        onOpenChange={setShowShare}
+      />
+
+      {myRole && !canEdit && (
+        <Card>
+          <CardContent className="py-3 text-sm text-muted-foreground">
+            {myRole === "viewer"
+              ? "You're viewing this engagement read-only. You can browse every stage and export the deck; ask the owner for editor access to make changes."
+              : "You can view, export and chat on this engagement. Ask the owner for editor access to change the work or run generation."}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Overall Progress Bar */}
       <div className="flex items-center gap-3 text-sm">
@@ -453,7 +507,7 @@ export function EngagementPage() {
         </CardContent>
       </Card>
 
-      {(showAutopilot || autopilotEnabled) && (
+      {canEdit && (showAutopilot || autopilotEnabled) && (
         <AutopilotPanel
           engagement={engagement}
           engagementId={engagementId}
@@ -463,139 +517,145 @@ export function EngagementPage() {
         />
       )}
 
-      <SourcesPanel engagementId={engagementId} />
+      <SourcesPanel engagementId={engagementId} canEdit={canEdit} />
 
-      {/* Stage Content */}
-      {currentStage === "scoping" && (
-        <ScopingPanel engagement={engagement} engagementId={engagementId} />
-      )}
-      {currentStage === "frameworks" && (
-        <div className="space-y-4">
-          {/* Framework Tabs */}
-          <Card>
-            <CardContent className="py-2">
-              <div className="flex flex-wrap gap-1">
-                {FRAMEWORK_TABS.map(fw => {
-                  const fwData = getFrameworkData(fw.id);
-                  const isDone = fwData?.status === "done";
-                  const isGenerating = fwData?.status === "generating";
-                  return (
-                    <button
-                      key={fw.id}
-                      onClick={() => setActiveFramework(fw.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                        activeFramework === fw.id
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:bg-muted/80"
-                      }`}
-                    >
-                      <FaIcon icon={fw.icon} className="text-xs" />
-                      {fw.label}
-                      {isDone && (
-                        <CheckCircle2 className="size-3 text-green-400" />
-                      )}
-                      {isGenerating && (
-                        <Loader2 className="size-3 animate-spin" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-between mt-2 pt-2 border-t">
-                <span className="text-xs text-muted-foreground">
-                  {completedFrameworks}/8 frameworks completed
-                  {generatingFrameworks > 0 &&
-                    ` · ${generatingFrameworks} generating...`}
-                </span>
-                <GenerateAllButton engagementId={engagementId} />
-              </div>
-            </CardContent>
-          </Card>
-          {activeFramework === "swot" && (
-            <SwotCanvas
-              engagementId={engagementId}
-              data={getFrameworkData("swot")}
-            />
-          )}
-          {activeFramework === "pestel" && (
-            <PestelCanvas
-              engagementId={engagementId}
-              data={getFrameworkData("pestel")}
-            />
-          )}
-          {activeFramework === "porter5" && (
-            <Porter5Canvas
-              engagementId={engagementId}
-              data={getFrameworkData("porter5")}
-            />
-          )}
-          {activeFramework === "bcg" && (
-            <BcgCanvas
-              engagementId={engagementId}
-              data={getFrameworkData("bcg")}
-            />
-          )}
-          {activeFramework === "ansoff" && (
-            <AnsoffCanvas
-              engagementId={engagementId}
-              data={getFrameworkData("ansoff")}
-            />
-          )}
-          {activeFramework === "sipoc" && (
-            <SipocCanvas
-              engagementId={engagementId}
-              data={getFrameworkData("sipoc")}
-            />
-          )}
-          {activeFramework === "value_chain" && (
-            <ValueChainCanvas
-              engagementId={engagementId}
-              data={getFrameworkData("value_chain")}
-            />
-          )}
-          {activeFramework === "root_cause" && (
-            <RootCauseCanvas
-              engagementId={engagementId}
-              data={getFrameworkData("root_cause")}
-            />
-          )}
-          <FrameworkEvidence data={getFrameworkData(activeFramework)} />
-        </div>
-      )}
-      {currentStage === "hypothesis" && (
-        <HypothesisPanel
-          engagement={engagement}
-          engagementId={engagementId}
-          frameworkDataList={frameworkDataList ?? []}
-        />
-      )}
-      {currentStage === "analysis" && (
-        <AnalysisPanel
-          engagement={engagement}
-          frameworkDataList={frameworkDataList ?? []}
-        />
-      )}
-      {currentStage === "synthesis" && (
-        <SynthesisPanel
-          engagement={engagement}
-          engagementId={engagementId}
-          frameworkDataList={frameworkDataList ?? []}
-        />
-      )}
-      {currentStage === "communication" && (
-        <CommunicationPanel
-          engagement={engagement}
-          engagementId={engagementId}
-          frameworkDataList={frameworkDataList ?? []}
-        />
-      )}
-      {currentStage === "export" && (
-        <ExportPanel
-          engagement={engagement}
-          engagementId={engagementId}
-          frameworkDataList={frameworkDataList ?? []}
-        />
-      )}
+      {/* Stage Content — fieldset disables every edit/generate
+          control for viewers/commenters; export stays enabled. */}
+      <fieldset
+        disabled={!canEdit && currentStage !== "export"}
+        className="space-y-6 min-w-0"
+      >
+        {currentStage === "scoping" && (
+          <ScopingPanel engagement={engagement} engagementId={engagementId} />
+        )}
+        {currentStage === "frameworks" && (
+          <div className="space-y-4">
+            {/* Framework Tabs */}
+            <Card>
+              <CardContent className="py-2">
+                <div className="flex flex-wrap gap-1">
+                  {FRAMEWORK_TABS.map(fw => {
+                    const fwData = getFrameworkData(fw.id);
+                    const isDone = fwData?.status === "done";
+                    const isGenerating = fwData?.status === "generating";
+                    return (
+                      <button
+                        key={fw.id}
+                        onClick={() => setActiveFramework(fw.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                          activeFramework === fw.id
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground hover:bg-muted/80"
+                        }`}
+                      >
+                        <FaIcon icon={fw.icon} className="text-xs" />
+                        {fw.label}
+                        {isDone && (
+                          <CheckCircle2 className="size-3 text-green-400" />
+                        )}
+                        {isGenerating && (
+                          <Loader2 className="size-3 animate-spin" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center justify-between mt-2 pt-2 border-t">
+                  <span className="text-xs text-muted-foreground">
+                    {completedFrameworks}/8 frameworks completed
+                    {generatingFrameworks > 0 &&
+                      ` · ${generatingFrameworks} generating...`}
+                  </span>
+                  <GenerateAllButton engagementId={engagementId} />
+                </div>
+              </CardContent>
+            </Card>
+            {activeFramework === "swot" && (
+              <SwotCanvas
+                engagementId={engagementId}
+                data={getFrameworkData("swot")}
+              />
+            )}
+            {activeFramework === "pestel" && (
+              <PestelCanvas
+                engagementId={engagementId}
+                data={getFrameworkData("pestel")}
+              />
+            )}
+            {activeFramework === "porter5" && (
+              <Porter5Canvas
+                engagementId={engagementId}
+                data={getFrameworkData("porter5")}
+              />
+            )}
+            {activeFramework === "bcg" && (
+              <BcgCanvas
+                engagementId={engagementId}
+                data={getFrameworkData("bcg")}
+              />
+            )}
+            {activeFramework === "ansoff" && (
+              <AnsoffCanvas
+                engagementId={engagementId}
+                data={getFrameworkData("ansoff")}
+              />
+            )}
+            {activeFramework === "sipoc" && (
+              <SipocCanvas
+                engagementId={engagementId}
+                data={getFrameworkData("sipoc")}
+              />
+            )}
+            {activeFramework === "value_chain" && (
+              <ValueChainCanvas
+                engagementId={engagementId}
+                data={getFrameworkData("value_chain")}
+              />
+            )}
+            {activeFramework === "root_cause" && (
+              <RootCauseCanvas
+                engagementId={engagementId}
+                data={getFrameworkData("root_cause")}
+              />
+            )}
+            <FrameworkEvidence data={getFrameworkData(activeFramework)} />
+          </div>
+        )}
+        {currentStage === "hypothesis" && (
+          <HypothesisPanel
+            engagement={engagement}
+            engagementId={engagementId}
+            frameworkDataList={frameworkDataList ?? []}
+          />
+        )}
+        {currentStage === "analysis" && (
+          <AnalysisPanel
+            engagement={engagement}
+            frameworkDataList={frameworkDataList ?? []}
+          />
+        )}
+        {currentStage === "synthesis" && (
+          <SynthesisPanel
+            engagement={engagement}
+            engagementId={engagementId}
+            frameworkDataList={frameworkDataList ?? []}
+          />
+        )}
+        {currentStage === "communication" && (
+          <CommunicationPanel
+            engagement={engagement}
+            engagementId={engagementId}
+            frameworkDataList={frameworkDataList ?? []}
+          />
+        )}
+        {currentStage === "export" && (
+          <ExportPanel
+            engagement={engagement}
+            engagementId={engagementId}
+            frameworkDataList={frameworkDataList ?? []}
+          />
+        )}
+      </fieldset>
 
       {/* Chat FAB */}
       {!chatOpen && (
@@ -614,6 +674,8 @@ export function EngagementPage() {
         stage={currentStage}
         isOpen={chatOpen}
         onClose={() => setChatOpen(false)}
+        canSend={canComment}
+        isOwner={isOwner}
       />
     </div>
   );
