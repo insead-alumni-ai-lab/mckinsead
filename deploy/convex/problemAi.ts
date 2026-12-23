@@ -12,6 +12,13 @@ import { v } from "convex/values";
 import { api } from "./_generated/api";
 import { action } from "./_generated/server";
 import {
+  buildInterviewPrompt,
+  formatInterviewForPrompt,
+  normalizeInterviewAnswers,
+  parseInterviewData,
+  parseInterviewQuestions,
+} from "./interview";
+import {
   callLLMPrompt,
   parseJsonResponse,
   resolveAiConfig,
@@ -35,13 +42,15 @@ export const reformulateProblem = action({
   args: {
     engagementId: v.id("engagements"),
     rawInput: v.string(),
+    // JSON InterviewAnswer[] from the guided interview (sprint 11).
+    interviewAnswers: v.optional(v.string()),
   },
   returns: v.object({
     success: v.boolean(),
     reformulation: v.optional(reformulationValidator),
     error: v.optional(v.string()),
   }),
-  handler: async (ctx, { engagementId, rawInput }) => {
+  handler: async (ctx, { engagementId, rawInput, interviewAnswers }) => {
     const engagement = await ctx.runQuery(api.engagements.get, {
       id: engagementId,
     });
@@ -61,6 +70,28 @@ export const reformulateProblem = action({
       return { success: false, error: "Describe the situation first." };
     const language = detectProblemLanguage(text);
     const fr = language === "fr";
+    // Sprint 11: guided-interview answers feed the reformulation.
+    // Prefer answers passed by the client; fall back to persisted
+    // interviewData so autopilot/resume works without re-asking.
+    const storedInterview = parseInterviewData(engagement.interviewData);
+    let interviewBlock = "";
+    if (storedInterview) {
+      let answers = storedInterview.answers;
+      if (interviewAnswers) {
+        try {
+          answers = normalizeInterviewAnswers(
+            storedInterview.questions,
+            JSON.parse(interviewAnswers),
+          );
+        } catch {
+          answers = storedInterview.answers;
+        }
+      }
+      interviewBlock = formatInterviewForPrompt({
+        ...storedInterview,
+        answers,
+      });
+    }
 
     const prompt = `You help a founder/executive clarify their problem before any analysis. Most people don't know how to describe a problem: your job is to reformulate faithfully, not to solve it yet.
 
@@ -73,7 +104,7 @@ What the user said, in their own words:
 """
 ${sanitizeForLLM(text)}
 """
-
+${interviewBlock ? `\n${sanitizeForLLM(interviewBlock)}\n` : ""}
 Reformulate into this exact structure:
 - clearProblem: the whole problem in ONE clear sentence.
 - situation: where they are today, stable context (2-4 sentences).
@@ -111,6 +142,95 @@ Respond ONLY with valid JSON in this exact shape (no markdown):
         }),
       });
       return { success: true, reformulation };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  },
+});
+
+const interviewQuestionValidator = v.object({
+  id: v.string(),
+  topic: v.union(
+    v.literal("decision"),
+    v.literal("changed"),
+    v.literal("constraints"),
+    v.literal("tried"),
+    v.literal("success"),
+    v.literal("stakeholders"),
+  ),
+  question: v.string(),
+  why: v.string(),
+  chips: v.array(v.string()),
+});
+
+/**
+ * Sprint 11: guided interview before reformulation. Generates 3-4
+ * targeted clarifying questions from the user's description, like a
+ * consultant's first meeting, and persists them (answers empty) so
+ * leaving/returning resumes the interview without re-spending.
+ */
+export const generateInterviewQuestions = action({
+  args: {
+    engagementId: v.id("engagements"),
+    rawInput: v.string(),
+  },
+  returns: v.object({
+    success: v.boolean(),
+    questions: v.optional(v.array(interviewQuestionValidator)),
+    language: v.optional(v.union(v.literal("fr"), v.literal("en"))),
+    error: v.optional(v.string()),
+  }),
+  handler: async (ctx, { engagementId, rawInput }) => {
+    const engagement = await ctx.runQuery(api.engagements.get, {
+      id: engagementId,
+    });
+    if (!engagement) return { success: false, error: "Engagement not found" };
+    const role = await ctx.runQuery(api.collaboration.myRole, {
+      engagementId,
+    });
+    if (role !== "owner" && role !== "editor") {
+      return {
+        success: false,
+        error:
+          "Only the owner or an editor can run generation. Ask the owner to upgrade your role.",
+      };
+    }
+    const text = rawInput.trim().slice(0, 8000);
+    if (!text)
+      return { success: false, error: "Describe the situation first." };
+    const language = detectProblemLanguage(text);
+    try {
+      const aiConfig = await resolveAiConfig(ctx, engagement.userId);
+      const raw = await callLLMPrompt(
+        aiConfig,
+        buildInterviewPrompt({
+          company: sanitizeForLLM(engagement.company),
+          industry: sanitizeForLLM(engagement.industry),
+          geographies: engagement.geographies
+            ? sanitizeForLLM(engagement.geographies)
+            : undefined,
+          competitors: engagement.competitors
+            ? sanitizeForLLM(engagement.competitors)
+            : undefined,
+          rawInput: sanitizeForLLM(text),
+          language,
+        }),
+      );
+      const questions = parseInterviewQuestions(parseJsonResponse(raw));
+      await ctx.runMutation(api.engagements.saveStageData, {
+        id: engagementId,
+        interviewData: JSON.stringify({
+          rawInput: text,
+          language,
+          questions,
+          answers: [],
+          completed: false,
+        }),
+      });
+      return { success: true, questions, language };
     } catch (err: unknown) {
       return {
         success: false,
