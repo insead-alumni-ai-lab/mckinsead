@@ -266,3 +266,50 @@ export function visualFootnotes(v: Visual): string[] {
   }
   return lines;
 }
+
+/** Single-framework visual for the web workspace (sprint 9 inline visuals). */
+export function visualForFramework(
+  framework: string,
+  data?: string | null,
+  status?: string,
+): Visual | null {
+  if (!data) return null;
+  const visuals = buildVisuals([{ framework, data, status: status ?? "done" }]);
+  return visuals[0] ?? null;
+}
+
+/** Hypothesis-tree visual for the web workspace. */
+export function visualForHypotheses(
+  hypothesisData?: string | null,
+): Visual | null {
+  return buildVisuals([], hypothesisData)[0] ?? null;
+}
+
+const clampPct = (n: number) => Math.max(2, Math.min(98, n));
+
+/**
+ * BCG bubble position as percentages. Growth axis is scaled to the
+ * largest bubble (min 20%) so points spread without inventing a scale;
+ * share axis likewise (min 40%). Pure and unit-tested.
+ */
+export function bcgPoint(
+  bubble: { growth: number; share: number },
+  bubbles: Array<{ growth: number; share: number }>,
+): { x: number; y: number } {
+  const maxGrowth = Math.max(20, ...bubbles.map(b => b.growth));
+  const maxShare = Math.max(40, ...bubbles.map(b => b.share));
+  return {
+    x: clampPct((bubble.share / maxShare) * 100),
+    y: clampPct(100 - (bubble.growth / maxGrowth) * 100),
+  };
+}
+
+/** Porter intensity (1–5) as a bar width percentage. */
+export function porterBarPercent(intensity: number): number {
+  return Math.max(0, Math.min(100, (intensity / 5) * 100));
+}
+
+/** Whether autopilot research defaults on: only when Tavily is configured. */
+export function researchDefaultOn(configured?: boolean | null): boolean {
+  return configured === true;
+}
