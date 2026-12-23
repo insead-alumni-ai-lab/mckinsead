@@ -270,12 +270,12 @@ ${
 Live web research is NOT connected: you cannot browse or fetch current data. The user wants external context from your training knowledge. Therefore:
 - Label every external figure or market claim as an estimate from training data, e.g. "~$X (estimate from training data — verify)".
 - Never invent citations or attribute figures to Statista/Gartner/etc. unless you are certain; prefer no attribution over a fabricated one.
-- Flag where live data would change the answer, and suggest attaching source documents to the engagement (Sources panel) so generation can cite them as [S#].
+- Flag where live data would change the answer, and suggest attaching source documents or running web research in the Sources panel (when enabled) so generation can cite sources as [S#].
 - Structure with clear headers; distinguish sourced engagement evidence from estimates.
 `
     : `
 ## Data Enrichment
-When the user asks about market data, competitor info, or industry trends, suggest attaching source documents in the Sources panel so claims can be cited, and note Research Mode only adds labelled estimates from training data (no live web).
+When the user asks about market data, competitor info, or industry trends, suggest attaching source documents or running web research in the Sources panel (when enabled) so claims can be cited, and note chat Research Mode itself only adds labelled estimates from training data.
 `
 }
 ## Communication Style

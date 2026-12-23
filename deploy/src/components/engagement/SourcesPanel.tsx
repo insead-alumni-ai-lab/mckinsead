@@ -6,12 +6,13 @@
  * sources as [S1], [S2], … and labels unsourced figures as
  * estimates (see convex/evidence.ts).
  */
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import {
   BookOpenCheck,
   ChevronDown,
   ChevronRight,
   FileText,
+  Globe,
   Loader2,
   Trash2,
   TriangleAlert,
@@ -38,6 +39,9 @@ export function SourcesPanel({
   const sources = useQuery(api.sources.list, { engagementId });
   const research = useQuery(api.sources.researchStatus, {});
   const addSource = useMutation(api.sources.add);
+  const runWebResearch = useAction(api.sources.runWebResearch);
+  const [researchQuery, setResearchQuery] = useState("");
+  const [researchNote, setResearchNote] = useState("");
   const removeSource = useMutation(api.sources.remove);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,6 +77,27 @@ export function SourcesPanel({
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function handleResearch() {
+    setBusy(true);
+    setError("");
+    setResearchNote("");
+    try {
+      const result = await runWebResearch({
+        engagementId,
+        query: researchQuery.trim() || undefined,
+      });
+      if (result.success) {
+        setResearchNote(result.message);
+      } else {
+        setError(result.message);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Web research failed.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -143,6 +168,11 @@ export function SourcesPanel({
                   <span className="flex-1 truncate font-medium">
                     {source.name}
                   </span>
+                  {source.kind === "web" && (
+                    <Badge variant="outline" className="shrink-0 text-[9px]">
+                      web
+                    </Badge>
+                  )}
                   <span className="shrink-0 text-muted-foreground">
                     {source.charCount.toLocaleString()} chars
                     {source.truncated ? " (truncated)" : ""}
@@ -219,6 +249,45 @@ export function SourcesPanel({
               Add pasted source
             </Button>
           </div>
+
+          {research?.configured && (
+            <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
+              <p className="flex items-center gap-1.5 text-xs font-semibold">
+                <Globe className="size-3.5 text-primary" /> Web research (
+                {research.provider})
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  placeholder="Optional query — defaults to your strategic question"
+                  value={researchQuery}
+                  onChange={event => setResearchQuery(event.target.value)}
+                  className="min-w-56 flex-1 text-sm"
+                />
+                <Button
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  disabled={busy}
+                  onClick={() => void handleResearch()}
+                >
+                  {busy ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <Globe className="size-3" />
+                  )}
+                  Research the web
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Results attach as citable sources above. Only runs when you
+                click — no automatic searches.
+              </p>
+              {researchNote && (
+                <p className="text-[11px] text-muted-foreground" role="status">
+                  {researchNote}
+                </p>
+              )}
+            </div>
+          )}
 
           {error && (
             <p

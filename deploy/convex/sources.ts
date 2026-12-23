@@ -10,9 +10,17 @@
  * requires owner or editor.
  */
 import { v } from "convex/values";
-import { internalQuery, mutation, query } from "./_generated/server";
+import {
+  action,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
+import { api, internal } from "./_generated/api";
 import { requireEngagementAccess } from "./access";
 import {
+  getWebResearchProvider,
   MAX_SOURCE_CHARS,
   MAX_SOURCES_PER_ENGAGEMENT,
   webResearchStatus,
@@ -21,7 +29,7 @@ import {
 const sourceMeta = v.object({
   _id: v.id("engagementSources"),
   name: v.string(),
-  kind: v.union(v.literal("upload"), v.literal("paste")),
+  kind: v.union(v.literal("upload"), v.literal("paste"), v.literal("web")),
   charCount: v.number(),
   truncated: v.boolean(),
   createdAt: v.number(),
@@ -141,4 +149,171 @@ export const researchStatus = query({
     message: v.string(),
   }),
   handler: async () => webResearchStatus(),
+});
+
+/**
+ * Store web-research results as sources (kind "web"), skipping
+ * URLs already attached and respecting the per-engagement cap.
+ * Internal: runWebResearch has authenticated the caller, and
+ * access (owner/editor) is re-checked here.
+ */
+export const addWebSources = internalMutation({
+  args: {
+    engagementId: v.id("engagements"),
+    sources: v.array(v.object({ name: v.string(), text: v.string() })),
+  },
+  returns: v.object({ added: v.number(), skipped: v.number() }),
+  handler: async (ctx, { engagementId, sources }) => {
+    const access = await requireEngagementAccess(ctx, engagementId, [
+      "owner",
+      "editor",
+    ]);
+    const existing = await ctx.db
+      .query("engagementSources")
+      .withIndex("by_engagementId", q => q.eq("engagementId", engagementId))
+      .collect();
+    const existingNames = new Set(existing.map(row => row.name));
+    let added = 0;
+    let skipped = 0;
+    for (const source of sources) {
+      if (
+        existing.length + added >= MAX_SOURCES_PER_ENGAGEMENT ||
+        existingNames.has(source.name)
+      ) {
+        skipped += 1;
+        continue;
+      }
+      const text = source.text.trim().slice(0, MAX_SOURCE_CHARS);
+      if (!text) {
+        skipped += 1;
+        continue;
+      }
+      await ctx.db.insert("engagementSources", {
+        engagementId,
+        name: source.name.slice(0, 200),
+        kind: "web",
+        text,
+        charCount: text.length,
+        truncated: source.text.trim().length > MAX_SOURCE_CHARS,
+        createdBy: access.userId,
+        createdAt: Date.now(),
+      });
+      existingNames.add(source.name);
+      added += 1;
+    }
+    return { added, skipped };
+  },
+});
+
+/**
+ * Run live web research (Tavily) for an engagement and attach
+ * the results as citable sources. User-triggered from the
+ * Sources panel — never automatic — so search credits are only
+ * spent on request. Failures return success:false and leave
+ * generation untouched.
+ */
+export const runWebResearch = action({
+  args: {
+    engagementId: v.id("engagements"),
+    query: v.optional(v.string()),
+  },
+  returns: v.object({
+    success: v.boolean(),
+    added: v.number(),
+    skipped: v.number(),
+    message: v.string(),
+  }),
+  handler: async (
+    ctx,
+    { engagementId, query },
+  ): Promise<{
+    success: boolean;
+    added: number;
+    skipped: number;
+    message: string;
+  }> => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      return {
+        success: false,
+        added: 0,
+        skipped: 0,
+        message: "Not authenticated.",
+      };
+    }
+    const provider = getWebResearchProvider();
+    if (!provider) {
+      return {
+        success: false,
+        added: 0,
+        skipped: 0,
+        message:
+          "Web research is not configured. Set TAVILY_API_KEY in the Convex deployment environment to enable it.",
+      };
+    }
+    const engagement: {
+      company: string;
+      industry: string;
+      question?: string;
+    } | null = await ctx.runQuery(api.engagements.get, {
+      id: engagementId,
+    });
+    if (!engagement) {
+      return {
+        success: false,
+        added: 0,
+        skipped: 0,
+        message: "Engagement not found or not accessible.",
+      };
+    }
+    const searchQuery: string = (
+      query?.trim() ||
+      [engagement.question, engagement.industry, engagement.company]
+        .filter(Boolean)
+        .join(" — ")
+    ).slice(0, 400);
+    if (!searchQuery) {
+      return {
+        success: false,
+        added: 0,
+        skipped: 0,
+        message: "Add a strategic question or a research query first.",
+      };
+    }
+    try {
+      const results = await provider.search(searchQuery);
+      if (results.length === 0) {
+        return {
+          success: true,
+          added: 0,
+          skipped: 0,
+          message: `No web results for “${searchQuery}”.`,
+        };
+      }
+      const { added, skipped }: { added: number; skipped: number } =
+        await ctx.runMutation(internal.sources.addWebSources, {
+          engagementId,
+          sources: results,
+        });
+      return {
+        success: true,
+        added,
+        skipped,
+        message:
+          added > 0
+            ? `Attached ${added} web source${added === 1 ? "" : "s"} from ${provider.name}. Re-run generation to cite them.`
+            : "Web results were already attached or the source limit is reached.",
+      };
+    } catch (err) {
+      return {
+        success: false,
+        added: 0,
+        skipped: 0,
+        message:
+          err instanceof Error
+            ? `Web research failed: ${err.message}`
+            : "Web research failed.",
+      };
+    }
+  },
 });

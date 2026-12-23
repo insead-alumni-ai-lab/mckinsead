@@ -171,7 +171,7 @@ const schema = defineSchema({
   engagementSources: defineTable({
     engagementId: v.id("engagements"),
     name: v.string(),
-    kind: v.union(v.literal("upload"), v.literal("paste")),
+    kind: v.union(v.literal("upload"), v.literal("paste"), v.literal("web")),
     text: v.string(),
     charCount: v.number(),
     truncated: v.boolean(),

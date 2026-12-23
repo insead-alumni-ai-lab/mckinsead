@@ -10,8 +10,14 @@ const vite = await createServer({
 });
 
 try {
-  const { buildEvidenceContext, evidenceRules, webResearchStatus } =
-    await vite.ssrLoadModule("/convex/evidence.ts");
+  const {
+    buildEvidenceContext,
+    createTavilyProvider,
+    evidenceRules,
+    getWebResearchProvider,
+    mapTavilyResults,
+    webResearchStatus,
+  } = await vite.ssrLoadModule("/convex/evidence.ts");
 
   // No sources: prompt must force estimate labelling, not invention.
   const empty = buildEvidenceContext([]);
@@ -49,8 +55,88 @@ try {
   assert.equal(webResearchStatus({}).configured, false);
   assert.match(webResearchStatus({}).message, /not connected/);
   const withKey = webResearchStatus({ TAVILY_API_KEY: "x" });
-  assert.equal(withKey.configured, false);
-  assert.match(withKey.message, /not implemented yet/);
+  assert.equal(withKey.configured, true);
+  assert.equal(withKey.provider, "Tavily");
+  const braveOnly = webResearchStatus({ BRAVE_SEARCH_API_KEY: "x" });
+  assert.equal(braveOnly.configured, false);
+  assert.match(braveOnly.message, /not implemented yet/);
+  assert.equal(getWebResearchProvider({}), null);
+  assert.equal(
+    getWebResearchProvider({ BRAVE_SEARCH_API_KEY: "x" }),
+    null,
+  );
+
+  // Tavily payload mapping: valid entries kept with title+URL
+  // names, duplicates and malformed entries dropped.
+  const mapped = mapTavilyResults({
+    query: "coffee market",
+    results: [
+      {
+        title: "Coffee market report",
+        url: "https://example.com/coffee",
+        content: "The market grew 6% in 2025.",
+        score: 0.91,
+      },
+      {
+        title: "Duplicate",
+        url: "https://example.com/coffee",
+        content: "Same URL again.",
+        score: 0.5,
+      },
+      { title: "No content", url: "https://example.com/empty" },
+      { title: "No URL", content: "orphan" },
+      null,
+    ],
+  });
+  assert.equal(mapped.length, 1);
+  assert.match(mapped[0].name, /Coffee market report/);
+  assert.match(mapped[0].name, /example\.com\/coffee/);
+  assert.match(mapped[0].text, /Source URL: https:\/\/example\.com\/coffee/);
+  assert.match(mapped[0].text, /grew 6%/);
+  assert.deepEqual(mapTavilyResults(null), []);
+  assert.deepEqual(mapTavilyResults({ results: "nope" }), []);
+
+  // Provider calls Tavily with Bearer auth and maps the reply
+  // (mocked fetch — no real API call, no real key).
+  let seenUrl = "";
+  let seenInit = null;
+  const provider = createTavilyProvider("test-key", async (url, init) => {
+    seenUrl = url;
+    seenInit = init;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [
+          {
+            title: "Result",
+            url: "https://example.org/a",
+            content: "Snippet text.",
+            score: 0.8,
+          },
+        ],
+      }),
+    };
+  });
+  const found = await provider.search("market size");
+  assert.equal(seenUrl, "https://api.tavily.com/search");
+  assert.equal(seenInit.method, "POST");
+  assert.equal(seenInit.headers.Authorization, "Bearer test-key");
+  assert.equal(JSON.parse(seenInit.body).query, "market size");
+  assert.equal(found.length, 1);
+  assert.match(found[0].text, /Snippet text/);
+
+  // HTTP failure throws without leaking the key.
+  const failing = createTavilyProvider("secret-key", async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({}),
+  }));
+  await assert.rejects(
+    () => failing.search("q"),
+    err =>
+      /HTTP 401/.test(err.message) && !err.message.includes("secret-key"),
+  );
 
   console.log("evidence.test.mjs: all assertions passed");
 } finally {

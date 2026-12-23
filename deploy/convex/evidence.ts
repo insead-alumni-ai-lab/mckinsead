@@ -62,19 +62,20 @@ export function buildEvidenceContext(
   return `## Source material supplied by the user\n${blocks.join("\n\n")}`;
 }
 
-// ─── Web research provider (interface + truthful stub) ────────
+// ─── Web research provider (Tavily) ──────────────────────────
 //
-// There is no web-research provider configured today: no search
-// API key exists in the Convex environment and the LLM calls in
-// llm.ts do not enable provider-native search. Rather than fake
-// it, this defines the interface a provider must implement and
-// reports status honestly to the UI.
+// Tavily Search API: POST https://api.tavily.com/search with
+// `Authorization: Bearer <TAVILY_API_KEY>` and a JSON body
+// ({ query, search_depth, max_results, include_answer,
+// include_raw_content }); the response carries `results[]` with
+// { title, url, content, score }. Results are returned as
+// EvidenceSource[] so they flow through the same [S#] citation
+// rules as user-attached documents once stored as sources.
 //
-// To enable: set one of the env vars below in the Convex
-// deployment (e.g. TAVILY_API_KEY from tavily.com, or
-// BRAVE_SEARCH_API_KEY from brave.com/search/api) and implement
-// `search` for that provider in this file, returning results as
-// EvidenceSource[] so they flow through the same citation rules.
+// Enable by setting TAVILY_API_KEY in the Convex deployment
+// environment (dashboard → deployment → Settings →
+// Environment Variables). Brave Search remains a stub: a
+// BRAVE_SEARCH_API_KEY alone does not enable research.
 
 export interface WebResearchProvider {
   name: string;
@@ -87,22 +88,27 @@ export interface WebResearchStatus {
   message: string;
 }
 
-const RESEARCH_ENV_VARS: Array<{ envVar: string; provider: string }> = [
-  { envVar: "TAVILY_API_KEY", provider: "Tavily" },
-  { envVar: "BRAVE_SEARCH_API_KEY", provider: "Brave Search" },
-];
+type Env = Record<string, string | undefined>;
 
-export function webResearchStatus(
-  env: Record<string, string | undefined> = (
-    globalThis as { process?: { env: Record<string, string | undefined> } }
-  ).process?.env ?? {},
-): WebResearchStatus {
-  const found = RESEARCH_ENV_VARS.find(({ envVar }) => env[envVar]);
-  if (found) {
+function defaultEnv(): Env {
+  return (globalThis as { process?: { env: Env } }).process?.env ?? {};
+}
+
+export function webResearchStatus(env: Env = defaultEnv()): WebResearchStatus {
+  if (env.TAVILY_API_KEY) {
+    return {
+      configured: true,
+      provider: "Tavily",
+      message:
+        "Live web research is on (Tavily). Run it to attach web sources to this engagement; generation then cites them like your own documents.",
+    };
+  }
+  if (env.BRAVE_SEARCH_API_KEY) {
     return {
       configured: false,
-      provider: found.provider,
-      message: `${found.provider} key detected (${found.envVar}) but the provider is not implemented yet — web research is still off. Attach source documents instead.`,
+      provider: "Brave Search",
+      message:
+        "Brave Search key detected (BRAVE_SEARCH_API_KEY) but that provider is not implemented yet — web research is still off. Attach source documents instead.",
     };
   }
   return {
@@ -113,7 +119,80 @@ export function webResearchStatus(
   };
 }
 
-/** No provider is implemented yet; returns null until one is. */
-export function getWebResearchProvider(): WebResearchProvider | null {
-  return null;
+interface TavilyResult {
+  title?: unknown;
+  url?: unknown;
+  content?: unknown;
+  score?: unknown;
+}
+
+/**
+ * Map a Tavily /search response payload to evidence sources.
+ * Pure and defensive: malformed entries are skipped, duplicate
+ * URLs dropped, source name carries title + URL so citations in
+ * generated output can point back to the page.
+ */
+export function mapTavilyResults(payload: unknown): EvidenceSource[] {
+  const results = (payload as { results?: unknown } | null)?.results;
+  if (!Array.isArray(results)) return [];
+  const seen = new Set<string>();
+  const sources: EvidenceSource[] = [];
+  for (const entry of results as TavilyResult[]) {
+    const url = typeof entry?.url === "string" ? entry.url.trim() : "";
+    const content =
+      typeof entry?.content === "string" ? entry.content.trim() : "";
+    if (!url || !content || seen.has(url)) continue;
+    seen.add(url);
+    const title =
+      typeof entry.title === "string" && entry.title.trim()
+        ? entry.title.trim()
+        : url;
+    sources.push({
+      name: `${title} (${url})`.slice(0, 200),
+      text: `Source URL: ${url}\n${content}`.slice(0, MAX_SOURCE_CHARS),
+    });
+  }
+  return sources;
+}
+
+type FetchImpl = typeof fetch;
+
+export function createTavilyProvider(
+  apiKey: string,
+  fetchImpl: FetchImpl = fetch,
+): WebResearchProvider {
+  return {
+    name: "Tavily",
+    async search(query: string): Promise<EvidenceSource[]> {
+      const response = await fetchImpl("https://api.tavily.com/search", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: query.slice(0, 400),
+          search_depth: "basic",
+          max_results: 5,
+          include_answer: false,
+          include_raw_content: false,
+        }),
+      });
+      if (!response.ok) {
+        // Never include the key or response body (may echo it).
+        throw new Error(`Tavily search failed (HTTP ${response.status}).`);
+      }
+      return mapTavilyResults(await response.json());
+    },
+  };
+}
+
+/** Tavily provider when TAVILY_API_KEY is set, else null. */
+export function getWebResearchProvider(
+  env: Env = defaultEnv(),
+  fetchImpl: FetchImpl = fetch,
+): WebResearchProvider | null {
+  const apiKey = env.TAVILY_API_KEY;
+  if (!apiKey) return null;
+  return createTavilyProvider(apiKey, fetchImpl);
 }

@@ -193,7 +193,7 @@ export function ChatSidebar({
                 ? "bg-blue-500/10 text-blue-600 border border-blue-300 dark:border-blue-800"
                 : "bg-muted text-muted-foreground hover:bg-muted/80"
             }`}
-            title="Research Mode: labelled estimates from training data (no live web). Attach sources for citable evidence."
+            title="Research Mode: labelled estimates from training data. For live web sources, use Research the web in the Sources panel."
           >
             <Globe className="size-3" />
             Research Mode {researchMode ? "ON" : ""}
