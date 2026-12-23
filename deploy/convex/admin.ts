@@ -14,6 +14,7 @@ import {
   mutation,
   query,
 } from "./_generated/server";
+import { computeFunnel } from "./analytics";
 import { encryptSecret } from "./secretCrypto";
 
 // ─── Admin whitelist ──────────────────────────────────────────────────
@@ -317,5 +318,33 @@ export const isAdmin = query({
     const user = await ctx.db.get(userId);
     if (!user?.email) return false;
     return ADMIN_EMAILS.includes(user.email.toLowerCase());
+  },
+});
+
+/**
+ * Funnel measurement (sprint 8): unique users and conversion per
+ * step over the last 7 or 30 days, from allowlisted analytics
+ * events. Admin-only, like every other query here.
+ */
+export const funnel = query({
+  args: { days: v.union(v.literal(7), v.literal(30)) },
+  handler: async (ctx, { days }) => {
+    await requireAdmin(ctx);
+    const now = Date.now();
+    const since = now - days * 24 * 60 * 60 * 1000;
+    const rows = await ctx.db
+      .query("analyticsEvents")
+      .withIndex("by_timestamp", (q: any) => q.gte("timestamp", since))
+      .collect();
+    return computeFunnel(
+      rows.map(r => ({
+        userId: r.userId.toString(),
+        event: r.event,
+        timestamp: r.timestamp,
+        props: r.props,
+      })),
+      now,
+      days,
+    );
   },
 });

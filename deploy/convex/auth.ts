@@ -1,7 +1,9 @@
 import Google from "@auth/core/providers/google";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth, getAuthUserId } from "@convex-dev/auth/server";
+import type { Id } from "./_generated/dataModel";
 import { internalQuery, query } from "./_generated/server";
+import { recordEvent } from "./analytics";
 import { TestCredentials } from "./testAuth";
 import {
   ViktorSpacesEmail,
@@ -43,6 +45,25 @@ if (jwtPrivateKey) {
 // unset, so the test provider is omitted entirely and `signIn("test", ...)`
 // fails with "Provider not configured".
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
+  callbacks: {
+    // Funnel measurement (sprint 8): a brand-new account is a signup.
+    // No email/profile data is recorded, only the provider kind.
+    afterUserCreatedOrUpdated: async (ctx, args) => {
+      if (args.existingUserId) return;
+      await recordEvent(ctx as never, {
+        userId: args.userId as Id<"users">,
+        event: "signup_completed",
+        props: {
+          provider:
+            args.type === "oauth"
+              ? "google"
+              : args.type === "credentials"
+                ? "password"
+                : "unknown",
+        },
+      });
+    },
+  },
   providers: [
     Password({
       verify: ViktorSpacesEmail,

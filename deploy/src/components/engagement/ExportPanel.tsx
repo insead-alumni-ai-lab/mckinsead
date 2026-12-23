@@ -46,7 +46,7 @@ export const escapeHtml = (value: unknown) =>
 
 export function ExportPanel({
   engagement,
-  engagementId: _engagementId,
+  engagementId,
   frameworkDataList,
 }: {
   engagement: EngagementData;
@@ -61,6 +61,7 @@ export function ExportPanel({
   const [brandAccent, setBrandAccent] = useState("");
   const [brandSaved, setBrandSaved] = useState(false);
   const prefs = useQuery(api.userPreferences.getAll);
+  const trackEvent = useMutation(api.analytics.track);
   const setPrefs = useMutation(api.userPreferences.setMany);
 
   useEffect(() => {
@@ -393,7 +394,10 @@ export function ExportPanel({
         communicationSlides.length > 0
           ? `<div style="margin-top:32px"><h2 style="color:${t.bg};font-size:20px;border-bottom:2px solid ${t.bg};padding-bottom:6px;margin-bottom:16px">Communication — Slide Deck</h2>${communicationSlides
               .map(
-                (slide: { title: string; body: string; sources: string[] }, index: number) =>
+                (
+                  slide: { title: string; body: string; sources: string[] },
+                  index: number,
+                ) =>
                   `<div style="page-break-inside:avoid;border:1px solid #ddd;border-radius:8px;padding:14px;margin-bottom:12px"><div style="color:${t.accent};font-size:10px;text-transform:uppercase;margin-bottom:6px">Slide ${index + 1}</div><h3 style="color:${t.bg};font-size:15px;margin:0 0 8px">${escapeHtml(slide.title)}</h3><p style="font-size:12px;line-height:1.5;white-space:pre-wrap;margin:0">${escapeHtml(slide.body)}</p>${slide.sources.length ? `<p style="font-size:9px;color:#666;margin:8px 0 0">Sources: ${slide.sources.map(escapeHtml).join(", ")}</p>` : ""}</div>`,
               )
               .join("")}</div>`
@@ -470,6 +474,13 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
           }
         }
       }
+      // Funnel measurement (sprint 8): format only, no content.
+      // Fire-and-forget — analytics must never break an export.
+      void trackEvent({
+        event: "deck_exported",
+        engagementId,
+        props: { format },
+      }).catch(() => {});
     } catch (err) {
       console.error("Export failed:", err);
       setExportError(

@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { getEngagementAccess, requireEngagementAccess } from "./access";
+import { recordEvent } from "./analytics";
 import {
   SAMPLE_TEMPLATE,
   sampleEngagement,
@@ -286,6 +287,13 @@ export const create = mutation({
       }),
     });
 
+    await recordEvent(ctx, {
+      userId,
+      event: "engagement_created",
+      engagementId: engId,
+      props: { source: "manual", hasTemplate: !!args.template },
+    });
+
     return {
       success: true,
       engagementId: engId,
@@ -414,6 +422,14 @@ export const setGateApproval = mutation({
     }
 
     await ctx.db.patch(id, patch);
+    if (approved) {
+      await recordEvent(ctx, {
+        userId,
+        event: "gate_confirmed",
+        engagementId: id,
+        props: { gate },
+      });
+    }
     await ctx.scheduler.runAfter(0, internal.audit.logAction, {
       userId,
       engagementId: id,
@@ -583,6 +599,12 @@ export const clone = mutation({
       details: JSON.stringify({ sourceId: id, company: eng.company }),
     });
 
+    await recordEvent(ctx, {
+      userId,
+      event: "engagement_created",
+      engagementId: cloneId,
+      props: { source: "clone", hasTemplate: !!eng.template },
+    });
     return { success: true, engagementId: cloneId };
   },
 });
@@ -655,8 +677,15 @@ export const createSample = mutation({
       .withIndex("by_userId", q => q.eq("userId", userId))
       .collect();
     const sample = existing.find(e => e.template === SAMPLE_TEMPLATE);
-    if (sample)
+    if (sample) {
+      await recordEvent(ctx, {
+        userId,
+        event: "sample_viewed",
+        engagementId: sample._id,
+        props: { created: false },
+      });
       return { success: true, engagementId: sample._id, created: false };
+    }
 
     const engagementId = await ctx.db.insert("engagements", {
       userId,
@@ -671,6 +700,12 @@ export const createSample = mutation({
         generatedAt: Date.now(),
       });
     }
+    await recordEvent(ctx, {
+      userId,
+      event: "sample_viewed",
+      engagementId,
+      props: { created: true },
+    });
     return { success: true, engagementId, created: true };
   },
 });
