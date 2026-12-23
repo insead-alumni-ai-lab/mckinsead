@@ -452,6 +452,7 @@ export const saveStageData = mutation({
     communicationData: v.optional(v.string()),
     problemData: v.optional(v.string()),
     interviewData: v.optional(v.string()),
+    memoData: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
     const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
@@ -471,6 +472,8 @@ export const saveStageData = mutation({
     if (data.problemData !== undefined) patch.problemData = data.problemData;
     if (data.interviewData !== undefined)
       patch.interviewData = data.interviewData;
+    // Memo edits never invalidate gates: it is an output document.
+    if (data.memoData !== undefined) patch.memoData = data.memoData;
 
     const invalidated = new Set<string>();
     if (
@@ -620,6 +623,7 @@ export const clone = mutation({
       gatesApproved: eng.gatesApproved,
       problemData: eng.problemData,
       interviewData: eng.interviewData,
+      memoData: eng.memoData,
     });
 
     // Clone framework data
