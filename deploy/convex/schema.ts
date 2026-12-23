@@ -78,6 +78,7 @@ const schema = defineSchema({
     communicationData: v.optional(v.string()), // Slide structure
     gatesApproved: v.optional(v.string()), // JSON array of approved gates
     archived: v.optional(v.boolean()), // Soft-archive flag
+    autopilotData: v.optional(v.string()), // JSON autopilot run state (sprint 3)
   }).index("by_userId", ["userId"]),
 
   // AI-generated framework data per engagement

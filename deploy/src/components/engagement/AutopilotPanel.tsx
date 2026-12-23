@@ -1,0 +1,740 @@
+import { useAction, useMutation } from "convex/react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  Loader2,
+  Pencil,
+  Play,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { type EngagementData, parseApprovedGates, type Stage } from "./types";
+
+/**
+ * Autopilot (sprint 3): one problem statement in, guided run to a deck.
+ *
+ * Orchestration is client-side over the existing Convex actions so the
+ * run can pause at decision gates. State is derived from persisted
+ * engagement data (stage data + approved gates + framework statuses),
+ * plus autopilotData for the problem statement / run status, so
+ * leaving and returning resumes at the right step without
+ * regenerating completed work. Progress arrives via Convex
+ * reactivity (framework statuses, stage data), not streaming.
+ */
+
+const FRAMEWORKS: Array<{ id: string; label: string }> = [
+  { id: "swot", label: "SWOT" },
+  { id: "pestel", label: "PESTEL" },
+  { id: "porter5", label: "Porter's Five Forces" },
+  { id: "bcg", label: "BCG Matrix" },
+  { id: "ansoff", label: "Ansoff Matrix" },
+  { id: "sipoc", label: "SIPOC" },
+  { id: "value_chain", label: "Value Chain" },
+  { id: "root_cause", label: "Root Cause" },
+];
+
+type Step =
+  | "problem"
+  | "confirm-scope"
+  | "frameworks"
+  | "hypothesis"
+  | "confirm-hypothesis"
+  | "analysis"
+  | "review-gaps"
+  | "confirm-synthesis"
+  | "slides"
+  | "confirm-deck"
+  | "complete";
+
+const STEP_LABELS: Array<{ id: Step; label: string }> = [
+  { id: "confirm-scope", label: "Frame the decision" },
+  { id: "frameworks", label: "Diagnose (8 lenses)" },
+  { id: "confirm-hypothesis", label: "Agree what to test" },
+  { id: "review-gaps", label: "Test plan & data gaps" },
+  { id: "confirm-synthesis", label: "Agree the answer" },
+  { id: "confirm-deck", label: "Approve the deck" },
+  { id: "complete", label: "Download" },
+];
+
+interface AutopilotState {
+  enabled?: boolean;
+  problem?: string;
+  status?: string;
+  step?: string;
+  error?: string;
+}
+
+function parseJson<T>(raw?: string | null): T | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function extractDataGaps(analysisData?: string | null): string[] {
+  if (!analysisData) return [];
+  return analysisData
+    .split("\n")
+    .map(line => line.trim())
+    .filter(line => line.includes("Data Gap:"))
+    .map(line =>
+      line
+        .replace(/^[-*]\s*/, "")
+        .replace(/🟡\s*/g, "")
+        .replace(/\*\*/g, "")
+        .replace(/^Data Gap:\s*/i, "")
+        .trim(),
+    )
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
+export function AutopilotPanel({
+  engagement,
+  engagementId,
+  frameworkDataList,
+  onNavigate,
+  onClose,
+}: {
+  engagement: EngagementData;
+  engagementId: Id<"engagements">;
+  frameworkDataList: Array<{
+    framework: string;
+    data: string;
+    status: string;
+    error?: string;
+  }>;
+  onNavigate: (stage: Stage) => void;
+  onClose: () => void;
+}) {
+  const saved = parseJson<AutopilotState>(engagement.autopilotData);
+  const [problem, setProblem] = useState(
+    saved?.problem ?? engagement.question ?? "",
+  );
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [acceptPartial, setAcceptPartial] = useState(false);
+  const attemptedRef = useRef<Set<string>>(new Set());
+
+  const setState = useMutation(api.autopilot.setState);
+  const updateStage = useMutation(api.engagements.updateStage);
+  const setGateApproval = useMutation(api.engagements.setGateApproval);
+  const inferSCQA = useAction(api.frameworkAi.inferSCQA);
+  const generateAll = useAction(api.frameworkAi.generateAll);
+  const generateFramework = useAction(api.frameworkAi.generateFramework);
+  const generateHypothesisTree = useAction(
+    api.frameworkAi.generateHypothesisTree,
+  );
+  const generateAnalysis = useAction(api.autopilot.generateAnalysis);
+  const generateSynthesis = useAction(api.autopilot.generateSynthesis);
+  const generateSlides = useAction(api.autopilot.generateSlides);
+
+  const gates = useMemo(
+    () => new Set(parseApprovedGates(engagement.gatesApproved)),
+    [engagement.gatesApproved],
+  );
+  const scoping = parseJson<{
+    situation?: string;
+    complication?: string;
+    question?: string;
+    answer?: string;
+  }>(engagement.scopingData);
+  const scopingComplete = Boolean(
+    scoping?.situation &&
+      scoping?.complication &&
+      scoping?.question &&
+      scoping?.answer,
+  );
+  const hypotheses = parseJson<
+    Array<{ id: string; text: string; children?: unknown[] }>
+  >(engagement.hypothesisData);
+  const synthesis = parseJson<{
+    governingThought?: string;
+    keyLines?: string[];
+  }>(engagement.synthesisData);
+  const slides = parseJson<{ slides?: Array<{ title: string }> }>(
+    engagement.communicationData,
+  )?.slides;
+  const dataGaps = extractDataGaps(engagement.analysisData);
+
+  const frameworkStatus = useCallback(
+    (id: string) =>
+      frameworkDataList.find(item => item.framework === id)?.status ?? "empty",
+    [frameworkDataList],
+  );
+  const doneCount = FRAMEWORKS.filter(
+    fw => frameworkStatus(fw.id) === "done",
+  ).length;
+  const generatingCount = FRAMEWORKS.filter(
+    fw => frameworkStatus(fw.id) === "generating",
+  ).length;
+  const failedFrameworks = FRAMEWORKS.filter(
+    fw => frameworkStatus(fw.id) === "error",
+  );
+
+  const step: Step = (() => {
+    if (!scopingComplete) return "problem";
+    if (!gates.has("G1")) return "confirm-scope";
+    if (doneCount < FRAMEWORKS.length && !acceptPartial) return "frameworks";
+    if (!hypotheses || hypotheses.length === 0) return "hypothesis";
+    if (!gates.has("G3")) return "confirm-hypothesis";
+    if (!engagement.analysisData) return "analysis";
+    if (!synthesis?.governingThought) return "review-gaps";
+    if (!gates.has("G4")) return "confirm-synthesis";
+    if (!slides || slides.length < 3) return "slides";
+    if (!gates.has("G5")) return "confirm-deck";
+    return "complete";
+  })();
+
+  const persist = useCallback(
+    async (
+      status: "running" | "paused" | "error" | "complete",
+      stepName: string,
+      errorMessage?: string,
+    ) => {
+      try {
+        await setState({
+          engagementId,
+          enabled: true,
+          problem:
+            problem || saved?.problem || engagement.question || undefined,
+          status,
+          step: stepName,
+          error: errorMessage,
+        });
+      } catch {
+        // Persisting run state is best-effort; derived state still resumes.
+      }
+    },
+    [setState, engagementId, problem, saved?.problem, engagement.question],
+  );
+
+  const runStep = useCallback(
+    async (name: string, fn: () => Promise<void>) => {
+      setBusy(name);
+      setError("");
+      await persist("running", name);
+      try {
+        await fn();
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Something went wrong.";
+        setError(message);
+        await persist("error", name, message);
+      } finally {
+        setBusy(null);
+      }
+    },
+    [persist],
+  );
+
+  // ─── Automatic steps (each guarded so re-entry doesn't duplicate) ──
+  useEffect(() => {
+    if (busy) return;
+    const auto = async () => {
+      if (step === "problem") {
+        const text = (saved?.problem ?? "").trim();
+        if (saved?.enabled && text && !attemptedRef.current.has("scoping")) {
+          attemptedRef.current.add("scoping");
+          await runStep("scoping", async () => {
+            const result = await inferSCQA({
+              engagementId,
+              problemDescription: text,
+            });
+            if (!result.success) {
+              throw new Error(result.error ?? "Could not frame the problem.");
+            }
+          });
+        }
+        return;
+      }
+      if (step === "frameworks") {
+        // Don't duplicate a run already in flight (e.g. after reload);
+        // statuses stream in and the user can resume explicitly.
+        if (generatingCount > 0) return;
+        if (attemptedRef.current.has("frameworks")) return;
+        attemptedRef.current.add("frameworks");
+        await runStep("frameworks", async () => {
+          const result = await generateAll({
+            engagementId,
+            skipCompleted: true,
+          });
+          if (!result.success) {
+            const failed = result.results.filter(
+              (r: { success: boolean }) => !r.success,
+            );
+            throw new Error(
+              `${failed.length} of 8 analyses failed. Retry them below, or continue with the ${result.results.length - failed.length} that succeeded.`,
+            );
+          }
+        });
+        return;
+      }
+      if (step === "hypothesis" && !attemptedRef.current.has("hypothesis")) {
+        attemptedRef.current.add("hypothesis");
+        await runStep("hypothesis", async () => {
+          const result = await generateHypothesisTree({ engagementId });
+          if (!result.success) {
+            throw new Error(
+              result.error ?? "Could not build the hypothesis tree.",
+            );
+          }
+        });
+        return;
+      }
+      if (step === "analysis" && !attemptedRef.current.has("analysis")) {
+        attemptedRef.current.add("analysis");
+        await runStep("analysis", async () => {
+          const result = await generateAnalysis({ engagementId });
+          if (!result.success) {
+            throw new Error(result.error ?? "Could not build the test plan.");
+          }
+        });
+        return;
+      }
+      if (step === "slides" && !attemptedRef.current.has("slides")) {
+        attemptedRef.current.add("slides");
+        await runStep("slides", async () => {
+          const result = await generateSlides({ engagementId });
+          if (!result.success) {
+            throw new Error(result.error ?? "Could not build the deck.");
+          }
+        });
+      }
+    };
+    void auto();
+  }, [
+    step,
+    busy,
+    generatingCount,
+    saved?.enabled,
+    saved?.problem,
+    engagementId,
+    inferSCQA,
+    generateAll,
+    generateHypothesisTree,
+    generateAnalysis,
+    generateSlides,
+    runStep,
+  ]);
+
+  // ─── Gate approvals ───────────────────────────────────────────
+  const approveGate = async (
+    gate: "G1" | "G3" | "G4" | "G5",
+    gateStage: Stage,
+  ) => {
+    await runStep(`approve-${gate}`, async () => {
+      if (engagement.stage !== gateStage) {
+        await updateStage({ id: engagementId, stage: gateStage });
+      }
+      await setGateApproval({ id: engagementId, gate, approved: true });
+      attemptedRef.current.clear();
+      await persist("paused", gate);
+    });
+  };
+
+  const startFromProblem = async () => {
+    const text = problem.trim();
+    if (!text) return;
+    attemptedRef.current.add("scoping");
+    await runStep("scoping", async () => {
+      await setState({
+        engagementId,
+        enabled: true,
+        problem: text,
+        status: "running",
+        step: "scoping",
+      });
+      const result = await inferSCQA({
+        engagementId,
+        problemDescription: text,
+      });
+      if (!result.success) {
+        throw new Error(result.error ?? "Could not frame the problem.");
+      }
+    });
+  };
+
+  const retryStep = () => {
+    attemptedRef.current.delete(step === "problem" ? "scoping" : step);
+    setError("");
+    // Force the effect to re-run by toggling busy.
+    setBusy("retry");
+    setTimeout(() => setBusy(null), 50);
+  };
+
+  const currentLabelIndex = STEP_LABELS.findIndex(item => {
+    if (step === "problem") return item.id === "confirm-scope";
+    if (step === "hypothesis") return item.id === "confirm-hypothesis";
+    if (step === "analysis") return item.id === "review-gaps";
+    if (step === "slides") return item.id === "confirm-deck";
+    return item.id === step;
+  });
+
+  const pauseCard = (
+    title: string,
+    children: React.ReactNode,
+    editStage: Stage,
+    continueLabel: string,
+    onContinue: () => void,
+  ) => (
+    <div className="space-y-3">
+      <p className="font-semibold">{title}</p>
+      {children}
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onContinue} disabled={busy !== null} className="gap-2">
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <ArrowRight className="size-4" />
+          )}
+          {continueLabel}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => onNavigate(editStage)}
+          className="gap-2"
+        >
+          <Pencil className="size-4" /> Edit first
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="border-primary/40">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="size-5 text-primary" /> Autopilot
+            </CardTitle>
+            <CardDescription>
+              Describe the decision, approve each checkpoint, download the deck.
+              You can switch to the manual stages at any time — nothing is lost.
+            </CardDescription>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              void setState({
+                engagementId,
+                enabled: false,
+                problem:
+                  problem || saved?.problem || engagement.question || undefined,
+                status: step === "complete" ? "complete" : "paused",
+                step,
+              }).catch(() => undefined);
+              onClose();
+            }}
+            title="Turn off autopilot (manual stages stay available)"
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+        <ol className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-xs">
+          {STEP_LABELS.map((item, index) => (
+            <li
+              key={item.id}
+              className={
+                index < currentLabelIndex
+                  ? "text-primary font-medium"
+                  : index === currentLabelIndex
+                    ? "font-semibold"
+                    : "text-muted-foreground"
+              }
+            >
+              {index < currentLabelIndex ? "✓ " : `${index + 1}. `}
+              {item.label}
+            </li>
+          ))}
+        </ol>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {error && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <AlertTriangle className="size-4 text-destructive" />
+            <span className="flex-1">{error}</span>
+            <Button size="sm" variant="outline" onClick={retryStep}>
+              <RotateCcw className="size-3.5 mr-1.5" /> Retry
+            </Button>
+          </div>
+        )}
+
+        {step === "problem" && (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label>Describe your decision or problem</Label>
+              <TextareaWithMic
+                value={problem}
+                onChange={e => setProblem(e.target.value)}
+                onTranscription={t => setProblem(t)}
+                placeholder="e.g. Growth has stalled for two quarters. Should we cut prices, launch a cheaper tier, or double down on enterprise?"
+                rows={3}
+              />
+            </div>
+            <Button
+              onClick={startFromProblem}
+              disabled={!problem.trim() || busy !== null}
+              className="gap-2"
+            >
+              {busy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Play className="size-4" />
+              )}
+              {busy ? "Framing your decision..." : "Start autopilot"}
+            </Button>
+          </div>
+        )}
+
+        {step === "confirm-scope" &&
+          scoping &&
+          pauseCard(
+            "Here's how we've framed it — does this look right?",
+            <dl className="space-y-2 text-sm">
+              <div>
+                <dt className="font-medium">Where you are</dt>
+                <dd className="text-muted-foreground">{scoping.situation}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">What changed</dt>
+                <dd className="text-muted-foreground">
+                  {scoping.complication}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-medium">The decision</dt>
+                <dd className="text-muted-foreground">{scoping.question}</dd>
+              </div>
+              <div>
+                <dt className="font-medium">Our first hypothesis</dt>
+                <dd className="text-muted-foreground">{scoping.answer}</dd>
+              </div>
+            </dl>,
+            "scoping",
+            "Looks right — run the diagnosis",
+            () => void approveGate("G1", "scoping"),
+          )}
+
+        {step === "frameworks" && (
+          <div className="space-y-3">
+            <p className="font-semibold">
+              Diagnosing through 8 lenses ({doneCount}/8 done
+              {generatingCount > 0 ? `, ${generatingCount} running` : ""})
+            </p>
+            <ul className="grid sm:grid-cols-2 gap-2 text-sm">
+              {FRAMEWORKS.map(fw => {
+                const status = frameworkStatus(fw.id);
+                const fwError = frameworkDataList.find(
+                  item => item.framework === fw.id,
+                )?.error;
+                return (
+                  <li
+                    key={fw.id}
+                    className="flex items-center gap-2 rounded-lg border p-2.5"
+                  >
+                    {status === "done" ? (
+                      <CheckCircle2 className="size-4 text-green-500 shrink-0" />
+                    ) : status === "generating" ? (
+                      <Loader2 className="size-4 animate-spin shrink-0" />
+                    ) : status === "error" ? (
+                      <AlertTriangle className="size-4 text-destructive shrink-0" />
+                    ) : (
+                      <span className="size-4 rounded-full border shrink-0" />
+                    )}
+                    <span className="flex-1">
+                      {fw.label}
+                      {status === "error" && fwError && (
+                        <span className="block text-xs text-destructive">
+                          {fwError}
+                        </span>
+                      )}
+                    </span>
+                    {status === "error" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy !== null}
+                        onClick={() =>
+                          void runStep(`retry-${fw.id}`, async () => {
+                            const result = await generateFramework({
+                              engagementId,
+                              framework: fw.id,
+                            });
+                            if (!result.success) {
+                              throw new Error(
+                                result.error ?? `${fw.label} failed again.`,
+                              );
+                            }
+                          })
+                        }
+                      >
+                        Retry
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {generatingCount > 0 && !busy && (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <span>
+                  Generation is already in progress — it will update here as
+                  each analysis lands.
+                </span>
+                <Button size="sm" variant="outline" onClick={retryStep}>
+                  Resume incomplete analyses
+                </Button>
+              </div>
+            )}
+            {failedFrameworks.length > 0 && doneCount >= 4 && !busy && (
+              <Button
+                variant="outline"
+                onClick={() => setAcceptPartial(true)}
+                className="gap-2"
+              >
+                <ArrowRight className="size-4" /> Continue with {doneCount}{" "}
+                completed analyses
+              </Button>
+            )}
+          </div>
+        )}
+
+        {(step === "hypothesis" || step === "analysis" || step === "slides") &&
+          !error && (
+            <p className="flex items-center gap-2 text-sm">
+              <Loader2 className="size-4 animate-spin" />
+              {step === "hypothesis" &&
+                "Building the hypotheses worth testing..."}
+              {step === "analysis" &&
+                "Building your test plan and flagging data gaps..."}
+              {step === "slides" && "Building your deck..."}
+            </p>
+          )}
+
+        {step === "confirm-hypothesis" &&
+          hypotheses &&
+          pauseCard(
+            "These are the hypotheses we'd test. Agree?",
+            <ul className="space-y-1.5 text-sm text-muted-foreground list-disc pl-5">
+              {hypotheses.map(hypothesis => (
+                <li key={hypothesis.id}>{hypothesis.text}</li>
+              ))}
+            </ul>,
+            "hypothesis",
+            "Agree — build the test plan",
+            () => void approveGate("G3", "hypothesis"),
+          )}
+
+        {step === "review-gaps" &&
+          pauseCard(
+            "Your test plan is ready. Before we write the answer, here is what we still don't know:",
+            dataGaps.length > 0 ? (
+              <ul className="space-y-1.5 text-sm text-muted-foreground list-disc pl-5">
+                {dataGaps.map((gap, index) => (
+                  <li key={index}>{gap}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No major data gaps flagged. You can add evidence in the Analyze
+                stage, or continue and validate later.
+              </p>
+            ),
+            "analysis",
+            "Continue — write the answer",
+            () =>
+              void runStep("synthesis", async () => {
+                const result = await generateSynthesis({ engagementId });
+                if (!result.success) {
+                  throw new Error(
+                    result.error ?? "Could not write the answer.",
+                  );
+                }
+              }),
+          )}
+
+        {step === "confirm-synthesis" &&
+          synthesis &&
+          pauseCard(
+            "Here's the answer in one line — does it hold up?",
+            <div className="space-y-2 text-sm">
+              <p className="font-medium">{synthesis.governingThought}</p>
+              <ul className="space-y-1.5 text-muted-foreground list-disc pl-5">
+                {(synthesis.keyLines ?? []).map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ul>
+            </div>,
+            "synthesis",
+            "Yes — build the deck",
+            () => void approveGate("G4", "synthesis"),
+          )}
+
+        {step === "confirm-deck" &&
+          slides &&
+          pauseCard(
+            `Your deck is ready (${slides.length} slides). Approve it for export?`,
+            <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
+              {slides.map((slide, index) => (
+                <li key={index}>{slide.title}</li>
+              ))}
+            </ol>,
+            "communication",
+            "Approve deck",
+            () => void approveGate("G5", "communication"),
+          )}
+
+        {step === "complete" && (
+          <div className="space-y-3">
+            <p className="flex items-center gap-2 font-semibold">
+              <CheckCircle2 className="size-5 text-green-500" /> Your deck is
+              ready
+            </p>
+            {synthesis?.governingThought && (
+              <p className="text-sm">
+                <span className="font-medium">The answer: </span>
+                {synthesis.governingThought}
+              </p>
+            )}
+            {dataGaps.length > 0 && (
+              <div className="text-sm">
+                <p className="font-medium">
+                  Top data gaps to validate before you act:
+                </p>
+                <ul className="mt-1 space-y-1 text-muted-foreground list-disc pl-5">
+                  {dataGaps.slice(0, 3).map((gap, index) => (
+                    <li key={index}>{gap}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <Button onClick={() => onNavigate("export")} className="gap-2">
+              <Download className="size-4" /> Go to download (PowerPoint)
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

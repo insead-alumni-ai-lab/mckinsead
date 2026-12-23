@@ -287,10 +287,16 @@ export const generateFramework = action({
   },
 });
 
-/** Generate all 8 frameworks for an engagement. */
+/**
+ * Generate all 8 frameworks for an engagement, in parallel.
+ * With skipCompleted, frameworks already "done" are left untouched
+ * (autopilot resume / retry-incomplete); the manual Generate All
+ * button omits it and regenerates everything, as before.
+ */
 export const generateAll = action({
   args: {
     engagementId: v.id("engagements"),
+    skipCompleted: v.optional(v.boolean()),
   },
   returns: v.object({
     success: v.boolean(),
@@ -302,7 +308,7 @@ export const generateAll = action({
       }),
     ),
   }),
-  handler: async (ctx, { engagementId }) => {
+  handler: async (ctx, { engagementId, skipCompleted }) => {
     const frameworks = [
       "swot",
       "pestel",
@@ -314,25 +320,58 @@ export const generateAll = action({
       "root_cause",
     ];
 
-    const results: Array<{
+    let toGenerate = frameworks;
+    if (skipCompleted) {
+      const existing = await ctx.runQuery(api.frameworkData.listByEngagement, {
+        engagementId,
+      });
+      const done = new Set(
+        existing
+          .filter(
+            (item: { status: string; data: string }) =>
+              item.status === "done" && item.data !== "{}",
+          )
+          .map((item: { framework: string }) => item.framework),
+      );
+      toGenerate = frameworks.filter(fw => !done.has(fw));
+    }
+
+    // Parallel: each framework is an independent action writing its
+    // own frameworkData row; per-framework status updates stream to
+    // the UI through Convex reactivity as they land.
+    type FrameworkResult = {
       framework: string;
       success: boolean;
       error?: string;
-    }> = [];
+    };
+    const generated: FrameworkResult[] = await Promise.all(
+      toGenerate.map(async (fw): Promise<FrameworkResult> => {
+        const result: { success: boolean; error?: string } =
+          await ctx.runAction(api.frameworkAi.generateFramework, {
+            engagementId,
+            framework: fw,
+          });
+        return {
+          framework: fw,
+          success: result.success,
+          error: result.error ?? undefined,
+        };
+      }),
+    );
+    const generatedByFramework = new Map<string, FrameworkResult>(
+      generated.map((result): [string, FrameworkResult] => [
+        result.framework,
+        result,
+      ]),
+    );
+    const results: FrameworkResult[] = frameworks.map(
+      (fw): FrameworkResult =>
+        generatedByFramework.get(fw) ?? { framework: fw, success: true },
+    );
 
-    for (const fw of frameworks) {
-      const result = await ctx.runAction(api.frameworkAi.generateFramework, {
-        engagementId,
-        framework: fw,
-      });
-      results.push({
-        framework: fw,
-        success: result.success,
-        error: result.error ?? undefined,
-      });
-    }
-
-    const allSuccess = results.every(r => r.success);
+    const allSuccess: boolean = results.every(
+      (r: FrameworkResult) => r.success,
+    );
 
     // ── Gamification (#1): Award badge if all 8 generated successfully ──
     if (allSuccess) {
@@ -394,8 +433,11 @@ export const generateHypothesisTree = action({
       { engagementId },
     );
     const completedFrameworks = frameworkData
-      .filter(item => item.status === "done" && item.data !== "{}")
-      .map(item => {
+      .filter(
+        (item: { status: string; data: string }) =>
+          item.status === "done" && item.data !== "{}",
+      )
+      .map((item: { framework: string; data: string }) => {
         try {
           return `### ${item.framework}\n${sanitizeForLLM(item.data)}`;
         } catch {
