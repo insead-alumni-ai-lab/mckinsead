@@ -97,8 +97,14 @@ async function completedFrameworks(
     engagementId,
   });
   return frameworkData
-    .filter(item => item.status === "done" && item.data !== "{}")
-    .map(item => `${item.framework}: ${sanitizeForLLM(item.data)}`)
+    .filter(
+      (item: { status: string; data: string }) =>
+        item.status === "done" && item.data !== "{}",
+    )
+    .map(
+      (item: { framework: string; data: string }) =>
+        `${item.framework}: ${sanitizeForLLM(item.data)}`,
+    )
     .join("\n");
 }
 
@@ -168,7 +174,7 @@ function formatHypotheses(hypothesisData?: string): string {
   }
 }
 
-export function extractDataGaps(analysisData?: string): string[] {
+function extractDataGaps(analysisData?: string): string[] {
   if (!analysisData) return [];
   return analysisData
     .split("\n")
