@@ -6,6 +6,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { getEngagementAccess, requireEngagementAccess } from "./access";
 
 // ─── Audit Log ────────────────────────────────────────────────────────
 
@@ -32,8 +33,9 @@ export const logAction = internalMutation({
 export const listByEngagement = query({
   args: { engagementId: v.id("engagements") },
   handler: async (ctx, { engagementId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    // Access-checked: audit history is engagement data.
+    const access = await getEngagementAccess(ctx, engagementId);
+    if (!access) return [];
     const logs = await ctx.db
       .query("auditLog")
       .withIndex("by_engagementId", q => q.eq("engagementId", engagementId))
@@ -65,10 +67,12 @@ export const saveVersion = mutation({
     label: v.optional(v.string()),
   },
   handler: async (ctx, { engagementId, label }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(engagementId);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    const access = await requireEngagementAccess(ctx, engagementId, [
+      "owner",
+      "editor",
+    ]);
+    const userId = access.userId;
+    const eng = access.engagement;
 
     // Get framework data
     const frameworks = await ctx.db
@@ -142,8 +146,8 @@ export const saveVersion = mutation({
 export const listVersions = query({
   args: { engagementId: v.id("engagements") },
   handler: async (ctx, { engagementId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const access = await getEngagementAccess(ctx, engagementId);
+    if (!access) return [];
     const versions = await ctx.db
       .query("engagementVersions")
       .withIndex("by_engagementId", q => q.eq("engagementId", engagementId))
@@ -166,10 +170,7 @@ export const restoreVersion = mutation({
     versionId: v.id("engagementVersions"),
   },
   handler: async (ctx, { engagementId, versionId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(engagementId);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    await requireEngagementAccess(ctx, engagementId, ["owner", "editor"]);
 
     const version = await ctx.db.get(versionId);
     if (!version || version.engagementId !== engagementId)

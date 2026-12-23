@@ -9,8 +9,9 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { type EngagementRole, highestRole, normalizeEmail } from "./roles";
 
-export type EngagementRole = "owner" | "viewer" | "editor" | "commenter";
+export type { EngagementRole } from "./roles";
 
 export interface EngagementAccess {
   userId: Id<"users">;
@@ -37,24 +38,28 @@ export async function getEngagementAccess(
   }
 
   const user = await ctx.db.get(userId);
-  const email = (user as Record<string, unknown> | null)?.email as
-    | string
-    | undefined;
+  const email = normalizeEmail(
+    (user as Record<string, unknown> | null)?.email as string | undefined,
+  );
   if (!email) return null;
 
-  const share = await ctx.db
+  // Case-insensitive email match; if duplicate share rows exist
+  // (legacy data), the highest-privilege active role wins.
+  const shares = await ctx.db
     .query("shares")
     .withIndex("by_engagementId", q => q.eq("engagementId", engagementId))
-    .filter(q =>
-      q.and(
-        q.eq(q.field("sharedWithEmail"), email),
-        q.eq(q.field("active"), true),
-      ),
-    )
-    .first();
-  if (!share) return null;
+    .collect();
+  const role = highestRole(
+    shares
+      .filter(
+        share =>
+          share.active && normalizeEmail(share.sharedWithEmail) === email,
+      )
+      .map(share => share.role),
+  );
+  if (!role) return null;
 
-  return { userId, engagement, role: share.role };
+  return { userId, engagement, role };
 }
 
 /**

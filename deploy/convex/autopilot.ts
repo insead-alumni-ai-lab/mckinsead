@@ -12,8 +12,8 @@
  *    StagePanels.tsx, moved server-side so manual panels and
  *    autopilot share exactly one implementation.
  *
- * All actions are auth-gated and owner-only (saveStageData is
- * owner-only, so shared editors cannot drive generation), and they
+ * All actions are auth-gated and owner/editor-only (sprint 7:
+ * shared editors can drive generation; viewers/commenters cannot), and they
  * resolve AI config for the engagement owner exactly like
  * frameworkAi does. Plan limits are enforced at engagement creation;
  * autopilot creates no engagements and cannot bypass them.
@@ -23,6 +23,7 @@ import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { type ActionCtx, action, mutation } from "./_generated/server";
+import { requireEngagementAccess } from "./access";
 import {
   buildEvidenceContext,
   type EvidenceSource,
@@ -47,10 +48,7 @@ export const setState = mutation({
     error: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(args.engagementId);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    await requireEngagementAccess(ctx, args.engagementId, ["owner", "editor"]);
     await ctx.db.patch(args.engagementId, {
       autopilotData: JSON.stringify({
         enabled: args.enabled,
@@ -78,7 +76,7 @@ interface EngagementDoc {
   synthesisData?: string;
 }
 
-async function loadOwnedEngagement(
+async function loadEditableEngagement(
   ctx: ActionCtx,
   engagementId: Id<"engagements">,
 ): Promise<{ engagement: EngagementDoc } | { error: string }> {
@@ -88,8 +86,14 @@ async function loadOwnedEngagement(
     id: engagementId,
   })) as EngagementDoc | null;
   if (!engagement) return { error: "Engagement not found" };
-  if (engagement.userId !== userId) {
-    return { error: "Only the engagement owner can run generation." };
+  const role = await ctx.runQuery(api.collaboration.myRole, {
+    engagementId,
+  });
+  if (role !== "owner" && role !== "editor") {
+    return {
+      error:
+        "Only the owner or an editor can run generation. Ask the owner to upgrade your role.",
+    };
   }
   return { engagement };
 }
@@ -224,7 +228,7 @@ export const generateAnalysis = action({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, { engagementId }) => {
-    const loaded = await loadOwnedEngagement(ctx, engagementId);
+    const loaded = await loadEditableEngagement(ctx, engagementId);
     if ("error" in loaded) return { success: false, error: loaded.error };
     const { engagement } = loaded;
     try {
@@ -344,7 +348,7 @@ export const generateSynthesis = action({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, { engagementId }) => {
-    const loaded = await loadOwnedEngagement(ctx, engagementId);
+    const loaded = await loadEditableEngagement(ctx, engagementId);
     if ("error" in loaded) return { success: false, error: loaded.error };
     const { engagement } = loaded;
     try {
@@ -416,7 +420,7 @@ export const generateSlides = action({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, { engagementId }) => {
-    const loaded = await loadOwnedEngagement(ctx, engagementId);
+    const loaded = await loadEditableEngagement(ctx, engagementId);
     if ("error" in loaded) return { success: false, error: loaded.error };
     const { engagement } = loaded;
     try {

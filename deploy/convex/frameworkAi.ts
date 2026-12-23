@@ -21,6 +21,23 @@ import {
   sanitizeForLLM,
 } from "./llm";
 
+/**
+ * Generation spends the owner's AI credits and overwrites stage
+ * data, so it requires owner/editor (sprint 7). Viewers and
+ * commenters get a clear error instead of a broken workspace.
+ */
+async function requireEditor(
+  ctx: ActionCtx,
+  engagementId: Id<"engagements">,
+): Promise<string | null> {
+  const role = await ctx.runQuery(api.collaboration.myRole, {
+    engagementId,
+  });
+  if (role === "owner" || role === "editor") return null;
+  if (!role) return "Engagement not found";
+  return "Only the owner or an editor can run generation. Ask the owner to upgrade your role.";
+}
+
 // ─── Types ────────────────────────────────────────────────────
 
 interface EngagementContext {
@@ -233,6 +250,8 @@ export const generateFramework = action({
       id: engagementId,
     });
     if (!engagement) return { success: false, error: "Engagement not found" };
+    const editorError = await requireEditor(ctx, engagementId);
+    if (editorError) return { success: false, error: editorError };
 
     // Get the prompt generator
     const promptFn = FRAMEWORK_PROMPTS[framework];
@@ -460,6 +479,8 @@ export const generateHypothesisTree = action({
       id: engagementId,
     });
     if (!engagement) return { success: false, error: "Engagement not found" };
+    const editorError = await requireEditor(ctx, engagementId);
+    if (editorError) return { success: false, error: editorError };
 
     const frameworkData = await ctx.runQuery(
       api.frameworkData.listByEngagement,
@@ -611,6 +632,8 @@ export const inferSCQA = action({
       id: engagementId,
     });
     if (!engagement) return { success: false, error: "Engagement not found" };
+    const editorError = await requireEditor(ctx, engagementId);
+    if (editorError) return { success: false, error: editorError };
 
     const sanitizedProblem = sanitizeForLLM(problemDescription);
 

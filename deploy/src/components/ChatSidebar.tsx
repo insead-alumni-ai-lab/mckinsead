@@ -20,6 +20,9 @@ interface ChatSidebarProps {
   stage: string;
   isOpen: boolean;
   onClose: () => void;
+  /** Viewers are read-only; commenters/editors/owner can chat. */
+  canSend?: boolean;
+  isOwner?: boolean;
 }
 
 export function ChatSidebar({
@@ -27,6 +30,8 @@ export function ChatSidebar({
   stage,
   isOpen,
   onClose,
+  canSend = true,
+  isOwner = true,
 }: ChatSidebarProps) {
   console.log("[ChatSidebar] mounted with audio mic support");
   const messages = useQuery(api.chat.list, { engagementId });
@@ -106,15 +111,17 @@ export function ChatSidebar({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            onClick={handleClear}
-            title="Clear chat history"
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
+          {isOwner && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7"
+              onClick={handleClear}
+              title="Clear chat history"
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -184,100 +191,107 @@ export function ChatSidebar({
       </div>
 
       {/* Input */}
-      <div className="border-t p-3">
-        <div className="flex items-center gap-2 mb-2">
-          <button
-            onClick={() => setResearchMode(!researchMode)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-colors ${
-              researchMode
-                ? "bg-blue-500/10 text-blue-600 border border-blue-300 dark:border-blue-800"
-                : "bg-muted text-muted-foreground hover:bg-muted/80"
-            }`}
-            title="Research Mode: labelled estimates from training data. For live web sources, use Research the web in the Sources panel."
-          >
-            <Globe className="size-3" />
-            Research Mode {researchMode ? "ON" : ""}
-          </button>
-          <button
-            onClick={() => setShowPromptLib(!showPromptLib)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-colors ${
-              showPromptLib
-                ? "bg-violet-500/10 text-violet-600 border border-violet-300 dark:border-violet-800"
-                : "bg-muted text-muted-foreground hover:bg-muted/80"
-            }`}
-            title="Prompt Library: Use pre-built prompts"
-          >
-            <BookOpen className="size-3" />
-            Prompts
-          </button>
+      {!canSend ? (
+        <div className="border-t p-3 text-center text-xs text-muted-foreground">
+          You're a viewer on this engagement — you can read the conversation,
+          but not post. Ask the owner for commenter access to join in.
         </div>
-        {/* Prompt Library Dropdown */}
-        {showPromptLib && (
-          <div className="mb-2 max-h-[140px] overflow-y-auto border rounded-lg bg-muted/30 p-1.5 space-y-0.5">
-            {promptLibrary.map((p, i) => (
-              <button
-                key={p._id ?? i}
-                onClick={() => {
-                  setInput(p.prompt);
-                  setShowPromptLib(false);
-                  textareaRef.current?.focus();
-                }}
-                className="w-full text-left text-[11px] px-2.5 py-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-              >
-                <span className="font-medium text-foreground">{p.title}</span>
-                <span className="ml-1.5 text-[9px] opacity-60">
-                  ({p.category})
-                </span>
-              </button>
-            ))}
-            {promptLibrary.length === 0 && (
-              <p className="text-[10px] text-muted-foreground text-center py-2">
-                No prompts available
-              </p>
-            )}
-          </div>
-        )}
-        <div className="flex gap-2">
-          <div className="flex-1">
-            <TextareaWithMic
-              ref={textareaRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={
+      ) : (
+        <div className="border-t p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <button
+              onClick={() => setResearchMode(!researchMode)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-colors ${
                 researchMode
-                  ? "Ask for market data, industry stats, competitive intel..."
-                  : "Ask about your engagement..."
-              }
-              rows={2}
-              className="resize-none text-sm"
-              disabled={sending}
-              captureOptions={{ language: "en" }}
-              onTranscription={text => {
-                setInput(prev => {
-                  const trimmed = prev.trim();
-                  return trimmed ? `${trimmed} ${text}` : text;
-                });
-              }}
-            />
+                  ? "bg-blue-500/10 text-blue-600 border border-blue-300 dark:border-blue-800"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+              title="Research Mode: labelled estimates from training data. For live web sources, use Research the web in the Sources panel."
+            >
+              <Globe className="size-3" />
+              Research Mode {researchMode ? "ON" : ""}
+            </button>
+            <button
+              onClick={() => setShowPromptLib(!showPromptLib)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-colors ${
+                showPromptLib
+                  ? "bg-violet-500/10 text-violet-600 border border-violet-300 dark:border-violet-800"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+              title="Prompt Library: Use pre-built prompts"
+            >
+              <BookOpen className="size-3" />
+              Prompts
+            </button>
           </div>
-          <Button
-            size="icon"
-            className="size-10 shrink-0 self-end"
-            onClick={handleSend}
-            disabled={!input.trim() || sending}
-          >
-            {sending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Send className="size-4" />
-            )}
-          </Button>
+          {/* Prompt Library Dropdown */}
+          {showPromptLib && (
+            <div className="mb-2 max-h-[140px] overflow-y-auto border rounded-lg bg-muted/30 p-1.5 space-y-0.5">
+              {promptLibrary.map((p, i) => (
+                <button
+                  key={p._id ?? i}
+                  onClick={() => {
+                    setInput(p.prompt);
+                    setShowPromptLib(false);
+                    textareaRef.current?.focus();
+                  }}
+                  className="w-full text-left text-[11px] px-2.5 py-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                >
+                  <span className="font-medium text-foreground">{p.title}</span>
+                  <span className="ml-1.5 text-[9px] opacity-60">
+                    ({p.category})
+                  </span>
+                </button>
+              ))}
+              {promptLibrary.length === 0 && (
+                <p className="text-[10px] text-muted-foreground text-center py-2">
+                  No prompts available
+                </p>
+              )}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <TextareaWithMic
+                ref={textareaRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  researchMode
+                    ? "Ask for market data, industry stats, competitive intel..."
+                    : "Ask about your engagement..."
+                }
+                rows={2}
+                className="resize-none text-sm"
+                disabled={sending}
+                captureOptions={{ language: "en" }}
+                onTranscription={text => {
+                  setInput(prev => {
+                    const trimmed = prev.trim();
+                    return trimmed ? `${trimmed} ${text}` : text;
+                  });
+                }}
+              />
+            </div>
+            <Button
+              size="icon"
+              className="size-10 shrink-0 self-end"
+              onClick={handleSend}
+              disabled={!input.trim() || sending}
+            >
+              {sending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Send className="size-4" />
+              )}
+            </Button>
+          </div>
+          <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
+            Enter to send · Shift+Enter for new line
+          </p>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
-          Enter to send · Shift+Enter for new line
-        </p>
-      </div>
+      )}
     </div>
   );
 }

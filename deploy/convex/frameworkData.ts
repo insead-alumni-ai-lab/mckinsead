@@ -4,10 +4,9 @@
  * Each engagement can have data for up to 8 frameworks (SWOT, PESTEL, etc.)
  * stored as JSON strings in the frameworkData table.
  */
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { requireEngagementAccess } from "./access";
 import { mutation, query } from "./_generated/server";
+import { getEngagementAccess, requireEngagementAccess } from "./access";
 
 // ─── Queries ──────────────────────────────────────────────────
 
@@ -15,11 +14,9 @@ import { mutation, query } from "./_generated/server";
 export const listByEngagement = query({
   args: { engagementId: v.id("engagements") },
   handler: async (ctx, { engagementId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
-    // Verify ownership
-    const eng = await ctx.db.get(engagementId);
-    if (!eng || eng.userId !== userId) return [];
+    // Any role may read (viewer included); no access, no data.
+    const access = await getEngagementAccess(ctx, engagementId);
+    if (!access) return [];
 
     return await ctx.db
       .query("frameworkData")
@@ -35,10 +32,8 @@ export const getByFramework = query({
     framework: v.string(),
   },
   handler: async (ctx, { engagementId, framework }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return null;
-    const eng = await ctx.db.get(engagementId);
-    if (!eng || eng.userId !== userId) return null;
+    const access = await getEngagementAccess(ctx, engagementId);
+    if (!access) return null;
 
     return await ctx.db
       .query("frameworkData")
@@ -66,10 +61,11 @@ export const save = mutation({
     error: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(args.engagementId);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    const access = await requireEngagementAccess(ctx, args.engagementId, [
+      "owner",
+      "editor",
+    ]);
+    const eng = access.engagement;
 
     // Check if entry exists
     const existing = await ctx.db
@@ -147,10 +143,7 @@ export const setStatus = mutation({
   },
   handler: async (ctx, args) => {
     // Owner or editor only, consistent with save().
-    await requireEngagementAccess(ctx, args.engagementId, [
-      "owner",
-      "editor",
-    ]);
+    await requireEngagementAccess(ctx, args.engagementId, ["owner", "editor"]);
 
     const existing = await ctx.db
       .query("frameworkData")
@@ -180,10 +173,7 @@ export const setStatus = mutation({
 export const initializeAll = mutation({
   args: { engagementId: v.id("engagements") },
   handler: async (ctx, { engagementId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    const eng = await ctx.db.get(engagementId);
-    if (!eng || eng.userId !== userId) throw new Error("Not found");
+    await requireEngagementAccess(ctx, engagementId, ["owner", "editor"]);
 
     const frameworks = [
       "swot",
