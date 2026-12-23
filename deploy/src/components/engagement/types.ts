@@ -38,6 +38,7 @@ export interface EngagementData {
   autopilotData?: string | null;
   problemData?: string | null;
   interviewData?: string | null;
+  memoData?: string | null;
 }
 
 export function parseApprovedGates(value?: string | null): string[] {
