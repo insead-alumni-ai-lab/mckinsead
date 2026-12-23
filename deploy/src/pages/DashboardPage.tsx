@@ -8,10 +8,8 @@ import {
   Columns,
   Copy,
   Globe,
-  Key,
   Loader2,
   Plus,
-  Settings,
   Trash2,
   Trophy,
   Wrench,
@@ -112,6 +110,7 @@ export function DashboardPage() {
   const subscription = useQuery(api.subscriptions.current);
   const userAiConfigs = useQuery(api.userAiConfig.list) ?? [];
   const createEngagement = useMutation(api.engagements.create);
+  const createSample = useMutation(api.engagements.createSample);
   const removeEngagement = useMutation(api.engagements.remove);
   const cloneEngagement = useMutation(api.engagements.clone);
   const toggleArchive = useMutation(api.engagements.toggleArchive);
@@ -120,11 +119,10 @@ export function DashboardPage() {
   const [showCompare, setShowCompare] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
-  // Free-tier (BYOK) users need at least one API key configured
+  // Cloud AI is included in the free trial and Founder plan, so there
+  // is no API-key wall. Bringing your own key stays optional in Settings.
   const isFree = !subscription || subscription.plan === "free";
-  const isByok = !subscription || subscription.mode === "byok";
-  const hasKeys = userAiConfigs.some(c => c.apiKeySet);
-  const needsKeys = isFree && isByok && !hasKeys;
+  void userAiConfigs;
 
   // ─── Local state ─────────────────────────────────────────
   const [showCreate, setShowCreate] = useState(false);
@@ -180,7 +178,7 @@ export function DashboardPage() {
     }
   };
 
-  const handleUpgrade = async (plan: "starter" | "premium") => {
+  const handleUpgrade = async (plan: "starter" = "starter") => {
     setUpgrading(plan);
     try {
       const result = await createCheckout({ plan });
@@ -191,6 +189,20 @@ export function DashboardPage() {
       console.error("Checkout error:", err);
     } finally {
       setUpgrading(null);
+    }
+  };
+
+  const [openingSample, setOpeningSample] = useState(false);
+  const handleOpenSample = async () => {
+    if (openingSample) return;
+    setOpeningSample(true);
+    try {
+      const result = await createSample({});
+      if (result.engagementId) navigate(`/engagement/${result.engagementId}`);
+    } catch (err) {
+      console.error("Failed to open sample engagement:", err);
+    } finally {
+      setOpeningSample(false);
     }
   };
 
@@ -257,10 +269,11 @@ export function DashboardPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-            Strategy Cockpit
+            Your strategy decisions
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Manage your strategy engagements
+            Frame a decision, test your assumptions, finish with a board-ready
+            deck
           </p>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -277,20 +290,14 @@ export function DashboardPage() {
             >
               <Zap className="size-3.5" />
               <span className="font-medium">{sessionsRemaining}</span>
-              <span className="text-xs">/ {sessionsLimit} sessions left</span>
+              <span className="text-xs">
+                / {sessionsLimit} engagements left{isFree ? " in trial" : ""}
+              </span>
             </div>
           )}
           <Dialog open={showCreate} onOpenChange={setShowCreate}>
             <DialogTrigger asChild>
-              <Button
-                className="gap-2"
-                disabled={isAtLimit || needsKeys}
-                title={
-                  needsKeys
-                    ? "Configure your AI keys in Settings first"
-                    : undefined
-                }
-              >
+              <Button className="gap-2" disabled={isAtLimit}>
                 <Plus className="size-4" /> New Engagement
               </Button>
             </DialogTrigger>
@@ -302,7 +309,8 @@ export function DashboardPage() {
                   {sessionsRemaining > 0 && (
                     <span className="block mt-1 text-xs">
                       This will use 1 of your {sessionsRemaining} remaining
-                      session{sessionsRemaining !== 1 ? "s" : ""}.
+                      engagement{sessionsRemaining !== 1 ? "s" : ""}
+                      {isFree ? " in your free trial" : ""}.
                     </span>
                   )}
                 </DialogDescription>
@@ -369,34 +377,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* BYOK keys missing banner */}
-      {needsKeys && (
-        <Card className="border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30">
-          <CardContent className="flex items-center gap-4 py-4">
-            <div className="rounded-full bg-amber-100 dark:bg-amber-900 p-2.5">
-              <Key className="size-5 text-amber-600 dark:text-amber-400" />
-            </div>
-            <div className="flex-1">
-              <p className="font-semibold text-amber-800 dark:text-amber-300">
-                Set up your AI provider keys
-              </p>
-              <p className="text-sm text-amber-600 dark:text-amber-400">
-                You're on the Free (BYOK) plan — configure at least one AI
-                provider API key in Settings before creating engagements.
-              </p>
-            </div>
-            <Button
-              size="sm"
-              className="shrink-0 gap-1.5"
-              onClick={() => navigate("/settings")}
-            >
-              <Settings className="size-4" />
-              Go to Settings
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Session limit banner */}
       {isAtLimit && subscription && (
         <Card className="border-red-300 dark:border-red-800 bg-red-50/50 dark:bg-red-950/30">
@@ -406,35 +386,25 @@ export function DashboardPage() {
             </div>
             <div className="flex-1">
               <p className="font-semibold text-red-800 dark:text-red-300">
-                Monthly session limit reached
+                Engagement limit reached
               </p>
               <p className="text-sm text-red-600 dark:text-red-400">
-                You've used all {sessionsLimit} session
-                {sessionsLimit !== 1 ? "s" : ""} on the{" "}
-                <span className="font-medium capitalize">
-                  {subscription.plan}
-                </span>{" "}
-                plan.
+                You've used all {sessionsLimit} engagement
+                {sessionsLimit !== 1 ? "s" : ""}{" "}
                 {subscription.plan === "free"
-                  ? " Upgrade to Starter for 10 sessions/month."
-                  : subscription.plan === "starter"
-                    ? " Upgrade to Premium for unlimited sessions."
-                    : " Contact us for additional capacity."}
+                  ? "in your free trial. Upgrade to Founder (€49/month) for effectively unlimited engagements."
+                  : "this month on the Founder plan."}
               </p>
             </div>
-            {subscription.plan !== "premium" && (
+            {subscription.plan === "free" && (
               <Button
                 size="sm"
                 className="shrink-0"
-                onClick={() =>
-                  handleUpgrade(
-                    subscription.plan === "free" ? "starter" : "premium",
-                  )
-                }
+                onClick={() => handleUpgrade()}
                 disabled={upgrading !== null}
               >
                 {upgrading && <Loader2 className="size-4 mr-2 animate-spin" />}
-                Upgrade Now
+                Upgrade to Founder — €49/mo
               </Button>
             )}
           </CardContent>
@@ -447,7 +417,7 @@ export function DashboardPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="size-5 text-red-500" />
-              Session Limit Reached
+              Engagement Limit Reached
             </DialogTitle>
             <DialogDescription>{limitMessage}</DialogDescription>
           </DialogHeader>
@@ -457,7 +427,7 @@ export function DashboardPage() {
                 className="w-full gap-2"
                 onClick={() => {
                   setShowLimitModal(false);
-                  handleUpgrade("starter");
+                  handleUpgrade();
                 }}
                 disabled={upgrading !== null}
               >
@@ -465,24 +435,7 @@ export function DashboardPage() {
                   <Loader2 className="size-4 animate-spin" />
                 )}
                 <Zap className="size-4" />
-                Upgrade to Starter — €2,000/mo
-              </Button>
-            )}
-            {(subscription?.plan === "free" ||
-              subscription?.plan === "starter") && (
-              <Button
-                variant={subscription?.plan === "free" ? "outline" : "default"}
-                className="w-full gap-2"
-                onClick={() => {
-                  setShowLimitModal(false);
-                  handleUpgrade("premium");
-                }}
-                disabled={upgrading !== null}
-              >
-                {upgrading === "premium" && (
-                  <Loader2 className="size-4 animate-spin" />
-                )}
-                Upgrade to Premium — €10,000/mo
+                Upgrade to Founder — €49/mo
               </Button>
             )}
           </div>
@@ -544,9 +497,9 @@ export function DashboardPage() {
             {onboardingStep === 0 && (
               <div className="text-center space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  mckinsead is your <strong>Agentic Strategy Cockpit</strong> —
-                  mirroring McKinsey's problem-solving methodology as an
-                  AI-powered workflow.
+                  mckinsead gives you a consultant's discipline without the
+                  consultant — a guided way to make a hard decision and finish
+                  with a board-ready deck.
                 </p>
                 <div className="grid grid-cols-3 gap-3 mt-4">
                   {[
@@ -891,6 +844,15 @@ export function DashboardPage() {
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">Your Engagements</h2>
           <div className="flex items-center gap-2">
+            {!engagements.some(e => e.template === "sample") && (
+              <button
+                onClick={handleOpenSample}
+                disabled={openingSample}
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
+              >
+                View sample engagement
+              </button>
+            )}
             {engagements.filter(e => !e.archived).length >= 2 && (
               <button
                 onClick={() => {
@@ -932,20 +894,28 @@ export function DashboardPage() {
               </div>
               <p className="text-lg mb-2 font-medium">No engagements yet</p>
               <p className="text-sm text-muted-foreground mb-6">
-                Create your first strategy engagement or use a quick-start
-                template
+                See a completed example first, or start your own decision —
+                cloud AI is included, no API key needed.
               </p>
-              <Button
-                onClick={() =>
-                  needsKeys
-                    ? navigate("/settings")
-                    : isAtLimit
-                      ? setShowLimitModal(true)
-                      : setShowCreate(true)
-                }
-              >
-                {needsKeys ? "Configure AI Keys" : "Create Engagement"}
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Button
+                  variant="outline"
+                  onClick={handleOpenSample}
+                  disabled={openingSample}
+                >
+                  {openingSample && (
+                    <Loader2 className="size-4 mr-2 animate-spin" />
+                  )}
+                  View sample engagement
+                </Button>
+                <Button
+                  onClick={() =>
+                    isAtLimit ? setShowLimitModal(true) : setShowCreate(true)
+                  }
+                >
+                  Create Engagement
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
@@ -973,6 +943,11 @@ export function DashboardPage() {
                         >
                           {eng.stage}
                         </Badge>
+                        {eng.template === "sample" && (
+                          <Badge variant="outline" className="text-[10px]">
+                            Sample
+                          </Badge>
+                        )}
                         {eng.archived && (
                           <Badge
                             variant="outline"
@@ -1203,12 +1178,10 @@ export function DashboardPage() {
               key={tpl.title}
               className="cursor-pointer hover:shadow-md transition-shadow border-l-4 border-l-primary"
               onClick={() => {
-                if (needsKeys) {
-                  navigate("/settings");
-                } else if (isAtLimit) {
+                if (isAtLimit) {
                   setShowLimitModal(true);
                   setLimitMessage(
-                    `You've used all ${sessionsLimit} session${sessionsLimit !== 1 ? "s" : ""} this month. Upgrade to create more engagements.`,
+                    `You've used all ${sessionsLimit} engagements${isFree ? " in your free trial" : " this month"}. Upgrade to Founder (€49/month) to create more.`,
                   );
                 } else {
                   setCompany("");
