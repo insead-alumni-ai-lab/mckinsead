@@ -8,10 +8,12 @@ import {
   MessageSquare,
   RotateCcw,
   Save,
+  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChatSidebar } from "@/components/ChatSidebar";
+import { AutopilotPanel } from "@/components/engagement/AutopilotPanel";
 import { ExportPanel } from "@/components/engagement/ExportPanel";
 import {
   AnsoffCanvas,
@@ -102,6 +104,7 @@ export function EngagementPage() {
   const [versionLabel, setVersionLabel] = useState("");
   const [savingVersion, setSavingVersion] = useState(false);
   const [stageNavigationError, setStageNavigationError] = useState("");
+  const [showAutopilot, setShowAutopilot] = useState(false);
 
   // ─── Load engagement from Convex ─────────────────────────
   const engagement = useQuery(api.engagements.get, { id: engagementId });
@@ -182,6 +185,17 @@ export function EngagementPage() {
   const generatingFrameworks =
     frameworkDataList?.filter(f => f.status === "generating").length ?? 0;
 
+  const autopilotEnabled = (() => {
+    try {
+      return engagement?.autopilotData
+        ? (JSON.parse(engagement.autopilotData) as { enabled?: boolean })
+            .enabled === true
+        : false;
+    } catch {
+      return false;
+    }
+  })();
+
   const handleStageChange = async (stage: Stage) => {
     const stageIndex = STAGES.findIndex(s => s.id === stage);
     const approvedGates = new Set(
@@ -249,6 +263,15 @@ export function EngagementPage() {
           <Badge variant="secondary" className="bg-primary/10 text-primary">
             {STAGES.find(s => s.id === currentStage)?.label || currentStage}
           </Badge>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 text-xs"
+            onClick={() => setShowAutopilot(true)}
+          >
+            <Sparkles className="size-3" />
+            Autopilot
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -425,6 +448,16 @@ export function EngagementPage() {
           </div>
         </CardContent>
       </Card>
+
+      {(showAutopilot || autopilotEnabled) && (
+        <AutopilotPanel
+          engagement={engagement}
+          engagementId={engagementId}
+          frameworkDataList={frameworkDataList ?? []}
+          onNavigate={stage => void handleStageChange(stage)}
+          onClose={() => setShowAutopilot(false)}
+        />
+      )}
 
       {/* Stage Content */}
       {currentStage === "scoping" && (
