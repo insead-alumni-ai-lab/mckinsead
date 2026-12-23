@@ -641,6 +641,15 @@ export const remove = mutation({
       details: JSON.stringify({ company: eng.company, industry: eng.industry }),
     });
 
+    // Remove attached sources with the engagement (sprint 4).
+    const sources = await ctx.db
+      .query("engagementSources")
+      .withIndex("by_engagementId", q => q.eq("engagementId", id))
+      .collect();
+    for (const source of sources) {
+      await ctx.db.delete(source._id);
+    }
+
     await ctx.db.delete(id);
   },
 });

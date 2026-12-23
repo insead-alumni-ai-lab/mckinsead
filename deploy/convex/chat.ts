@@ -266,22 +266,16 @@ ${fwSummary ? `## Framework Analyses Available\n${fwSummary}` : "## No framework
 
 ${
   researchMode
-    ? `## 🔍 RESEARCH MODE ACTIVE
-You are now in Research Mode. The user wants external data and market intelligence. Provide:
-- Industry market size, growth rates, and trends (cite approximate figures and sources like Statista, IBISWorld, McKinsey Global Institute, Gartner, etc.)
-- Competitive landscape data (market share, key players, recent M&A)
-- Regulatory environment and upcoming changes
-- Technology trends and disruption vectors
-- Customer/consumer behavior shifts
-- Relevant case studies and analogies from your training data
-- Always caveat data with "based on publicly available data as of [date]" and recommend verification
-- Structure your response with clear headers and data points
-- Provide specific numbers wherever possible, even if approximate
-- Suggest the user verify critical data points with live sources
+    ? `## RESEARCH MODE ACTIVE (no live web access)
+Live web research is NOT connected: you cannot browse or fetch current data. The user wants external context from your training knowledge. Therefore:
+- Label every external figure or market claim as an estimate from training data, e.g. "~$X (estimate from training data — verify)".
+- Never invent citations or attribute figures to Statista/Gartner/etc. unless you are certain; prefer no attribution over a fabricated one.
+- Flag where live data would change the answer, and suggest attaching source documents to the engagement (Sources panel) so generation can cite them as [S#].
+- Structure with clear headers; distinguish sourced engagement evidence from estimates.
 `
     : `
 ## Data Enrichment
-When the user asks about market data, competitor info, or industry trends, suggest enabling Research Mode (the toggle in the chat) for richer, data-driven responses.
+When the user asks about market data, competitor info, or industry trends, suggest attaching source documents in the Sources panel so claims can be cited, and note Research Mode only adds labelled estimates from training data (no live web).
 `
 }
 ## Communication Style
