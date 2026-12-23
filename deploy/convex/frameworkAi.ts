@@ -327,8 +327,11 @@ export const generateAll = action({
       });
       const done = new Set(
         existing
-          .filter(item => item.status === "done" && item.data !== "{}")
-          .map(item => item.framework),
+          .filter(
+            (item: { status: string; data: string }) =>
+              item.status === "done" && item.data !== "{}",
+          )
+          .map((item: { framework: string }) => item.framework),
       );
       toGenerate = frameworks.filter(fw => !done.has(fw));
     }
