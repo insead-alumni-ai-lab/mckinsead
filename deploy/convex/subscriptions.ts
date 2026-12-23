@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { type MutationCtx, mutation, query } from "./_generated/server";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -63,8 +64,8 @@ export const stripePublishableKey = query({
 // ─── Mutations ────────────────────────────────────────────────
 
 async function startFreePlan(
-  ctx: { db: any },
-  userId: any,
+  ctx: MutationCtx,
+  userId: Id<"users">,
   mode: "byok" | "cloud",
 ) {
   // Create or update profile
