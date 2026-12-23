@@ -1,5 +1,15 @@
-import { Check, CheckCircle2, Download, Loader2, Minus } from "lucide-react";
-import { useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Download,
+  Info,
+  Loader2,
+  Minus,
+  XCircle,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { FaIcon } from "@/components/FaIcon";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -18,7 +29,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { buildVisuals } from "./chartData";
+import { lintDeck, lintSummary } from "./deckLint";
 import { downloadStrategyPptx } from "./strategyPptx";
 import type { EngagementData } from "./types";
 
@@ -39,10 +53,36 @@ export function ExportPanel({
   engagementId: Id<"engagements">;
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
 }) {
-  const [format, setFormat] = useState("pdf");
+  const [format, setFormat] = useState("pptx");
   const [theme, setTheme] = useState<"navy" | "minimal" | "dark">("navy");
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
+  const [brandName, setBrandName] = useState("");
+  const [brandAccent, setBrandAccent] = useState("");
+  const [brandSaved, setBrandSaved] = useState(false);
+  const prefs = useQuery(api.userPreferences.getAll);
+  const setPrefs = useMutation(api.userPreferences.setMany);
+
+  useEffect(() => {
+    if (prefs) {
+      setBrandName(prefs.export_brand_name ?? "");
+      setBrandAccent(prefs.export_accent ?? "");
+    }
+  }, [prefs]);
+
+  const saveBrand = async () => {
+    setBrandSaved(false);
+    await setPrefs({
+      prefs: [
+        { key: "export_brand_name", value: brandName.trim() },
+        {
+          key: "export_accent",
+          value: brandAccent.trim().replace(/^#/, ""),
+        },
+      ],
+    });
+    setBrandSaved(true);
+  };
 
   const frameworkLabels: Record<string, string> = {
     swot: "SWOT Analysis",
@@ -98,7 +138,7 @@ export function ExportPanel({
             "body" in slide &&
             typeof slide.body === "string",
         )
-        .map(slide => ({
+        .map((slide: { title: string; body: string; sources?: unknown }) => ({
           title: slide.title,
           body: slide.body,
           sources:
@@ -110,6 +150,13 @@ export function ExportPanel({
               : [],
         }))
     : [];
+
+  const lintIssues = lintDeck(communicationSlides);
+  const lintCounts = lintSummary(lintIssues);
+  const visuals = buildVisuals(
+    frameworkDataList,
+    engagement.hypothesisData ?? null,
+  );
 
   const themeColors: Record<
     string,
@@ -135,7 +182,8 @@ export function ExportPanel({
     },
   };
 
-  const handleExport = async () => {
+  const handleExport = () => handleExportWith(format);
+  const handleExportWith = async (format: string) => {
     setExporting(true);
     setExportError("");
     try {
@@ -345,7 +393,7 @@ export function ExportPanel({
         communicationSlides.length > 0
           ? `<div style="margin-top:32px"><h2 style="color:${t.bg};font-size:20px;border-bottom:2px solid ${t.bg};padding-bottom:6px;margin-bottom:16px">Communication — Slide Deck</h2>${communicationSlides
               .map(
-                (slide, index) =>
+                (slide: { title: string; body: string; sources: string[] }, index: number) =>
                   `<div style="page-break-inside:avoid;border:1px solid #ddd;border-radius:8px;padding:14px;margin-bottom:12px"><div style="color:${t.accent};font-size:10px;text-transform:uppercase;margin-bottom:6px">Slide ${index + 1}</div><h3 style="color:${t.bg};font-size:15px;margin:0 0 8px">${escapeHtml(slide.title)}</h3><p style="font-size:12px;line-height:1.5;white-space:pre-wrap;margin:0">${escapeHtml(slide.body)}</p>${slide.sources.length ? `<p style="font-size:9px;color:#666;margin:8px 0 0">Sources: ${slide.sources.map(escapeHtml).join(", ")}</p>` : ""}</div>`,
               )
               .join("")}</div>`
@@ -375,6 +423,11 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
           question: engagement.question ?? undefined,
           slides: communicationSlides,
           theme,
+          visuals,
+          brand: {
+            name: brandName.trim() || undefined,
+            accent: brandAccent.trim() || undefined,
+          },
         });
       } else if (format === "json") {
         const slideData = {
@@ -403,7 +456,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${engagement.company.replace(/\s+/g, "_")}_strategy.json`;
+        a.download = `${engagement.company.replace(/\s+/g, "_")}_strategy_${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
       } else if (format === "pdf" || format === "html") {
@@ -477,6 +530,72 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
           </div>
         </div>
 
+        {/* Deck critique linter (sprint 5): warn, don't block */}
+        <div className="rounded-lg border p-4 text-sm space-y-2">
+          <h4 className="font-semibold flex items-center gap-2">
+            {lintCounts.errors > 0 ? (
+              <XCircle className="size-4 text-destructive" />
+            ) : lintCounts.warnings > 0 ? (
+              <AlertTriangle className="size-4 text-amber-600" />
+            ) : (
+              <CheckCircle2 className="size-4 text-green-600" />
+            )}
+            Board-readiness check
+            <span className="text-xs font-normal text-muted-foreground">
+              {lintIssues.length === 0
+                ? "No issues found — action titles, so-whats and sources look good."
+                : `${lintCounts.errors} to fix · ${lintCounts.warnings} warnings · ${lintCounts.infos} tips. You can still export.`}
+            </span>
+          </h4>
+          {lintIssues.slice(0, 8).map((issue, i) => (
+            <div
+              key={`${issue.rule}-${issue.slideIndex ?? "deck"}-${i}`}
+              className="flex gap-2 text-xs"
+            >
+              {issue.severity === "error" ? (
+                <XCircle className="size-3.5 shrink-0 text-destructive" />
+              ) : issue.severity === "warning" ? (
+                <AlertTriangle className="size-3.5 shrink-0 text-amber-600" />
+              ) : (
+                <Info className="size-3.5 shrink-0 text-muted-foreground" />
+              )}
+              <p>
+                <span className="font-medium">{issue.message}</span>{" "}
+                <span className="text-muted-foreground">{issue.fix}</span>
+              </p>
+            </div>
+          ))}
+          {lintIssues.length > 8 && (
+            <p className="text-xs text-muted-foreground">
+              …and {lintIssues.length - 8} more.
+            </p>
+          )}
+          {visuals.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              PowerPoint will include {visuals.length} appendix visual
+              {visuals.length === 1 ? "" : "s"} from your framework data
+              (estimates labelled on-slide).
+            </p>
+          )}
+        </div>
+
+        <Button
+          className="w-full gap-2"
+          size="lg"
+          disabled={exporting || communicationSlides.length === 0}
+          onClick={() => {
+            setFormat("pptx");
+            void handleExportWith("pptx");
+          }}
+        >
+          {exporting ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Download className="size-4" />
+          )}
+          Download PowerPoint deck
+        </Button>
+
         <div className="grid md:grid-cols-2 gap-4">
           {[
             {
@@ -541,9 +660,51 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
           </Select>
         </div>
 
+        <div className="space-y-2">
+          <Label>Your brand on the deck</Label>
+          <div className="grid md:grid-cols-[1fr_auto_auto] gap-2">
+            <Input
+              placeholder="Company / logo text (defaults to engagement company)"
+              value={brandName}
+              onChange={e => setBrandName(e.target.value)}
+              maxLength={60}
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Accent colour"
+                className="h-9 w-12 cursor-pointer rounded border bg-transparent"
+                value={
+                  /^#[0-9a-fA-F]{6}$/.test(brandAccent)
+                    ? brandAccent
+                    : /^[0-9a-fA-F]{6}$/.test(brandAccent)
+                      ? `#${brandAccent}`
+                      : "#c6a15b"
+                }
+                onChange={e => setBrandAccent(e.target.value)}
+              />
+              <Input
+                className="w-28"
+                placeholder="#C6A15B"
+                value={brandAccent}
+                onChange={e => setBrandAccent(e.target.value)}
+                maxLength={7}
+              />
+            </div>
+            <Button variant="outline" onClick={() => void saveBrand()}>
+              {brandSaved ? "Saved ✓" : "Save brand"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Shown on the cover and footers, saved to your account. Text and
+            colour only — logo image upload is not supported yet.
+          </p>
+        </div>
+
         <Button
           className="w-full gap-2"
           size="lg"
+          variant="outline"
           onClick={handleExport}
           disabled={exporting}
         >
