@@ -2,14 +2,23 @@
  * User AI Config — per-user API keys, models, and base URLs for BYOK users.
  *
  * Users configure their own provider credentials from the Settings page.
- * Keys are stored server-side in Convex and never returned to the
- * client (list() exposes only apiKeySet). Application-level
- * encryption of keys at rest is a planned follow-up.
+ * Keys are encrypted at rest (AES-256-GCM, convex/secretCrypto.ts,
+ * key from BYOK_ENCRYPTION_KEY env) and never returned to the client
+ * (list() exposes only apiKeySet). Legacy plaintext keys still work
+ * and are migrated on read (llm.ts) or next save.
  */
 
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { internalQuery, mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import {
+  action,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
+import { encryptSecret } from "./secretCrypto";
 
 /**
  * List all AI configs for the current user.
@@ -47,27 +56,46 @@ export const list = query({
 });
 
 /**
- * Save (upsert) an AI provider config for the current user.
+ * Save (upsert) an AI provider config. Action (not mutation) because
+ * encryption needs a random IV. Fails closed if BYOK_ENCRYPTION_KEY
+ * is unset rather than storing plaintext.
  */
-export const save = mutation({
+export const save = action({
   args: {
     provider: v.union(v.literal("anthropic"), v.literal("openai")),
     apiKey: v.string(),
     model: v.optional(v.string()),
     baseUrl: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<string> => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
+    const encrypted = await encryptSecret(args.apiKey);
+    return await ctx.runMutation(internal.userAiConfig.upsert, {
+      userId,
+      provider: args.provider,
+      apiKey: encrypted,
+      model: args.model,
+      baseUrl: args.baseUrl,
+    });
+  },
+});
 
-    // Find existing config for this provider
+export const upsert = internalMutation({
+  args: {
+    userId: v.id("users"),
+    provider: v.union(v.literal("anthropic"), v.literal("openai")),
+    apiKey: v.string(),
+    model: v.optional(v.string()),
+    baseUrl: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
     const existing = await ctx.db
       .query("userAiConfig")
       .withIndex("by_userId_provider", q =>
-        q.eq("userId", userId).eq("provider", args.provider),
+        q.eq("userId", args.userId).eq("provider", args.provider),
       )
       .unique();
-
     if (existing) {
       await ctx.db.patch(existing._id, {
         apiKey: args.apiKey,
@@ -75,15 +103,22 @@ export const save = mutation({
         baseUrl: args.baseUrl || undefined,
       });
       return existing._id;
-    } else {
-      return await ctx.db.insert("userAiConfig", {
-        userId,
-        provider: args.provider,
-        apiKey: args.apiKey,
-        model: args.model || undefined,
-        baseUrl: args.baseUrl || undefined,
-      });
     }
+    return await ctx.db.insert("userAiConfig", {
+      userId: args.userId,
+      provider: args.provider,
+      apiKey: args.apiKey,
+      model: args.model || undefined,
+      baseUrl: args.baseUrl || undefined,
+    });
+  },
+});
+
+/** Replace a legacy plaintext key with its encrypted form (migration). */
+export const migrateKey = internalMutation({
+  args: { id: v.id("userAiConfig"), apiKey: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.id, { apiKey: args.apiKey });
   },
 });
 

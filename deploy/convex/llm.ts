@@ -4,6 +4,12 @@
  */
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import {
+  decryptSecret,
+  encryptionKeyFromEnv,
+  encryptSecret,
+  isEncryptedSecret,
+} from "./secretCrypto";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -14,6 +20,44 @@ export interface LLMConfig {
   apiKey: string;
   model: string;
   baseUrl: string;
+}
+
+/**
+ * Default models (verified 23 Dec 2026 against provider docs):
+ * Anthropic Claude Sonnet 5.6 — best speed/intelligence balance,
+ * $2/$10 per MTok (platform.claude.com/docs/en/models/overview).
+ * OpenAI GPT-6.2 Sol — go-to everyday model, $2/$10 per MTok,
+ * Chat Completions supported (developers.openai.com/api/docs/models/gpt-6.2-sol).
+ * BYOK/custom model overrides are unaffected.
+ */
+export const DEFAULT_MODELS = {
+  anthropic: "claude-sonnet-5-6",
+  openai: "gpt-6.2-sol",
+} as const;
+
+/**
+ * Decrypt a stored key; legacy plaintext passes through and is
+ * migrated to encrypted form best-effort when the env key is set.
+ */
+async function decryptStoredKey(
+  ctx: { runMutation?: (...a: any[]) => Promise<any> },
+  stored: string,
+  migrate: ((encrypted: string) => Promise<unknown>) | null,
+): Promise<string> {
+  const plaintext = await decryptSecret(stored);
+  if (
+    !isEncryptedSecret(stored) &&
+    migrate &&
+    ctx.runMutation &&
+    encryptionKeyFromEnv()
+  ) {
+    try {
+      await migrate(await encryptSecret(plaintext));
+    } catch {
+      // Migration is best-effort; generation must not fail because of it.
+    }
+  }
+  return plaintext;
 }
 
 // ─── Prompt Sanitization (#6) ─────────────────────────────────
@@ -48,7 +92,10 @@ export function sanitizeForLLM(input: string): string {
  */
 export async function resolveAiConfig(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ctx: { runQuery: (...a: any[]) => Promise<any> },
+  ctx: {
+    runQuery: (...a: any[]) => Promise<any>;
+    runMutation?: (...a: any[]) => Promise<any>;
+  },
   userId: Id<"users">,
 ): Promise<LLMConfig> {
   // 1. User BYOK keys
@@ -66,12 +113,17 @@ export async function resolveAiConfig(
     const config = anthropic ?? userConfigs[0];
     return {
       provider: config.provider as "anthropic" | "openai",
-      apiKey: config.apiKey,
+      apiKey: await decryptStoredKey(ctx, config.apiKey, encrypted =>
+        ctx.runMutation!(internal.userAiConfig.migrateKey, {
+          id: (config as any)._id,
+          apiKey: encrypted,
+        }),
+      ),
       model:
         config.model ??
         (config.provider === "anthropic"
-          ? "claude-sonnet-4-20250514"
-          : "gpt-4o"),
+          ? DEFAULT_MODELS.anthropic
+          : DEFAULT_MODELS.openai),
       baseUrl:
         config.baseUrl ??
         (config.provider === "anthropic"
@@ -96,12 +148,17 @@ export async function resolveAiConfig(
     const config = anthropic ?? platformConfigs[0];
     return {
       provider: config.provider as "anthropic" | "openai",
-      apiKey: config.apiKey,
+      apiKey: await decryptStoredKey(ctx, config.apiKey, encrypted =>
+        ctx.runMutation!(internal.admin.migratePlatformKey, {
+          id: (config as any)._id,
+          apiKey: encrypted,
+        }),
+      ),
       model:
         config.model ??
         (config.provider === "anthropic"
-          ? "claude-sonnet-4-20250514"
-          : "gpt-4o"),
+          ? DEFAULT_MODELS.anthropic
+          : DEFAULT_MODELS.openai),
       baseUrl:
         config.baseUrl ??
         (config.provider === "anthropic"
@@ -116,7 +173,7 @@ export async function resolveAiConfig(
     return {
       provider: "anthropic",
       apiKey: anthropicKey,
-      model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-20250514",
+      model: process.env.ANTHROPIC_MODEL ?? DEFAULT_MODELS.anthropic,
       baseUrl: process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com",
     };
   }
@@ -126,7 +183,7 @@ export async function resolveAiConfig(
     return {
       provider: "openai",
       apiKey: openaiKey,
-      model: process.env.OPENAI_MODEL ?? "gpt-4o",
+      model: process.env.OPENAI_MODEL ?? DEFAULT_MODELS.openai,
       baseUrl: process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
     };
   }
@@ -314,10 +371,13 @@ export interface ChatOptions {
 
 const DEFAULTS = {
   anthropic: {
-    model: "claude-sonnet-4-20250514",
+    model: DEFAULT_MODELS.anthropic,
     baseUrl: "https://api.anthropic.com",
   },
-  openai: { model: "gpt-4o", baseUrl: "https://api.openai.com/v1" },
+  openai: {
+    model: DEFAULT_MODELS.openai,
+    baseUrl: "https://api.openai.com/v1",
+  },
 } as const;
 
 function getProviderConfig(provider: "anthropic" | "openai"): LLMConfig | null {
