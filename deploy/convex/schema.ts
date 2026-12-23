@@ -166,6 +166,19 @@ const schema = defineSchema({
     .index("by_userId", ["userId"])
     .index("by_userId_key", ["userId", "key"]),
 
+  // User-supplied evidence attached to an engagement (sprint 4).
+  // Extracted text stored directly, capped in sources.ts.
+  engagementSources: defineTable({
+    engagementId: v.id("engagements"),
+    name: v.string(),
+    kind: v.union(v.literal("upload"), v.literal("paste")),
+    text: v.string(),
+    charCount: v.number(),
+    truncated: v.boolean(),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+  }).index("by_engagementId", ["engagementId"]),
+
   chatMessages: defineTable({
     engagementId: v.id("engagements"),
     role: v.union(
