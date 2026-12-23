@@ -214,7 +214,8 @@ export function AutopilotPanel({
         await setState({
           engagementId,
           enabled: true,
-          problem: problem || saved?.problem || engagement.question,
+          problem:
+            problem || saved?.problem || engagement.question || undefined,
           status,
           step: stepName,
           error: errorMessage,
@@ -438,7 +439,8 @@ export function AutopilotPanel({
               void setState({
                 engagementId,
                 enabled: false,
-                problem: problem || saved?.problem || engagement.question,
+                problem:
+                  problem || saved?.problem || engagement.question || undefined,
                 status: step === "complete" ? "complete" : "paused",
                 step,
               }).catch(() => undefined);
