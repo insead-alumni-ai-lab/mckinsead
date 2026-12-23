@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalMutation } from "./_generated/server";
+import { recordEvent } from "./analytics";
 import { PLAN_LIMITS } from "./subscriptions";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -108,6 +109,11 @@ export const createCheckout = action({
       userId,
       stripeCustomerId: customerId,
     });
+    await ctx.runMutation(internal.analytics.record, {
+      userId,
+      event: "checkout_started",
+      props: { plan: founderPlan },
+    });
 
     return { url: session.url };
   },
@@ -205,6 +211,13 @@ export const upsertSubscription = internalMutation({
       .unique();
 
     const limits = PLAN_LIMITS[args.plan];
+    const wasPaid =
+      existing !== null &&
+      existing.plan !== "free" &&
+      (existing.status === "active" || existing.status === "trialing");
+    const nowPaid =
+      args.plan !== "free" &&
+      (args.status === "active" || args.status === "trialing");
 
     if (existing) {
       await ctx.db.patch(existing._id, {
@@ -226,6 +239,13 @@ export const upsertSubscription = internalMutation({
         status: args.status,
         sessionsUsed: 0,
         sessionsLimit: limits.sessionsLimit,
+      });
+    }
+    if (nowPaid && !wasPaid) {
+      await recordEvent(ctx, {
+        userId: args.userId,
+        event: "subscription_activated",
+        props: { plan: args.plan },
       });
     }
   },
@@ -253,6 +273,13 @@ export const upsertProfile = internalMutation({
         userId: args.userId,
         onboardingComplete: args.onboardingComplete,
         aiMode: args.aiMode,
+      });
+    }
+    if (args.onboardingComplete && !existing?.onboardingComplete) {
+      await recordEvent(ctx, {
+        userId: args.userId,
+        event: "onboarding_completed",
+        props: { mode: "paid" },
       });
     }
   },

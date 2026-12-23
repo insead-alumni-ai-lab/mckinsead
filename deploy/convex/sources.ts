@@ -9,7 +9,9 @@
  * Access follows sprint 1: owner or active share; adding/removing
  * requires owner or editor.
  */
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { api, internal } from "./_generated/api";
 import {
   action,
   internalMutation,
@@ -17,7 +19,6 @@ import {
   mutation,
   query,
 } from "./_generated/server";
-import { api, internal } from "./_generated/api";
 import { requireEngagementAccess } from "./access";
 import {
   getWebResearchProvider,
@@ -295,6 +296,15 @@ export const runWebResearch = action({
           engagementId,
           sources: results,
         });
+      const researcherId = await getAuthUserId(ctx);
+      if (researcherId) {
+        await ctx.runMutation(internal.analytics.record, {
+          userId: researcherId,
+          event: "research_run",
+          engagementId,
+          props: { added, success: true },
+        });
+      }
       return {
         success: true,
         added,
@@ -305,6 +315,15 @@ export const runWebResearch = action({
             : "Web results were already attached or the source limit is reached.",
       };
     } catch (err) {
+      const researcherId = await getAuthUserId(ctx);
+      if (researcherId) {
+        await ctx.runMutation(internal.analytics.record, {
+          userId: researcherId,
+          event: "research_run",
+          engagementId,
+          props: { added: 0, success: false },
+        });
+      }
       return {
         success: false,
         added: 0,

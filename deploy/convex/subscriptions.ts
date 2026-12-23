@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, query } from "./_generated/server";
+import { recordEvent } from "./analytics";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -74,6 +75,7 @@ async function startFreePlan(
     .withIndex("by_userId", q => q.eq("userId", userId))
     .unique();
 
+  const wasOnboarded = existing?.onboardingComplete ?? false;
   if (existing) {
     await ctx.db.patch(existing._id, {
       onboardingComplete: true,
@@ -121,6 +123,13 @@ async function startFreePlan(
     });
   }
 
+  if (!wasOnboarded) {
+    await recordEvent(ctx, {
+      userId,
+      event: "onboarding_completed",
+      props: { mode },
+    });
+  }
   return { success: true };
 }
 
