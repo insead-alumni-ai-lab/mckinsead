@@ -108,6 +108,7 @@ export function DashboardPage() {
 
   // ─── Convex data ─────────────────────────────────────────
   const engagements = useQuery(api.engagements.list) ?? [];
+  const sharedEngagements = useQuery(api.collaboration.sharedWithMe) ?? [];
   const subscription = useQuery(api.subscriptions.current);
   const userAiConfigs = useQuery(api.userAiConfig.list) ?? [];
   const createEngagement = useMutation(api.engagements.create);
@@ -1144,6 +1145,52 @@ export function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* Shared with you (sprint 7) */}
+      {sharedEngagements.length > 0 && (
+        <div>
+          <h2 className="text-lg font-semibold mb-4">Shared with you</h2>
+          <div className="grid gap-4">
+            {sharedEngagements.map(({ engagement: eng, role }) => (
+              <Card
+                key={eng._id}
+                className="group cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => navigate(`/engagement/${eng._id}`)}
+              >
+                <CardContent className="flex items-center gap-6 py-4">
+                  <div className="rounded-lg bg-primary/10 p-3">
+                    <Building2 className="size-6 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 mb-1">
+                      <h3 className="font-semibold truncate">{eng.company}</h3>
+                      <Badge
+                        variant="secondary"
+                        className={stageColor(eng.stage)}
+                      >
+                        {eng.stage}
+                      </Badge>
+                      <Badge variant="outline" className="capitalize">
+                        {role}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {eng.question || eng.industry}
+                    </p>
+                  </div>
+                  <div className="hidden md:block text-right">
+                    <div className="font-medium">{eng.progress}%</div>
+                    <div className="text-xs text-muted-foreground">
+                      Progress
+                    </div>
+                  </div>
+                  <ArrowRight className="size-4 text-muted-foreground" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Gamification Widget (#16) */}
       {gamificationProfile && (
