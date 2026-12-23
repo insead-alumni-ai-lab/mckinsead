@@ -25,7 +25,9 @@ import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { parseProblemData } from "../../../convex/problem";
 import { researchDefaultOn } from "./chartData";
+import { ProblemPanel } from "./ProblemPanel";
 import { type EngagementData, parseApprovedGates, type Stage } from "./types";
 
 /**
@@ -53,6 +55,7 @@ const FRAMEWORKS: Array<{ id: string; label: string }> = [
 
 type Step =
   | "problem"
+  | "confirm-problem"
   | "confirm-scope"
   | "frameworks"
   | "hypothesis"
@@ -65,6 +68,7 @@ type Step =
   | "complete";
 
 const STEP_LABELS: Array<{ id: Step; label: string }> = [
+  { id: "confirm-problem", label: "Clarify the problem" },
   { id: "confirm-scope", label: "Frame the decision" },
   { id: "frameworks", label: "Diagnose (8 lenses)" },
   { id: "confirm-hypothesis", label: "Agree what to test" },
@@ -167,6 +171,7 @@ export function AutopilotPanel({
   const generateSynthesis = useAction(api.autopilot.generateSynthesis);
   const generateSlides = useAction(api.autopilot.generateSlides);
   const runWebResearch = useAction(api.sources.runWebResearch);
+  const reformulateProblem = useAction(api.problemAi.reformulateProblem);
 
   const gates = useMemo(
     () => new Set(parseApprovedGates(engagement.gatesApproved)),
@@ -211,7 +216,12 @@ export function AutopilotPanel({
     fw => frameworkStatus(fw.id) === "error",
   );
 
+  const problemData = parseProblemData(engagement.problemData);
+  const problemConfirmed = problemData?.confirmed === true;
   const step: Step = (() => {
+    if (!scopingComplete && !problemConfirmed) {
+      return problemData?.reformulation ? "confirm-problem" : "problem";
+    }
     if (!scopingComplete) return "problem";
     if (!gates.has("G1")) return "confirm-scope";
     if (doneCount < FRAMEWORKS.length && !acceptPartial) return "frameworks";
@@ -285,12 +295,32 @@ export function AutopilotPanel({
     const auto = async () => {
       if (step === "problem") {
         const text = (saved?.problem ?? "").trim();
-        if (saved?.enabled && text && !attemptedRef.current.has("scoping")) {
+        if (
+          saved?.enabled &&
+          text &&
+          !problemConfirmed &&
+          !attemptedRef.current.has("reformulate")
+        ) {
+          // Sprint 10: reformulate first, pause for confirmation.
+          attemptedRef.current.add("reformulate");
+          await runStep("reformulate", async () => {
+            const result = await reformulateProblem({
+              engagementId,
+              rawInput: text,
+            });
+            if (!result.success) {
+              throw new Error(
+                result.error ?? "Could not reformulate the problem.",
+              );
+            }
+          });
+        } else if (problemConfirmed && !attemptedRef.current.has("scoping")) {
           attemptedRef.current.add("scoping");
           await runStep("scoping", async () => {
             const result = await inferSCQA({
               engagementId,
-              problemDescription: text,
+              problemDescription:
+                problemData?.reformulation.clearProblem ?? text,
             });
             if (!result.success) {
               throw new Error(result.error ?? "Could not frame the problem.");
@@ -407,6 +437,9 @@ export function AutopilotPanel({
     researchConfigured,
     researchDone,
     runWebResearch,
+    reformulateProblem,
+    problemConfirmed,
+    problemData,
     setState,
     problem,
     engagement.question,
@@ -430,30 +463,30 @@ export function AutopilotPanel({
   const startFromProblem = async () => {
     const text = problem.trim();
     if (!text) return;
-    attemptedRef.current.add("scoping");
-    await runStep("scoping", async () => {
+    attemptedRef.current.add("reformulate");
+    await runStep("reformulate", async () => {
       await setState({
         engagementId,
         enabled: true,
         problem: text,
         status: "running",
-        step: "scoping",
+        step: "reformulate",
         researchFirst,
         researchDone,
         researchNotice: researchNotice || undefined,
       });
-      const result = await inferSCQA({
+      const result = await reformulateProblem({
         engagementId,
-        problemDescription: text,
+        rawInput: text,
       });
       if (!result.success) {
-        throw new Error(result.error ?? "Could not frame the problem.");
+        throw new Error(result.error ?? "Could not reformulate the problem.");
       }
     });
   };
 
   const retryStep = () => {
-    attemptedRef.current.delete(step === "problem" ? "scoping" : step);
+    attemptedRef.current.delete(step === "problem" ? "reformulate" : step);
     setError("");
     // Force the effect to re-run by toggling busy.
     setBusy("retry");
@@ -461,7 +494,7 @@ export function AutopilotPanel({
   };
 
   const currentLabelIndex = STEP_LABELS.findIndex(item => {
-    if (step === "problem") return item.id === "confirm-scope";
+    if (step === "problem") return item.id === "confirm-problem";
     if (step === "hypothesis") return item.id === "confirm-hypothesis";
     if (step === "analysis") return item.id === "review-gaps";
     if (step === "slides") return item.id === "confirm-deck";
@@ -613,9 +646,22 @@ export function AutopilotPanel({
               ) : (
                 <Play className="size-4" />
               )}
-              {busy ? "Framing your decision..." : "Start autopilot"}
+              {busy ? "Reformulating your problem..." : "Start autopilot"}
             </Button>
           </div>
+        )}
+
+        {step === "confirm-problem" && (
+          <ProblemPanel
+            engagementId={engagementId}
+            problemData={engagement.problemData}
+            initialInput={problem}
+            onConfirmed={() => {
+              attemptedRef.current.delete("scoping");
+              setBusy("retry");
+              setTimeout(() => setBusy(null), 50);
+            }}
+          />
         )}
 
         {step === "confirm-scope" &&

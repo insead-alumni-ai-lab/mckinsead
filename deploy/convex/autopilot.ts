@@ -31,6 +31,7 @@ import {
   evidenceRules,
 } from "./evidence";
 import { callLLMChat, resolveAiConfig, sanitizeForLLM } from "./llm";
+import { formatProblemForPrompt, parseProblemData } from "./problem";
 
 // ─── Persisted run state ──────────────────────────────────────
 
@@ -105,6 +106,7 @@ interface EngagementDoc {
   analysisData?: string;
   analysisInputs?: string;
   synthesisData?: string;
+  problemData?: string;
 }
 
 async function loadEditableEngagement(
@@ -288,6 +290,7 @@ export const generateAnalysis = action({
           engagement.question
             ? `Strategic question: ${sanitizeForLLM(engagement.question)}`
             : "",
+          formatProblemForPrompt(parseProblemData(engagement.problemData)),
           `Hypotheses and current statuses:\n${formatHypotheses(engagement.hypothesisData)}`,
           frameworks ? `Completed framework analyses:\n${frameworks}` : "",
           engagement.analysisData
@@ -394,6 +397,7 @@ export const generateSynthesis = action({
           engagement.question
             ? `Strategic question: ${sanitizeForLLM(engagement.question)}`
             : "",
+          formatProblemForPrompt(parseProblemData(engagement.problemData)),
           `Hypothesis tree: ${sanitizeForLLM(engagement.hypothesisData || "[]")}`,
           engagement.analysisData
             ? `Hypothesis testing analysis:\n${sanitizeForLLM(engagement.analysisData)}`
@@ -466,6 +470,7 @@ export const generateSlides = action({
           engagement.question
             ? `Strategic question: ${sanitizeForLLM(engagement.question)}`
             : "",
+          formatProblemForPrompt(parseProblemData(engagement.problemData)),
           engagement.synthesisData
             ? `Pyramid synthesis: ${sanitizeForLLM(engagement.synthesisData)}`
             : "",

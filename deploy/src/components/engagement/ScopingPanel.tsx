@@ -24,6 +24,8 @@ import { Separator } from "@/components/ui/separator";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { parseProblemData } from "../../../convex/problem";
+import { ProblemPanel } from "./ProblemPanel";
 import { type EngagementData, parseApprovedGates } from "./types";
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -65,6 +67,12 @@ export function ScopingPanel({
   const [mode, setMode] = useState<"input" | "review">(
     hasScqa ? "review" : "input",
   );
+  // Sprint 10: clarify the problem (Situation / Complications / Key
+  // Questions) before SCQA. Existing engagements with SCQA are
+  // unaffected; new ones confirm the reformulation first.
+  const problemConfirmed =
+    parseProblemData(engagement.problemData)?.confirmed === true;
+  const [problemDone, setProblemDone] = useState(problemConfirmed);
   const [showManualEntry, setShowManualEntry] = useState(false);
 
   // ── Problem description ──
@@ -213,7 +221,18 @@ export function ScopingPanel({
         )}
 
         {/* INPUT MODE */}
-        {mode === "input" && !showManualEntry && (
+        {mode === "input" && !problemDone && !hasScqa && (
+          <ProblemPanel
+            engagementId={engagementId}
+            problemData={engagement.problemData}
+            initialInput={problemDescription || engagement.question || ""}
+            onConfirmed={clearProblem => {
+              setProblemDescription(clearProblem);
+              setProblemDone(true);
+            }}
+          />
+        )}
+        {mode === "input" && (problemDone || hasScqa) && !showManualEntry && (
           <div className="space-y-4">
             <div className="space-y-2">
               <Label className="text-sm font-semibold flex items-center gap-2">

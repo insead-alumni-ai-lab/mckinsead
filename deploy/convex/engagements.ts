@@ -9,6 +9,7 @@ import {
   sampleEngagement,
   sampleFrameworks,
 } from "./sampleEngagement";
+import { parseProblemData, parseProblemReformulation } from "./problem";
 import { PLAN_DISPLAY_NAMES } from "./subscriptions";
 
 const STAGE_ORDER = [
@@ -449,6 +450,7 @@ export const saveStageData = mutation({
     analysisInputs: v.optional(v.string()),
     synthesisData: v.optional(v.string()),
     communicationData: v.optional(v.string()),
+    problemData: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
     const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
@@ -465,11 +467,13 @@ export const saveStageData = mutation({
       patch.synthesisData = data.synthesisData;
     if (data.communicationData !== undefined)
       patch.communicationData = data.communicationData;
+    if (data.problemData !== undefined) patch.problemData = data.problemData;
 
     const invalidated = new Set<string>();
     if (
-      data.scopingData !== undefined &&
-      data.scopingData !== eng.scopingData
+      (data.scopingData !== undefined &&
+        data.scopingData !== eng.scopingData) ||
+      (data.problemData !== undefined && data.problemData !== eng.problemData)
     ) {
       for (const gate of GATE_STAGES.G1.invalidates) invalidated.add(gate);
     }
@@ -514,6 +518,54 @@ export const saveStageData = mutation({
     if (Object.keys(patch).length > 0) {
       await ctx.db.patch(id, patch);
     }
+  },
+});
+
+/**
+ * Confirm the clear-problem reformulation (sprint 10). Validates the
+ * Situation / Complications / Key Questions structure server-side,
+ * marks it confirmed, and sets the engagement question to the clear
+ * problem so every downstream prompt works from the confirmed framing.
+ */
+export const confirmProblem = mutation({
+  args: {
+    id: v.id("engagements"),
+    rawInput: v.string(),
+    reformulation: v.string(), // JSON ProblemReformulation
+  },
+  handler: async (ctx, { id, rawInput, reformulation }) => {
+    const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
+    const parsed = parseProblemReformulation(JSON.parse(reformulation));
+    const problemData = JSON.stringify({
+      rawInput: rawInput.slice(0, 8000),
+      reformulation: parsed,
+      confirmed: true,
+      confirmedAt: Date.now(),
+    });
+    const previous = parseProblemData(access.engagement.problemData);
+    const changed =
+      !previous?.confirmed ||
+      JSON.stringify(previous.reformulation) !== JSON.stringify(parsed);
+    const patch: Record<string, unknown> = {
+      problemData,
+      question: parsed.clearProblem,
+    };
+    if (changed) {
+      // A new framing invalidates downstream gates, like scoping edits.
+      const approved = parseApprovedGates(access.engagement.gatesApproved);
+      if (approved.length > 0) {
+        patch.gatesApproved = JSON.stringify([]);
+        patch.stage = "scoping";
+      }
+    }
+    await ctx.db.patch(id, patch);
+    await ctx.scheduler.runAfter(0, internal.audit.logAction, {
+      userId: access.userId,
+      engagementId: id,
+      action: "problem.confirmed",
+      details: JSON.stringify({ language: parsed.language }),
+    });
+    return { success: true, clearProblem: parsed.clearProblem };
   },
 });
 
@@ -563,6 +615,7 @@ export const clone = mutation({
       synthesisData: eng.synthesisData,
       communicationData: eng.communicationData,
       gatesApproved: eng.gatesApproved,
+      problemData: eng.problemData,
     });
 
     // Clone framework data

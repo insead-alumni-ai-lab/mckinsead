@@ -20,6 +20,7 @@ import {
   resolveAiConfig,
   sanitizeForLLM,
 } from "./llm";
+import { formatProblemForPrompt, parseProblemData } from "./problem";
 
 /**
  * Generation spends the owner's AI credits and overwrites stage
@@ -290,8 +291,12 @@ export const generateFramework = action({
       // returned alongside the framework JSON (backward compatible:
       // existing canvases ignore the extra fields).
       const evidence = await evidenceContext(ctx, engagementId);
+      const problemBlock = formatProblemForPrompt(
+        parseProblemData(engagement.problemData),
+      );
       const prompt = [
         promptFn(engCtx),
+        problemBlock,
         evidence,
         evidenceRules("in the item text"),
         'Additionally include two top-level fields in the JSON: "citations": [{"claim": "short claim", "source": "[S1] document name", "snippet": "short quote from that source"}] for every claim supported by a source (empty array if none), and "estimates": ["figure or claim — why it is an estimate"] for every figure or factual claim NOT supported by a source (empty array if none).',
@@ -514,6 +519,7 @@ Strategic Question: ${sanitizeForLLM(engagement.question || "")}
 Geographies: ${sanitizeForLLM(engagement.geographies || "")}
 Competitors: ${sanitizeForLLM(engagement.competitors || "")}
 ${scopingContext}
+${formatProblemForPrompt(parseProblemData(engagement.problemData))}
 ${completedFrameworks ? `\n## Completed Framework Evidence\n${completedFrameworks}` : ""}
 ${await evidenceContext(ctx, engagementId)}
 ${evidenceRules("in the evidence field")}
@@ -649,6 +655,9 @@ ${engagement.question ? `**Initial Question:** ${sanitizeForLLM(engagement.quest
 """
 ${sanitizedProblem}
 """
+
+${formatProblemForPrompt(parseProblemData(engagement.problemData))}
+If a confirmed clear problem is given above, build the SCQA from it (Situation and Complications carry over, Key Questions sharpen the Question) and do not contradict it.
 
 Analyze this description and infer the four SCQA components:
 
