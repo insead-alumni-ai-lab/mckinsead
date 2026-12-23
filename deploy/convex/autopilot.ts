@@ -24,6 +24,7 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { type ActionCtx, action, mutation } from "./_generated/server";
 import { requireEngagementAccess } from "./access";
+import { recordEvent } from "./analytics";
 import {
   buildEvidenceContext,
   type EvidenceSource,
@@ -48,7 +49,19 @@ export const setState = mutation({
     error: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await requireEngagementAccess(ctx, args.engagementId, ["owner", "editor"]);
+    const access = await requireEngagementAccess(ctx, args.engagementId, [
+      "owner",
+      "editor",
+    ]);
+    // Record the start of a run, not every state update: only the
+    // transition into an enabled, running autopilot counts.
+    let wasRunning = false;
+    try {
+      const prev = JSON.parse(access.engagement.autopilotData ?? "{}");
+      wasRunning = prev.enabled === true && prev.status === "running";
+    } catch {
+      wasRunning = false;
+    }
     await ctx.db.patch(args.engagementId, {
       autopilotData: JSON.stringify({
         enabled: args.enabled,
@@ -59,6 +72,14 @@ export const setState = mutation({
         updatedAt: Date.now(),
       }),
     });
+    if (args.enabled && args.status === "running" && !wasRunning) {
+      await recordEvent(ctx, {
+        userId: access.userId,
+        event: "autopilot_started",
+        engagementId: args.engagementId,
+        props: { source: "engagement" },
+      });
+    }
   },
 });
 

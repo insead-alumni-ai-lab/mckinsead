@@ -179,6 +179,19 @@ const schema = defineSchema({
     createdAt: v.number(),
   }).index("by_engagementId", ["engagementId"]),
 
+  // Product analytics (sprint 8): allowlisted funnel events only.
+  // No engagement content, no PII beyond userId. See analytics.ts.
+  analyticsEvents: defineTable({
+    userId: v.id("users"),
+    event: v.string(),
+    engagementId: v.optional(v.id("engagements")),
+    props: v.optional(v.string()), // JSON, allowlisted keys only
+    timestamp: v.number(),
+  })
+    .index("by_timestamp", ["timestamp"])
+    .index("by_userId", ["userId"])
+    .index("by_event_timestamp", ["event", "timestamp"]),
+
   chatMessages: defineTable({
     engagementId: v.id("engagements"),
     role: v.union(
