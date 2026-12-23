@@ -2,6 +2,12 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
+import {
+  SAMPLE_TEMPLATE,
+  sampleEngagement,
+  sampleFrameworks,
+} from "./sampleEngagement";
+import { PLAN_DISPLAY_NAMES } from "./subscriptions";
 
 const STAGE_ORDER = [
   "scoping",
@@ -211,9 +217,14 @@ export const create = mutation({
       return { success: false, reason: "Subscription not active." };
     }
 
-    // Monthly reset check: if currentPeriodEnd has passed, reset counter
+    // Monthly reset for paid plans. The free trial is 3 engagements in
+    // total (no monthly reset), enough to finish one full journey.
     const now = Date.now();
-    if (sub.currentPeriodEnd && now > sub.currentPeriodEnd) {
+    if (
+      sub.plan !== "free" &&
+      sub.currentPeriodEnd &&
+      now > sub.currentPeriodEnd
+    ) {
       await ctx.db.patch(sub._id, {
         sessionsUsed: 0,
         currentPeriodStart: now,
@@ -234,7 +245,10 @@ export const create = mutation({
       const limit = sub.sessionsLimit;
       return {
         success: false,
-        reason: `You've used all ${limit} session${limit === 1 ? "" : "s"} for this month on the ${plan.charAt(0).toUpperCase() + plan.slice(1)} plan. Upgrade to get more sessions.`,
+        reason:
+          plan === "free"
+            ? `You've used all ${limit} free-trial engagements. Upgrade to Founder (€49/month) for effectively unlimited engagements.`
+            : `You've used all ${limit} engagements for this month on the ${PLAN_DISPLAY_NAMES[plan]} plan.`,
         limitReached: true,
         currentPlan: plan,
         sessionsUsed: sub.sessionsUsed,
@@ -534,7 +548,8 @@ export const clone = mutation({
     if (sub.sessionsUsed >= sub.sessionsLimit) {
       return {
         success: false,
-        reason: "Session limit reached. Upgrade to clone more engagements.",
+        reason:
+          "Engagement limit reached. Upgrade to Founder (€49/month) to clone more engagements.",
       };
     }
 
@@ -627,5 +642,41 @@ export const remove = mutation({
     });
 
     await ctx.db.delete(id);
+  },
+});
+
+/**
+ * Create (or return the existing) pre-written sample engagement so a
+ * new user can see a completed journey immediately. Does not consume
+ * a trial engagement and spends no AI credits.
+ */
+export const createSample = mutation({
+  args: {},
+  handler: async ctx => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const existing = await ctx.db
+      .query("engagements")
+      .withIndex("by_userId", q => q.eq("userId", userId))
+      .collect();
+    const sample = existing.find(e => e.template === SAMPLE_TEMPLATE);
+    if (sample)
+      return { success: true, engagementId: sample._id, created: false };
+
+    const engagementId = await ctx.db.insert("engagements", {
+      userId,
+      ...sampleEngagement,
+    });
+    for (const fw of sampleFrameworks) {
+      await ctx.db.insert("frameworkData", {
+        engagementId,
+        framework: fw.framework,
+        data: JSON.stringify(fw.data),
+        status: "done",
+        generatedAt: Date.now(),
+      });
+    }
+    return { success: true, engagementId, created: true };
   },
 });
