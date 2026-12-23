@@ -35,6 +35,7 @@ export interface EngagementData {
   synthesisData?: string | null;
   communicationData?: string | null;
   gatesApproved?: string | null;
+  autopilotData?: string | null;
 }
 
 export function parseApprovedGates(value?: string | null): string[] {
