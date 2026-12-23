@@ -689,7 +689,7 @@ export function DashboardPage() {
                     },
                     {
                       icon: "🔍",
-                      text: "Research mode for market data and industry intelligence",
+                      text: "Attach source documents; generation cites them and labels estimates",
                     },
                     {
                       icon: "📊",

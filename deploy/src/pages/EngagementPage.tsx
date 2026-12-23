@@ -29,6 +29,10 @@ import {
 import { HypothesisPanel } from "@/components/engagement/HypothesisPanel";
 import { ScopingPanel } from "@/components/engagement/ScopingPanel";
 import {
+  FrameworkEvidence,
+  SourcesPanel,
+} from "@/components/engagement/SourcesPanel";
+import {
   AnalysisPanel,
   CommunicationPanel,
   SynthesisPanel,
@@ -459,6 +463,8 @@ export function EngagementPage() {
         />
       )}
 
+      <SourcesPanel engagementId={engagementId} />
+
       {/* Stage Content */}
       {currentStage === "scoping" && (
         <ScopingPanel engagement={engagement} engagementId={engagementId} />
@@ -553,6 +559,7 @@ export function EngagementPage() {
               data={getFrameworkData("root_cause")}
             />
           )}
+          <FrameworkEvidence data={getFrameworkData(activeFramework)} />
         </div>
       )}
       {currentStage === "hypothesis" && (

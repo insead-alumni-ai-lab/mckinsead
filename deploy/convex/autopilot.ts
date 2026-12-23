@@ -20,9 +20,14 @@
  */
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { type ActionCtx, action, mutation } from "./_generated/server";
+import {
+  buildEvidenceContext,
+  type EvidenceSource,
+  evidenceRules,
+} from "./evidence";
 import { callLLMChat, resolveAiConfig, sanitizeForLLM } from "./llm";
 
 // ─── Persisted run state ──────────────────────────────────────
@@ -106,6 +111,23 @@ async function completedFrameworks(
         `${item.framework}: ${sanitizeForLLM(item.data)}`,
     )
     .join("\n");
+}
+
+/** Attached sources as a labelled evidence block (sprint 4). */
+async function evidenceContext(
+  ctx: ActionCtx,
+  engagementId: Id<"engagements">,
+): Promise<string> {
+  const sources: EvidenceSource[] = await ctx.runQuery(
+    internal.sources.listForPrompt,
+    { engagementId },
+  );
+  return buildEvidenceContext(
+    sources.map(s => ({
+      name: sanitizeForLLM(s.name),
+      text: sanitizeForLLM(s.text),
+    })),
+  );
 }
 
 async function strategyPrompt(
@@ -239,6 +261,8 @@ export const generateAnalysis = action({
           gapInputs
             ? `Analyst-provided information for data gaps:\n${sanitizeForLLM(gapInputs)}`
             : "",
+          await evidenceContext(ctx, engagementId),
+          evidenceRules("next to the claim it supports"),
         ]
           .filter(Boolean)
           .join("\n"),
@@ -340,6 +364,8 @@ export const generateSynthesis = action({
             ? `Hypothesis testing analysis:\n${sanitizeForLLM(engagement.analysisData)}`
             : "",
           frameworks ? `Completed frameworks:\n${frameworks}` : "",
+          await evidenceContext(ctx, engagementId),
+          evidenceRules("in the supporting evidence note"),
         ]
           .filter(Boolean)
           .join("\n\n"),
@@ -412,13 +438,14 @@ export const generateSlides = action({
             ? `Hypothesis analysis: ${sanitizeForLLM(engagement.analysisData)}`
             : "",
           frameworks ? `Completed frameworks:\n${frameworks}` : "",
+          await evidenceContext(ctx, engagementId),
+          evidenceRules("in the slide body, with the source name in sources"),
         ]
           .filter(Boolean)
           .join("\n\n"),
         "Build a concise consulting-style strategy slide deck of 5 to 8 slides. " +
           "Every slide title must be an action title of 14 words or fewer that states the so-what. " +
-          "Give each slide concise body content with specific supporting points, and list only source names " +
-          "that appear in the supplied context. Do not invent data or citations; clearly identify evidence gaps. " +
+          'Give each slide concise body content with specific supporting points. In sources, list only attached source documents (as "[S#] name") that actually support that slide; label any figure without a source as an estimate in the body. Do not invent data or citations; clearly identify evidence gaps. ' +
           'Respond ONLY as JSON in this shape: {"slides":[{"title":"Action title","body":"Supporting points","sources":["Source name"]}]}.',
       );
       const result = parseJson(response) as { slides?: unknown };

@@ -7,7 +7,13 @@
  */
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
-import { action } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { type ActionCtx, action } from "./_generated/server";
+import {
+  buildEvidenceContext,
+  type EvidenceSource,
+  evidenceRules,
+} from "./evidence";
 import {
   callLLMPrompt,
   parseJsonResponse,
@@ -36,7 +42,7 @@ ${ctx.question ? `Strategic Question: ${ctx.question}` : ""}
 ${ctx.geographies ? `Geographies: ${ctx.geographies}` : ""}
 ${ctx.competitors ? `Key Competitors: ${ctx.competitors}` : ""}
 
-Produce a thorough SWOT analysis with 4-6 items per quadrant. Each item should be specific, actionable, and grounded in realistic industry dynamics.
+Produce a thorough SWOT analysis with 4-6 items per quadrant. Each item should be specific, actionable, and grounded in the supplied source material where available; label anything else as an estimate.
 
 Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
 {
@@ -93,7 +99,7 @@ Company: ${ctx.company}
 Industry: ${ctx.industry}
 ${ctx.question ? `Strategic Question: ${ctx.question}` : ""}
 
-Based on your knowledge of this company/industry, identify 4-6 product lines, business units, or market segments and classify them in the BCG matrix. Use realistic estimates.
+Identify 4-6 product lines, business units, or market segments and classify them in the BCG matrix. Growth, share and revenue figures must come from the supplied sources (cite [S#]) or be labelled as estimates in the "estimates" list — do not present invented figures as facts.
 
 Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
 {
@@ -150,7 +156,7 @@ Company: ${ctx.company}
 Industry: ${ctx.industry}
 ${ctx.question ? `Strategic Question: ${ctx.question}` : ""}
 
-Map primary and support activities with cost share estimates and differentiation potential.
+Map primary and support activities with cost shares and differentiation potential. Cost shares must come from the supplied sources (cite [S#]) or be labelled as estimates in the "estimates" list.
 
 Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
 {
@@ -188,6 +194,23 @@ Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
   ]
 }`,
 };
+
+/** Load attached sources and render the evidence context block. */
+async function evidenceContext(
+  ctx: ActionCtx,
+  engagementId: Id<"engagements">,
+): Promise<string> {
+  const sources: EvidenceSource[] = await ctx.runQuery(
+    internal.sources.listForPrompt,
+    { engagementId },
+  );
+  return buildEvidenceContext(
+    sources.map(s => ({
+      name: sanitizeForLLM(s.name),
+      text: sanitizeForLLM(s.text),
+    })),
+  );
+}
 
 // ─── Main Generate Action ─────────────────────────────────────
 
@@ -243,8 +266,18 @@ export const generateFramework = action({
           : undefined,
       };
 
-      // Call LLM via shared utility (#4)
-      const rawResponse = await callLLMPrompt(aiConfig, promptFn(engCtx));
+      // Call LLM via shared utility (#4), with evidence layer:
+      // attached sources labelled [S#], citations + estimates
+      // returned alongside the framework JSON (backward compatible:
+      // existing canvases ignore the extra fields).
+      const evidence = await evidenceContext(ctx, engagementId);
+      const prompt = [
+        promptFn(engCtx),
+        evidence,
+        evidenceRules("in the item text"),
+        'Additionally include two top-level fields in the JSON: "citations": [{"claim": "short claim", "source": "[S1] document name", "snippet": "short quote from that source"}] for every claim supported by a source (empty array if none), and "estimates": ["figure or claim — why it is an estimate"] for every figure or factual claim NOT supported by a source (empty array if none).',
+      ].join("\n\n");
+      const rawResponse = await callLLMPrompt(aiConfig, prompt);
 
       // Parse JSON
       const parsed = parseJsonResponse(rawResponse);
@@ -461,6 +494,8 @@ Geographies: ${sanitizeForLLM(engagement.geographies || "")}
 Competitors: ${sanitizeForLLM(engagement.competitors || "")}
 ${scopingContext}
 ${completedFrameworks ? `\n## Completed Framework Evidence\n${completedFrameworks}` : ""}
+${await evidenceContext(ctx, engagementId)}
+${evidenceRules("in the evidence field")}
 
 Create 3-5 governing hypotheses that are mutually exclusive and collectively exhaustive (MECE) for the strategic question. Each governing hypothesis must have 2-4 testable sub-hypotheses.
 
@@ -600,6 +635,9 @@ Analyze this description and infer the four SCQA components:
 4. **Answer (Hypothesis)** — What is our initial hypothesis / answer to the question? This should be a concise strategic direction we can test.
 
 Be specific, grounded in the client's description, and write in clear business language.
+
+${await evidenceContext(ctx, engagementId)}
+${evidenceRules("inline in the relevant field")}
 
 Respond ONLY with valid JSON in this exact format (no markdown, no explanation):
 {
