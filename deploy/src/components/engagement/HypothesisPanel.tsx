@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { visualForHypotheses } from "./chartData";
@@ -114,10 +115,10 @@ export function HypothesisPanel({
       if (result.success && result.hypotheses) {
         setHypotheses(result.hypotheses);
       } else {
-        console.error("Hypothesis generation failed:", result.error);
+        notify.error(t("common.toast.generateFailed"));
       }
     } catch (err) {
-      console.error("Hypothesis generation failed:", err);
+      notify.error(t("common.toast.generateFailed"));
     } finally {
       setGenerating(false);
     }
@@ -136,9 +137,9 @@ export function HypothesisPanel({
       void saveStageData({
         id: engagementId,
         hypothesisData,
-      }).catch(err => {
+      }).catch(() => {
         lastSavedDataRef.current = previousSavedData;
-        console.error("Could not save hypothesis tree:", err);
+        notify.error(t("common.toast.saveFailed"));
       });
     }, 1000);
     return () => {
@@ -160,7 +161,7 @@ export function HypothesisPanel({
           ? err.message
           : t("engagement.hypothesis.unknownSaveError");
       setGateError(t("engagement.hypothesis.couldNotSaveStatus", { message }));
-      console.error("Could not save hypothesis status:", err);
+      notify.error(t("common.toast.saveFailed"));
     });
   };
 
