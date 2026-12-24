@@ -249,7 +249,7 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
       })
       .join("");
     const html = `<!DOCTYPE html><html lang="${language}"><head><meta charset="utf-8"><title>${escapeHtml(L.title)}</title>
-<style>@page{margin:18mm}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#222;font-size:12px;line-height:1.45;max-width:760px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px;color:#1a237e}h3{font-size:13px;margin:14px 0 4px}p{margin:4px 0}ul{margin:4px 0;padding-left:18px}.meta{color:#666;font-size:11px}</style></head><body>
+<style>@page{margin:18mm}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#222;font-size:12px;line-height:1.45;max-width:760px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px;color:#0c3b3c}h3{font-size:13px;margin:14px 0 4px}p{margin:4px 0}ul{margin:4px 0;padding-left:18px}.meta{color:#666;font-size:11px}</style></head><body>
 <h1>${escapeHtml(L.title)}</h1>
 <p class="meta">${escapeHtml(engagement.company)} · ${escapeHtml(new Date().toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB"))}</p>
 <h2>${escapeHtml(L.objective)}</h2><p>${escapeHtml(plan.objective)}</p>

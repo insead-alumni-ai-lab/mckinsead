@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FA, FaIcon } from "@/components/FaIcon";
+import { AppIcon, ICON } from "@/components/AppIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -99,13 +99,13 @@ const TEMPLATES = [
 ];
 
 const WORKFLOW_STEPS = [
-  { icon: FA.scope, stage: "Scope", desc: "Frame the problem" },
-  { icon: FA.diagnose, stage: "Diagnose", desc: "Run frameworks" },
-  { icon: FA.hypothesize, stage: "Hypothesize", desc: "Build tree" },
-  { icon: FA.analyze, stage: "Analyze", desc: "Test hypotheses" },
-  { icon: FA.synthesize, stage: "Synthesize", desc: "Pyramid principle" },
-  { icon: FA.communicate, stage: "Communicate", desc: "Build deck" },
-  { icon: FA.export, stage: "Export", desc: "PPTX / PDF" },
+  { icon: ICON.scope, stage: "Scope", desc: "Frame the problem" },
+  { icon: ICON.diagnose, stage: "Diagnose", desc: "Run frameworks" },
+  { icon: ICON.hypothesize, stage: "Hypothesize", desc: "Build tree" },
+  { icon: ICON.analyze, stage: "Analyze", desc: "Test hypotheses" },
+  { icon: ICON.synthesize, stage: "Synthesize", desc: "Pyramid principle" },
+  { icon: ICON.communicate, stage: "Communicate", desc: "Build deck" },
+  { icon: ICON.export, stage: "Export", desc: "PPTX / PDF" },
 ];
 
 export function DashboardPage() {
@@ -620,10 +620,10 @@ export function DashboardPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-center text-xl">
-              {onboardingStep === 0 && "👋 Welcome to mckinsead"}
-              {onboardingStep === 1 && "🔬 The 7-Stage Methodology"}
-              {onboardingStep === 2 && "🤖 AI-Powered Analysis"}
-              {onboardingStep === 3 && "🚀 Ready to Start!"}
+              {onboardingStep === 0 && "Welcome to mckinsead"}
+              {onboardingStep === 1 && "The 7-Stage Methodology"}
+              {onboardingStep === 2 && "AI-Powered Analysis"}
+              {onboardingStep === 3 && "Ready to Start"}
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
@@ -637,17 +637,17 @@ export function DashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
                   {[
                     {
-                      emoji: "🎯",
+                      icon: ICON.scope,
                       label: "Frame Problems",
                       desc: "Using SCQA",
                     },
                     {
-                      emoji: "📊",
+                      icon: ICON.analyze,
                       label: "Run Frameworks",
                       desc: "8 strategy tools",
                     },
                     {
-                      emoji: "📑",
+                      icon: ICON.export,
                       label: "Export Reports",
                       desc: "PDF & HTML",
                     },
@@ -656,7 +656,9 @@ export function DashboardPage() {
                       key={f.label}
                       className="bg-muted/50 rounded-lg p-3 text-center"
                     >
-                      <div className="text-2xl mb-1">{f.emoji}</div>
+                      <div className="mb-1.5 flex justify-center text-primary">
+                        <AppIcon icon={f.icon} className="size-6" />
+                      </div>
                       <div className="text-xs font-semibold">{f.label}</div>
                       <div className="text-xs text-muted-foreground">
                         {f.desc}
@@ -679,7 +681,7 @@ export function DashboardPage() {
                   >
                     <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                       <span className="text-sm">
-                        <FaIcon icon={step.icon} />
+                        <AppIcon icon={step.icon} />
                       </span>
                     </div>
                     <div className="flex-1">
@@ -704,19 +706,19 @@ export function DashboardPage() {
                 <div className="space-y-2 text-left">
                   {[
                     {
-                      icon: "✨",
+                      icon: ICON.sparkles,
                       text: "One-click AI framework generation (SWOT, PESTEL, Porter's 5, etc.)",
                     },
                     {
-                      icon: "💬",
+                      icon: ICON.comments,
                       text: "AI chat consultant that understands your engagement context",
                     },
                     {
-                      icon: "🔍",
+                      icon: ICON.diagnose,
                       text: "Attach source documents; generation cites them and labels estimates",
                     },
                     {
-                      icon: "📊",
+                      icon: ICON.analyze,
                       text: "Auto-save everything — pick up where you left off",
                     },
                   ].map(item => (
@@ -724,7 +726,9 @@ export function DashboardPage() {
                       key={item.text}
                       className="flex items-start gap-2 text-sm"
                     >
-                      <span>{item.icon}</span>
+                      <span className="mt-0.5 text-primary">
+                        <AppIcon icon={item.icon} />
+                      </span>
                       <span className="text-muted-foreground">{item.text}</span>
                     </div>
                   ))}
@@ -733,14 +737,16 @@ export function DashboardPage() {
             )}
             {onboardingStep === 3 && (
               <div className="text-center space-y-4">
-                <div className="text-5xl mb-2">🎉</div>
+                <div className="mb-2 flex justify-center text-primary">
+                  <AppIcon icon={ICON.compass} className="size-10" />
+                </div>
                 <p className="text-sm text-muted-foreground">
                   You're all set! Create your first engagement or use a template
                   to get started.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Tip: Use the 💬 chat button inside any engagement for AI
-                  guidance at every stage.
+                  Tip: Use the chat button inside any engagement for AI guidance
+                  at every stage.
                 </p>
               </div>
             )}
@@ -838,7 +844,7 @@ export function DashboardPage() {
           <Card>
             <CardContent className="text-center py-12">
               <div className="text-5xl mb-4">
-                <FaIcon icon={FA.compass} />
+                <AppIcon icon={ICON.compass} />
               </div>
               <p className="text-lg mb-2 font-medium">No engagements yet</p>
               <p className="text-sm text-muted-foreground mb-6">
@@ -1247,7 +1253,7 @@ export function DashboardPage() {
                 )}
                 <div className="flex-shrink-0 bg-muted/60 rounded-lg px-3 py-2 text-center min-w-[90px]">
                   <div className="text-xl mb-0.5">
-                    <FaIcon icon={s.icon} />
+                    <AppIcon icon={s.icon} />
                   </div>
                   <div className="text-xs font-semibold">{s.stage}</div>
                   <div className="text-xs text-muted-foreground">{s.desc}</div>

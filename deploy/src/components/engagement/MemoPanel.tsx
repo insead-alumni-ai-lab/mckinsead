@@ -147,7 +147,7 @@ export function MemoPanel({
         ? `<ul>${items.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>`
         : "";
     const html = `<!DOCTYPE html><html lang="${language}"><head><meta charset="utf-8"><title>${escapeHtml(memo.title || L.title)}</title>
-<style>@page{margin:18mm}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#222;font-size:12px;line-height:1.45;max-width:760px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px;color:#1a237e}p{margin:0}ul{margin:0;padding-left:18px}.meta{color:#666;font-size:11px}.rec{background:#eef1fb;border border-left:4px solid #1a237e;padding:10px 12px}</style></head><body>
+<style>@page{margin:18mm}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#222;font-size:12px;line-height:1.45;max-width:760px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px;color:#0c3b3c}p{margin:0}ul{margin:0;padding-left:18px}.meta{color:#666;font-size:11px}.rec{background:#e9efec;border border-left:4px solid #0c3b3c;padding:10px 12px}</style></head><body>
 <h1>${escapeHtml(memo.title || L.title)}</h1>
 <p class="meta">${escapeHtml(engagement.company)} · ${escapeHtml(new Date().toLocaleDateString(language === "fr" ? "fr-FR" : "en-GB"))}</p>
 ${section(L.recommendation, `<p class="rec">${escapeHtml(memo.recommendation)}</p>`)}

@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
-import { APP_NAME } from "@/lib/constants";
 import { api } from "../../convex/_generated/api";
 import { ThemeToggle } from "./ThemeToggle";
 import { Avatar, AvatarFallback } from "./ui/avatar";
@@ -33,6 +32,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "./ui/sidebar";
+import { Wordmark } from "./Wordmark";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -111,7 +111,7 @@ function SidebarUserMenu() {
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton size="lg">
                 <Avatar className="size-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
+                  <AvatarFallback className="bg-sidebar-accent text-sidebar-accent-foreground text-sm font-medium">
                     {user?.name?.charAt(0).toUpperCase() || "U"}
                   </AvatarFallback>
                 </Avatar>
@@ -119,7 +119,7 @@ function SidebarUserMenu() {
                   <span className="text-sm font-medium truncate">
                     {user?.name || "User"}
                   </span>
-                  <span className="text-xs text-muted-foreground truncate">
+                  <span className="text-xs text-sidebar-foreground/60 truncate">
                     {user?.email}
                   </span>
                 </div>
@@ -170,12 +170,10 @@ function SidebarHeaderContent() {
       <Link
         to="/"
         onClick={() => setOpenMobile(false)}
-        className="flex items-center gap-2.5 px-2 py-1 font-semibold text-lg"
+        className="px-2 py-1"
+        aria-label="mckinsead home"
       >
-        <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-          <span className="text-primary-foreground font-bold text-sm">M</span>
-        </div>
-        <span>{APP_NAME}</span>
+        <Wordmark tone="light" />
       </Link>
     </SidebarHeader>
   );
@@ -187,7 +185,7 @@ function SidebarThemeToggle() {
   return (
     <div className="px-3 py-2 border-t border-sidebar-border">
       <div className="flex items-center justify-between px-2 py-1">
-        <span className="text-xs text-muted-foreground font-medium">
+        <span className="text-xs text-sidebar-foreground/70 font-medium">
           {theme === "light" ? "Light" : "Dark"} mode
         </span>
         <ThemeToggle variant="default" />

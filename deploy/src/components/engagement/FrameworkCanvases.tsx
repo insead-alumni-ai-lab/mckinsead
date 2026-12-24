@@ -18,7 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { FA, FaIcon } from "@/components/FaIcon";
+import { AppIcon, ICON } from "@/components/AppIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -185,7 +185,7 @@ export function FrameworkStatusBanner({
   if (data?.status === "error" || displayError) {
     return (
       <div className="flex items-center gap-2 text-sm bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg p-3 mb-4">
-        <i className="fa-solid fa-triangle-exclamation" />
+        <AppIcon icon={ICON.warning} />
         <span>Generation failed: {displayError || "Unknown error"}</span>
       </div>
     );
@@ -230,22 +230,22 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
     strengths: {
       bg: "bg-green-50 dark:bg-green-950/30",
       border: "border border-green-200 dark:border-green-800",
-      icon: FA.strengths,
+      icon: ICON.strengths,
     },
     weaknesses: {
       bg: "bg-red-50 dark:bg-red-950/30",
       border: "border border-red-200 dark:border-red-800",
-      icon: FA.weaknesses,
+      icon: ICON.weaknesses,
     },
     opportunities: {
       bg: "bg-blue-50 dark:bg-blue-950/30",
       border: "border border-blue-200 dark:border-blue-800",
-      icon: FA.opportunities,
+      icon: ICON.opportunities,
     },
     threats: {
       bg: "bg-orange-50 dark:bg-orange-950/30",
       border: "border border-orange-200 dark:border-orange-800",
-      icon: FA.threats,
+      icon: ICON.threats,
     },
   };
 
@@ -325,7 +325,7 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
               >
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-sm capitalize flex items-center gap-2">
-                    <FaIcon icon={colors[quadrant].icon} className="text-xs" />{" "}
+                    <AppIcon icon={colors[quadrant].icon} className="text-xs" />{" "}
                     {quadrant}
                   </h3>
                   <Button
@@ -377,38 +377,38 @@ export const PESTEL_CATEGORIES = [
   {
     id: "political",
     label: "Political",
-    icon: FA.political,
+    icon: ICON.political,
     color: "bg-red-500/10 border border-red-200 dark:border-red-800",
   },
   {
     id: "economic",
     label: "Economic",
-    icon: FA.economic,
+    icon: ICON.economic,
     color: "bg-blue-500/10 border border-blue-200 dark:border-blue-800",
   },
   {
     id: "social",
     label: "Social",
-    icon: FA.social,
+    icon: ICON.social,
     color: "bg-green-500/10 border border-green-200 dark:border-green-800",
   },
   {
     id: "technological",
     label: "Technological",
-    icon: FA.technological,
+    icon: ICON.technological,
     color: "bg-purple-500/10 border border-purple-200 dark:border-purple-800",
   },
   {
     id: "environmental",
     label: "Environmental",
-    icon: FA.environmental,
+    icon: ICON.environmental,
     color:
       "bg-emerald-500/10 border border-emerald-200 dark:border-emerald-800",
   },
   {
     id: "legal",
     label: "Legal",
-    icon: FA.legal,
+    icon: ICON.legal,
     color: "bg-orange-500/10 border border-orange-200 dark:border-orange-800",
   },
 ];
@@ -486,7 +486,7 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
                 className={`rounded-lg border p-4 ${cat.color}`}
               >
                 <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                  <FaIcon icon={cat.icon} className="text-xs" /> {cat.label}
+                  <AppIcon icon={cat.icon} className="text-xs" /> {cat.label}
                 </h3>
                 <div className="space-y-2">
                   {(pestelData[cat.id] ?? []).map((item, ii) => (
@@ -552,11 +552,11 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
 // ─── Porter's 5 Forces ───────────────────────────────────────────────────────
 
 export const FORCE_ICONS: Record<string, string> = {
-  "Competitive Rivalry": FA.rivalry,
-  "Threat of New Entrants": FA.newEntrants,
-  "Bargaining Power of Buyers": FA.buyers,
-  "Bargaining Power of Suppliers": FA.suppliers,
-  "Threat of Substitutes": FA.substitutes,
+  "Competitive Rivalry": ICON.rivalry,
+  "Threat of New Entrants": ICON.newEntrants,
+  "Bargaining Power of Buyers": ICON.buyers,
+  "Bargaining Power of Suppliers": ICON.suppliers,
+  "Threat of Substitutes": ICON.substitutes,
 };
 
 export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
@@ -624,7 +624,7 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
                   className="rounded-lg border p-4 flex items-start gap-4"
                 >
                   <div className="text-xl">
-                    <FaIcon icon={FORCE_ICONS[force.name] ?? FA.rivalry} />
+                    <AppIcon icon={FORCE_ICONS[force.name] ?? ICON.rivalry} />
                   </div>
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center justify-between">
@@ -741,19 +741,19 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
     star: {
       bg: "bg-yellow-500/10 text-yellow-600",
       label: "Star",
-      icon: FA.star,
+      icon: ICON.star,
     },
     "cash-cow": {
       bg: "bg-green-500/10 text-green-600",
       label: "Cash Cow",
-      icon: FA.cashCow,
+      icon: ICON.cashCow,
     },
     "question-mark": {
       bg: "bg-blue-500/10 text-blue-600",
       label: "Question Mark",
-      icon: FA.questionMark,
+      icon: ICON.questionMark,
     },
-    dog: { bg: "bg-red-500/10 text-red-600", label: "Dog", icon: FA.dog },
+    dog: { bg: "bg-red-500/10 text-red-600", label: "Dog", icon: ICON.dog },
   };
 
   const hasData = products.length > 0;
@@ -793,7 +793,7 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
             <div className="grid grid-cols-2 gap-2">
               <div className="border rounded-lg p-4 bg-blue-50/50 dark:bg-blue-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-blue-600 mb-2">
-                  <FaIcon icon={FA.questionMark} className="text-xs" /> Question
+                  <AppIcon icon={ICON.questionMark} className="text-xs" /> Question
                   Marks — High Growth / Low Share
                 </h4>
                 {products
@@ -810,7 +810,7 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
               </div>
               <div className="border rounded-lg p-4 bg-yellow-50/50 dark:bg-yellow-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-yellow-600 mb-2">
-                  <FaIcon icon={FA.star} className="text-xs" /> Stars — High
+                  <AppIcon icon={ICON.star} className="text-xs" /> Stars — High
                   Growth / High Share
                 </h4>
                 {products
@@ -827,7 +827,7 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
               </div>
               <div className="border rounded-lg p-4 bg-red-50/50 dark:bg-red-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-red-600 mb-2">
-                  <FaIcon icon={FA.dog} className="text-xs" /> Dogs — Low Growth
+                  <AppIcon icon={ICON.dog} className="text-xs" /> Dogs — Low Growth
                   / Low Share
                 </h4>
                 {products
@@ -844,7 +844,7 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
               </div>
               <div className="border rounded-lg p-4 bg-green-50/50 dark:bg-green-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-green-600 mb-2">
-                  <FaIcon icon={FA.cashCow} className="text-xs" /> Cash Cows —
+                  <AppIcon icon={ICON.cashCow} className="text-xs" /> Cash Cows —
                   Low Growth / High Share
                 </h4>
                 {products
@@ -883,7 +883,7 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
                           variant="secondary"
                           className={quadrantStyles[p.quadrant]?.bg}
                         >
-                          <FaIcon
+                          <AppIcon
                             icon={quadrantStyles[p.quadrant]?.icon}
                             className="text-xs"
                           />

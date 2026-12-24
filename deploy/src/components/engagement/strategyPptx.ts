@@ -31,8 +31,8 @@ function validAccent(value?: string): string | null {
 
 const THEMES = {
   navy: {
-    primary: "1A237E",
-    accent: "C6A15B",
+    primary: "0C3B3C",
+    accent: "A9823F",
     background: "F7F8FC",
     panel: "EEF1F8",
     text: "172033",

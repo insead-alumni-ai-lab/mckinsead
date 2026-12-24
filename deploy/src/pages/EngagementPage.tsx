@@ -45,7 +45,7 @@ import {
   parseApprovedGates,
   type Stage,
 } from "@/components/engagement/types";
-import { FA, FaIcon } from "@/components/FaIcon";
+import { AppIcon, ICON } from "@/components/AppIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -66,35 +66,35 @@ import type { Id } from "../../convex/_generated/dataModel";
 
 const STAGES: Array<{ id: Stage; label: string; icon: string; gate?: string }> =
   [
-    { id: "scoping", label: "Scope", icon: FA.scope, gate: "G1" },
-    { id: "frameworks", label: "Diagnose", icon: FA.diagnose, gate: "G2" },
+    { id: "scoping", label: "Scope", icon: ICON.scope, gate: "G1" },
+    { id: "frameworks", label: "Diagnose", icon: ICON.diagnose, gate: "G2" },
     {
       id: "hypothesis",
       label: "Hypothesize",
-      icon: FA.hypothesize,
+      icon: ICON.hypothesize,
       gate: "G3",
     },
-    { id: "analysis", label: "Analyze", icon: FA.analyze },
-    { id: "synthesis", label: "Synthesize", icon: FA.synthesize, gate: "G4" },
+    { id: "analysis", label: "Analyze", icon: ICON.analyze },
+    { id: "synthesis", label: "Synthesize", icon: ICON.synthesize, gate: "G4" },
     {
       id: "communication",
       label: "Communicate",
-      icon: FA.communicate,
+      icon: ICON.communicate,
       gate: "G5",
     },
-    { id: "export", label: "Export", icon: FA.export },
+    { id: "export", label: "Export", icon: ICON.export },
   ];
 
 const FRAMEWORK_TABS: Array<{ id: FrameworkTab; label: string; icon: string }> =
   [
-    { id: "swot", label: "SWOT", icon: FA.swot },
-    { id: "pestel", label: "PESTEL", icon: FA.pestel },
-    { id: "porter5", label: "Porter's 5", icon: FA.porter5 },
-    { id: "bcg", label: "BCG", icon: FA.bcg },
-    { id: "ansoff", label: "Ansoff", icon: FA.ansoff },
-    { id: "sipoc", label: "SIPOC", icon: FA.sipoc },
-    { id: "value_chain", label: "Value Chain", icon: FA.valueChain },
-    { id: "root_cause", label: "Root Cause", icon: FA.rootCause },
+    { id: "swot", label: "SWOT", icon: ICON.swot },
+    { id: "pestel", label: "PESTEL", icon: ICON.pestel },
+    { id: "porter5", label: "Porter's 5", icon: ICON.porter5 },
+    { id: "bcg", label: "BCG", icon: ICON.bcg },
+    { id: "ansoff", label: "Ansoff", icon: ICON.ansoff },
+    { id: "sipoc", label: "SIPOC", icon: ICON.sipoc },
+    { id: "value_chain", label: "Value Chain", icon: ICON.valueChain },
+    { id: "root_cause", label: "Root Cause", icon: ICON.rootCause },
   ];
 
 // ─── Main Engagement Page ─────────────────────────────────────────────────────
@@ -498,7 +498,7 @@ export function EngagementPage() {
                           : "bg-muted text-muted-foreground hover:bg-muted/80"
                     }`}
                   >
-                    <FaIcon icon={stage.icon} className="text-xs" />
+                    <AppIcon icon={stage.icon} className="text-xs" />
                     <span className={isCurrent ? "inline" : "hidden sm:inline"}>
                       {stage.label}
                     </span>
@@ -560,7 +560,7 @@ export function EngagementPage() {
                             : "bg-muted text-muted-foreground hover:bg-muted/80"
                         }`}
                       >
-                        <FaIcon icon={fw.icon} className="text-xs" />
+                        <AppIcon icon={fw.icon} className="text-xs" />
                         {fw.label}
                         {isDone && (
                           <CheckCircle2 className="size-3 text-success" />

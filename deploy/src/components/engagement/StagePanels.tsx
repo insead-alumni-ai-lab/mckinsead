@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { FA, FaIcon } from "@/components/FaIcon";
+import { AppIcon, ICON } from "@/components/AppIcon";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -110,27 +110,27 @@ export function AnalysisPanel({
     {
       name: "Descriptive",
       desc: "Summarize what the data shows",
-      icon: FA.descriptive,
+      icon: ICON.descriptive,
     },
     {
       name: "Comparative",
       desc: "Benchmark against peers/history",
-      icon: FA.comparative,
+      icon: ICON.comparative,
     },
     {
       name: "Causal",
       desc: "Test cause-effect relationships",
-      icon: FA.causal,
+      icon: ICON.causal,
     },
     {
       name: "Forecasting",
       desc: "Project future outcomes",
-      icon: "fa-solid fa-wand-magic-sparkles",
+      icon: "sparkles",
     },
     {
       name: "Qualitative",
       desc: "Expert interviews & surveys",
-      icon: "fa-solid fa-comments",
+      icon: "comments",
     },
   ];
 
@@ -150,7 +150,7 @@ export function AnalysisPanel({
           {methods.map(m => (
             <div key={m.name} className="text-center border rounded-lg p-3">
               <div className="text-xl mb-1">
-                <FaIcon icon={m.icon} />
+                <AppIcon icon={m.icon} />
               </div>
               <div className="text-xs font-semibold">{m.name}</div>
               <div className="text-xs text-muted-foreground">{m.desc}</div>

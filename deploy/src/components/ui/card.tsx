@@ -4,14 +4,14 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
-  "bg-card text-card-foreground flex flex-col rounded-2xl border",
+  "bg-card text-card-foreground flex flex-col rounded-xl border shadow-[0_1px_2px_oklch(0.22_0.018_210/0.05)]",
   {
     variants: {
       variant: {
         default: "",
-        elevated: "shadow-lg border-0 bg-gradient-to-br from-card to-muted/30",
+        elevated: "shadow-[0_8px_30px_oklch(0.22_0.018_210/0.08)] border-0 bg-gradient-to-br from-card to-muted/30",
         interactive:
-          "transition-all hover:shadow-lg hover:border-foreground/10",
+          "transition-all hover:shadow-[0_8px_30px_oklch(0.22_0.018_210/0.08)] hover:border-primary/25",
         ghost: "border-0 shadow-none bg-transparent",
       },
       padding: {

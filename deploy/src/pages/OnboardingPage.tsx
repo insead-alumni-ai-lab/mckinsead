@@ -23,6 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Wordmark } from "@/components/Wordmark";
 import { cn } from "@/lib/utils";
 import { api } from "../../convex/_generated/api";
 
@@ -116,10 +117,7 @@ export function OnboardingPage() {
       {/* Header */}
       <header className="border-b bg-card/50 backdrop-blur">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center gap-3">
-          <div className="flex items-center justify-center size-9 rounded-lg bg-primary text-primary-foreground font-bold text-sm">
-            M
-          </div>
-          <span className="font-semibold text-lg">McKinsead</span>
+          <Wordmark />
         </div>
       </header>
 

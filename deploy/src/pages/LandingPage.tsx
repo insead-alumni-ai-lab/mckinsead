@@ -16,6 +16,7 @@ import {
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Wordmark } from "@/components/Wordmark";
 
 const WORKFLOW_STEPS = [
   {
@@ -99,7 +100,7 @@ export function LandingPage() {
       {/* Hero */}
       <section className="relative flex-1 flex flex-col items-center justify-center px-4 py-20 md:py-28">
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border))_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-40" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-40" />
         </div>
 
         <div className="max-w-5xl mx-auto text-center space-y-6">
@@ -108,7 +109,8 @@ export function LandingPage() {
             For founders and executives
           </div>
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1]">
+          <div aria-hidden="true" className="mx-auto h-px w-16 bg-brass" />
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold leading-[1.08]">
             A consultant's discipline,
             <span className="block text-primary"> without the consultant</span>
           </h1>
@@ -357,7 +359,7 @@ export function LandingPage() {
       <footer className="border-t px-4 py-6">
         <div className="max-w-6xl mx-auto flex items-center justify-between text-sm text-muted-foreground">
           <span>© 2026 INSEAD Alumni AI Lab</span>
-          <span className="font-medium">mckinsead</span>
+          <Wordmark />
         </div>
       </footer>
     </div>

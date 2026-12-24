@@ -1,9 +1,9 @@
 import { useConvexAuth } from "convex/react";
 import { ArrowRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { APP_NAME } from "@/lib/constants";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./ui/button";
+import { Wordmark } from "./Wordmark";
 
 export function Header() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -18,14 +18,10 @@ export function Header() {
         <div className="flex h-16 items-center justify-between">
           <Link
             to="/"
-            className="flex items-center gap-2.5 font-semibold text-lg hover:opacity-80 transition-opacity"
+            className="hover:opacity-80 transition-opacity"
+            aria-label="mckinsead home"
           >
-            <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-sm">
-                M
-              </span>
-            </div>
-            <span className="hidden sm:inline">{APP_NAME}</span>
+            <Wordmark />
           </Link>
 
           <nav className="flex items-center gap-2">
