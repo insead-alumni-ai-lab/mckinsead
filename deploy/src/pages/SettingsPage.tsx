@@ -300,10 +300,10 @@ export function SettingsPage() {
                 <div
                   className={`size-10 rounded-full flex items-center justify-center ${
                     subscription.plan === "premium"
-                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                      ? "bg-warning/15 text-warning"
                       : subscription.plan === "starter"
-                        ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
-                        : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        ? "bg-info/15 text-info"
+                        : "bg-success/15 text-success"
                   }`}
                 >
                   {subscription.plan === "premium" ? (
@@ -321,8 +321,8 @@ export function SettingsPage() {
                     <span
                       className={`ml-2 text-xs px-1.5 py-0.5 rounded ${
                         subscription.status === "active"
-                          ? "bg-green-500/15 text-green-600 dark:text-green-400"
-                          : "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400"
+                          ? "bg-success/15 text-success"
+                          : "bg-warning/15 text-warning"
                       }`}
                     >
                       {subscription.status}
@@ -400,7 +400,7 @@ export function SettingsPage() {
                     <div
                       className={`size-10 rounded-full flex items-center justify-center text-xs font-bold uppercase ${
                         isConfigured
-                          ? "bg-green-500/15 text-green-600 dark:text-green-400"
+                          ? "bg-success/15 text-success"
                           : "bg-secondary text-muted-foreground"
                       }`}
                     >
@@ -412,7 +412,7 @@ export function SettingsPage() {
                         {isConfigured && (
                           <Badge
                             variant="secondary"
-                            className="ml-2 bg-green-500/15 text-green-600 dark:text-green-400 text-[10px]"
+                            className="ml-2 bg-success/15 text-success text-xs"
                           >
                             Connected
                           </Badge>
@@ -598,7 +598,7 @@ export function SettingsPage() {
         <CardContent>
           <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="flex items-center gap-3">
-              <div className="size-2.5 rounded-full bg-amber-500 animate-pulse" />
+              <div className="size-2.5 rounded-full bg-warning animate-pulse" />
               <div>
                 <p className="font-medium text-sm">mckinsead.com</p>
                 <p className="text-sm text-muted-foreground">
@@ -606,7 +606,7 @@ export function SettingsPage() {
                 </p>
               </div>
             </div>
-            <span className="text-xs px-2 py-1 rounded-full bg-amber-500/10 text-amber-600 font-medium">
+            <span className="text-xs px-2 py-1 rounded-full bg-warning/10 text-warning font-medium">
               Pending
             </span>
           </div>
@@ -645,12 +645,12 @@ export function SettingsPage() {
               placeholder="https://your-server.com/webhook"
               className="text-sm"
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Receive POST requests when engagements change stage or AI analyses
               complete.
             </p>
           </div>
-          <Badge variant="secondary" className="text-[10px]">
+          <Badge variant="secondary" className="text-xs">
             Not yet available
           </Badge>
         </CardContent>
@@ -703,7 +703,7 @@ export function SettingsPage() {
               className="text-sm"
             />
           </div>
-          <Badge variant="secondary" className="text-[10px]">
+          <Badge variant="secondary" className="text-xs">
             Not yet available
           </Badge>
         </CardContent>
@@ -761,7 +761,7 @@ export function SettingsPage() {
               <option value="ja">日本語</option>
               <option value="ar">العربية</option>
             </select>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               AI will respond in the selected language while maintaining
               strategy terminology.
             </p>
