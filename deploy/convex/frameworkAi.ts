@@ -354,6 +354,9 @@ export const generateAll = action({
   args: {
     engagementId: v.id("engagements"),
     skipCompleted: v.optional(v.boolean()),
+    // Sprint 21: subset to generate (template-recommended frameworks
+    // in autopilot). Unknown ids are ignored; empty means all 8.
+    frameworks: v.optional(v.array(v.string())),
   },
   returns: v.object({
     success: v.boolean(),
@@ -365,8 +368,11 @@ export const generateAll = action({
       }),
     ),
   }),
-  handler: async (ctx, { engagementId, skipCompleted }) => {
-    const frameworks = [
+  handler: async (
+    ctx,
+    { engagementId, skipCompleted, frameworks: requested },
+  ) => {
+    const allFrameworks = [
       "swot",
       "pestel",
       "porter5",
@@ -376,6 +382,10 @@ export const generateAll = action({
       "value_chain",
       "root_cause",
     ];
+    const frameworks =
+      requested && requested.length > 0
+        ? allFrameworks.filter(fw => requested.includes(fw))
+        : allFrameworks;
 
     let toGenerate = frameworks;
     if (skipCompleted) {
@@ -431,7 +441,7 @@ export const generateAll = action({
     );
 
     // ── Gamification (#1): Award badge if all 8 generated successfully ──
-    if (allSuccess) {
+    if (allSuccess && frameworks.length === allFrameworks.length) {
       const engagement = await ctx.runQuery(api.engagements.get, {
         id: engagementId,
       });
