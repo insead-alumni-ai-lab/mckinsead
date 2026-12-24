@@ -197,7 +197,7 @@ export function CommandPalette() {
             className="border-0 shadow-none focus-visible:ring-0 px-0 text-sm"
             autoFocus
           />
-          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted rounded border">
+          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-xs font-mono text-muted-foreground bg-muted rounded border">
             ESC
           </kbd>
         </div>
@@ -230,7 +230,7 @@ export function CommandPalette() {
             </button>
           ))}
         </div>
-        <div className="border-t px-4 py-2 flex items-center gap-4 text-[10px] text-muted-foreground">
+        <div className="border-t px-4 py-2 flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <kbd className="px-1 py-0.5 bg-muted rounded border font-mono">
               ↑↓
