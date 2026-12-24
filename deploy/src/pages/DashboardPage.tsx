@@ -34,6 +34,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { useLanguage } from "@/i18n";
 import { api } from "../../convex/_generated/api";
 import {
   nextMilestone,
@@ -43,73 +44,113 @@ import {
 
 const TEMPLATES = [
   {
-    title: "Market Entry",
-    desc: "Should we enter a new market? Full PESTEL + Porter analysis.",
-    question:
-      "Should we enter the target market and what would be the optimal entry strategy?",
+    titleKey: "dashboard.template.marketEntry.title",
+    descKey: "dashboard.template.marketEntry.desc",
+    questionKey: "dashboard.template.marketEntry.question",
     frameworks: ["PESTEL", "Porter 5", "SWOT", "Ansoff"],
     icon: Globe,
     color: "text-info",
   },
   {
-    title: "Portfolio Optimization",
-    desc: "Which business units to invest, harvest, or divest?",
-    question:
-      "How should we reallocate resources across our business portfolio to maximize returns?",
+    titleKey: "dashboard.template.portfolio.title",
+    descKey: "dashboard.template.portfolio.desc",
+    questionKey: "dashboard.template.portfolio.question",
     frameworks: ["BCG", "Value Chain", "SWOT"],
     icon: BarChart3,
     color: "text-violet-500",
   },
   {
-    title: "Operational Turnaround",
-    desc: "Root cause analysis of margin erosion + hypothesis testing.",
-    question:
-      "What are the root causes of declining margins and how can we reverse the trend?",
+    titleKey: "dashboard.template.turnaround.title",
+    descKey: "dashboard.template.turnaround.desc",
+    questionKey: "dashboard.template.turnaround.question",
     frameworks: ["Root Cause", "SIPOC", "Value Chain", "SWOT"],
     icon: Wrench,
     color: "text-orange-500",
   },
   {
-    title: "Digital Transformation",
-    desc: "Assess digital readiness and plan transformation roadmap.",
-    question:
-      "How should we transform our operations and customer experience through digital technologies?",
+    titleKey: "dashboard.template.digital.title",
+    descKey: "dashboard.template.digital.desc",
+    questionKey: "dashboard.template.digital.question",
     frameworks: ["SWOT", "Value Chain", "PESTEL"],
     icon: Zap,
     color: "text-info",
   },
   {
-    title: "M&A Due Diligence",
-    desc: "Strategic fit, synergies, and integration risk assessment.",
-    question:
-      "Should we acquire the target company and what synergies can we capture?",
+    titleKey: "dashboard.template.ma.title",
+    descKey: "dashboard.template.ma.desc",
+    questionKey: "dashboard.template.ma.question",
     frameworks: ["SWOT", "Porter 5", "BCG", "Value Chain"],
     icon: Building2,
     color: "text-success",
   },
   {
-    title: "Competitive Response",
-    desc: "Analyze competitive threats and formulate counter-strategies.",
-    question:
-      "How should we respond to competitive threats to defend and grow our market position?",
+    titleKey: "dashboard.template.competitive.title",
+    descKey: "dashboard.template.competitive.desc",
+    questionKey: "dashboard.template.competitive.question",
     frameworks: ["Porter 5", "SWOT", "PESTEL", "Ansoff"],
     icon: AlertTriangle,
     color: "text-warning",
   },
-];
+] as const;
 
 const WORKFLOW_STEPS = [
-  { icon: ICON.scope, stage: "Scope", desc: "Frame the problem" },
-  { icon: ICON.diagnose, stage: "Diagnose", desc: "Run frameworks" },
-  { icon: ICON.hypothesize, stage: "Hypothesize", desc: "Build tree" },
-  { icon: ICON.analyze, stage: "Analyze", desc: "Test hypotheses" },
-  { icon: ICON.synthesize, stage: "Synthesize", desc: "Pyramid principle" },
-  { icon: ICON.communicate, stage: "Communicate", desc: "Build deck" },
-  { icon: ICON.export, stage: "Export", desc: "PPTX / PDF" },
-];
+  {
+    icon: ICON.scope,
+    stageKey: "dashboard.workflow.scope",
+    descKey: "dashboard.workflow.scopeDesc",
+  },
+  {
+    icon: ICON.diagnose,
+    stageKey: "dashboard.workflow.diagnose",
+    descKey: "dashboard.workflow.diagnoseDesc",
+  },
+  {
+    icon: ICON.hypothesize,
+    stageKey: "dashboard.workflow.hypothesize",
+    descKey: "dashboard.workflow.hypothesizeDesc",
+  },
+  {
+    icon: ICON.analyze,
+    stageKey: "dashboard.workflow.analyze",
+    descKey: "dashboard.workflow.analyzeDesc",
+  },
+  {
+    icon: ICON.synthesize,
+    stageKey: "dashboard.workflow.synthesize",
+    descKey: "dashboard.workflow.synthesizeDesc",
+  },
+  {
+    icon: ICON.communicate,
+    stageKey: "dashboard.workflow.communicate",
+    descKey: "dashboard.workflow.communicateDesc",
+  },
+  {
+    icon: ICON.export,
+    stageKey: "dashboard.workflow.export",
+    descKey: "dashboard.workflow.exportDesc",
+  },
+] as const;
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { t, lang, formatDate, formatNumber } = useLanguage();
+  const stageLabels: Record<string, string> = {
+    scoping: t("dashboard.stage.scoping"),
+    frameworks: t("dashboard.stage.frameworks"),
+    hypothesis: t("dashboard.stage.hypothesis"),
+    analysis: t("dashboard.stage.analysis"),
+    synthesis: t("dashboard.stage.synthesis"),
+    communication: t("dashboard.stage.communication"),
+    export: t("dashboard.stage.export"),
+  };
+  const roleLabels: Record<string, string> = {
+    owner: t("common.owner"),
+    editor: t("common.editor"),
+    commenter: t("common.commenter"),
+    viewer: t("common.viewer"),
+  };
+  const pct = (value: number) =>
+    formatNumber(value / 100, { style: "percent", maximumFractionDigits: 0 });
 
   // ─── Convex data ─────────────────────────────────────────
   const engagements = useQuery(api.engagements.list) ?? [];
@@ -178,7 +219,7 @@ export function DashboardPage() {
       } else {
         // Session limit reached
         setShowCreate(false);
-        setLimitMessage(result.reason ?? "Session limit reached.");
+        setLimitMessage(result.reason ?? t("dashboard.sessionLimitReached"));
         setShowLimitModal(true);
       }
     } catch (err) {
@@ -194,7 +235,7 @@ export function DashboardPage() {
     try {
       const result = await createEngagement({
         company,
-        industry: industry.trim() || "Not specified",
+        industry: industry.trim() || t("dashboard.notSpecified"),
         question: autopilotProblem.trim(),
         geographies: geos || undefined,
         competitors: competitors || undefined,
@@ -213,7 +254,7 @@ export function DashboardPage() {
         navigate(`/engagement/${result.engagementId}`);
       } else {
         setShowAutopilot(false);
-        setLimitMessage(result.reason ?? "Session limit reached.");
+        setLimitMessage(result.reason ?? t("dashboard.sessionLimitReached"));
         setShowLimitModal(true);
       }
     } catch (err) {
@@ -266,7 +307,7 @@ export function DashboardPage() {
       if (result.success && result.engagementId) {
         navigate(`/engagement/${result.engagementId}`);
       } else if (!result.success) {
-        setLimitMessage(result.reason ?? "Could not clone engagement.");
+        setLimitMessage(result.reason ?? t("dashboard.couldNotClone"));
         setShowLimitModal(true);
       }
     } catch (err) {
@@ -314,11 +355,10 @@ export function DashboardPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-            Your strategy decisions
+            {t("dashboard.title")}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Frame a decision, test your assumptions, finish with a board-ready
-            deck
+            {t("dashboard.subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
@@ -334,32 +374,42 @@ export function DashboardPage() {
               }`}
             >
               <Zap className="size-3.5" />
-              <span className="font-medium">{sessionsRemaining}</span>
+              <span className="font-medium">
+                {formatNumber(sessionsRemaining)}
+              </span>
               <span className="text-xs">
-                / {sessionsLimit} engagements left{isFree ? " in trial" : ""}
+                {t(
+                  isFree
+                    ? "dashboard.engagementsLeftTrial"
+                    : "dashboard.engagementsLeft",
+                  { limit: formatNumber(sessionsLimit) },
+                )}
               </span>
             </div>
           )}
           <Dialog open={showAutopilot} onOpenChange={setShowAutopilot}>
             <DialogTrigger asChild>
               <Button className="gap-2" disabled={isAtLimit}>
-                <Sparkles className="size-4" /> Autopilot to deck
+                <Sparkles className="size-4" /> {t("common.autopilot")}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle>Describe your decision or problem</DialogTitle>
+                <DialogTitle>{t("dashboard.autopilotTitle")}</DialogTitle>
                 <DialogDescription>
-                  Don't worry about phrasing it perfectly — most people don't
-                  know how to describe a problem. First step: we reformulate it
-                  together into Situation / Complications / Key Questions for
-                  your approval, then autopilot runs the diagnosis and builds
-                  your deck.
+                  {t("dashboard.autopilotDesc")}
                   {sessionsRemaining > 0 && (
                     <span className="block mt-1 text-xs">
-                      This will use 1 of your {sessionsRemaining} remaining
-                      engagement{sessionsRemaining !== 1 ? "s" : ""}
-                      {isFree ? " in your free trial" : ""}.
+                      {t(
+                        isFree
+                          ? sessionsRemaining === 1
+                            ? "dashboard.willUseSingularTrial"
+                            : "dashboard.willUsePluralTrial"
+                          : sessionsRemaining === 1
+                            ? "dashboard.willUseSingular"
+                            : "dashboard.willUsePlural",
+                        { count: formatNumber(sessionsRemaining) },
+                      )}
                     </span>
                   )}
                 </DialogDescription>
@@ -367,32 +417,37 @@ export function DashboardPage() {
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
                   <Label htmlFor="autopilot-problem">
-                    Your decision or problem *
+                    {t("dashboard.problemLabel")}
                   </Label>
                   <TextareaWithMic
                     id="autopilot-problem"
-                    placeholder="Tell it as it comes, in French or English. e.g. Growth has stalled for two quarters, a competitor cut prices, I don't know whether to follow or move upmarket…"
+                    placeholder={t("dashboard.autopilotProblemPlaceholder")}
                     value={autopilotProblem}
                     onChange={e => setAutopilotProblem(e.target.value)}
-                    onTranscription={t => setAutopilotProblem(t)}
+                    onTranscription={text => setAutopilotProblem(text)}
+                    captureOptions={{ language: lang }}
                     rows={3}
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="autopilot-company">Company *</Label>
+                    <Label htmlFor="autopilot-company">
+                      {t("dashboard.companyLabel")}
+                    </Label>
                     <Input
                       id="autopilot-company"
-                      placeholder="e.g., Acme Corp"
+                      placeholder={t("dashboard.companyPlaceholder")}
                       value={company}
                       onChange={e => setCompany(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="autopilot-industry">Industry</Label>
+                    <Label htmlFor="autopilot-industry">
+                      {t("common.industry")}
+                    </Label>
                     <Input
                       id="autopilot-industry"
-                      placeholder="e.g., B2B software"
+                      placeholder={t("dashboard.industryPlaceholderAutopilot")}
                       value={industry}
                       onChange={e => setIndustry(e.target.value)}
                     />
@@ -404,7 +459,7 @@ export function DashboardPage() {
                   variant="outline"
                   onClick={() => setShowAutopilot(false)}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   onClick={handleAutopilot}
@@ -413,7 +468,7 @@ export function DashboardPage() {
                   }
                 >
                   {creating && <Loader2 className="size-4 mr-2 animate-spin" />}
-                  Start autopilot
+                  {t("dashboard.startAutopilot")}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -421,72 +476,87 @@ export function DashboardPage() {
           <Dialog open={showCreate} onOpenChange={setShowCreate}>
             <DialogTrigger asChild>
               <Button variant="outline" className="gap-2" disabled={isAtLimit}>
-                <Plus className="size-4" /> New Engagement
+                <Plus className="size-4" /> {t("common.newEngagement")}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle>New Strategy Engagement</DialogTitle>
+                <DialogTitle>
+                  {t("dashboard.newStrategyEngagement")}
+                </DialogTitle>
                 <DialogDescription>
-                  Define the company and describe the situation in your own
-                  words — the first step inside will reformulate it into a clear
-                  problem (Situation / Complications / Key Questions) for your
-                  approval.
+                  {t("dashboard.createDesc")}
                   {sessionsRemaining > 0 && (
                     <span className="block mt-1 text-xs">
-                      This will use 1 of your {sessionsRemaining} remaining
-                      engagement{sessionsRemaining !== 1 ? "s" : ""}
-                      {isFree ? " in your free trial" : ""}.
+                      {t(
+                        isFree
+                          ? sessionsRemaining === 1
+                            ? "dashboard.willUseSingularTrial"
+                            : "dashboard.willUsePluralTrial"
+                          : sessionsRemaining === 1
+                            ? "dashboard.willUseSingular"
+                            : "dashboard.willUsePlural",
+                        { count: formatNumber(sessionsRemaining) },
+                      )}
                     </span>
                   )}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="create-company">Company Name *</Label>
+                  <Label htmlFor="create-company">
+                    {t("dashboard.companyNameLabel")}
+                  </Label>
                   <Input
                     id="create-company"
-                    placeholder="e.g., Acme Corp"
+                    placeholder={t("dashboard.companyPlaceholder")}
                     value={company}
                     onChange={e => setCompany(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-industry">Industry *</Label>
+                  <Label htmlFor="create-industry">
+                    {t("dashboard.industryLabelRequired")}
+                  </Label>
                   <Input
                     id="create-industry"
-                    placeholder="e.g., Consumer Electronics"
+                    placeholder={t("dashboard.industryPlaceholderCreate")}
                     value={industry}
                     onChange={e => setIndustry(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="create-question">
-                    Your situation / problem, in your own words
+                    {t("dashboard.situationLabel")}
                   </Label>
                   <TextareaWithMic
                     id="create-question"
-                    placeholder="e.g. Sales are flat, a competitor is cheaper, should we expand into Europe or defend home first? (French or English)"
+                    placeholder={t("dashboard.situationPlaceholder")}
                     value={question}
                     onChange={e => setQuestion(e.target.value)}
-                    onTranscription={t => setQuestion(t)}
+                    onTranscription={text => setQuestion(text)}
+                    captureOptions={{ language: lang }}
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="create-geographies">Geographies</Label>
+                    <Label htmlFor="create-geographies">
+                      {t("dashboard.geographiesLabel")}
+                    </Label>
                     <Input
                       id="create-geographies"
-                      placeholder="e.g., US, Europe, APAC"
+                      placeholder={t("dashboard.geographiesPlaceholder")}
                       value={geos}
                       onChange={e => setGeos(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="create-competitors">Key Competitors</Label>
+                    <Label htmlFor="create-competitors">
+                      {t("dashboard.competitorsLabel")}
+                    </Label>
                     <Input
                       id="create-competitors"
-                      placeholder="e.g., CompetitorA, B"
+                      placeholder={t("dashboard.competitorsPlaceholder")}
                       value={competitors}
                       onChange={e => setCompetitors(e.target.value)}
                     />
@@ -495,14 +565,14 @@ export function DashboardPage() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setShowCreate(false)}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   onClick={handleCreate}
                   disabled={!company.trim() || creating}
                 >
                   {creating && <Loader2 className="size-4 mr-2 animate-spin" />}
-                  Create Engagement
+                  {t("dashboard.createEngagement")}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -519,14 +589,19 @@ export function DashboardPage() {
             </div>
             <div className="flex-1">
               <p className="font-semibold text-destructive">
-                Engagement limit reached
+                {t("dashboard.limitReached")}
               </p>
               <p className="text-sm text-destructive">
-                You've used all {sessionsLimit} engagement
-                {sessionsLimit !== 1 ? "s" : ""}{" "}
-                {subscription.plan === "free"
-                  ? "in your free trial. Upgrade to Founder (€49/month) for effectively unlimited engagements."
-                  : "this month on the Founder plan."}
+                {t(
+                  subscription.plan === "free"
+                    ? sessionsLimit === 1
+                      ? "dashboard.limitUsedTrialSingular"
+                      : "dashboard.limitUsedTrial"
+                    : sessionsLimit === 1
+                      ? "dashboard.limitUsedFounderSingular"
+                      : "dashboard.limitUsedFounder",
+                  { count: formatNumber(sessionsLimit) },
+                )}
               </p>
             </div>
             {subscription.plan === "free" && (
@@ -537,7 +612,7 @@ export function DashboardPage() {
                 disabled={upgrading !== null}
               >
                 {upgrading && <Loader2 className="size-4 mr-2 animate-spin" />}
-                Upgrade to Founder — €49/mo
+                {t("dashboard.upgradeFounder")}
               </Button>
             )}
           </CardContent>
@@ -550,7 +625,7 @@ export function DashboardPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="size-5 text-destructive" />
-              Engagement Limit Reached
+              {t("dashboard.limitReached")}
             </DialogTitle>
             <DialogDescription>{limitMessage}</DialogDescription>
           </DialogHeader>
@@ -568,13 +643,13 @@ export function DashboardPage() {
                   <Loader2 className="size-4 animate-spin" />
                 )}
                 <Zap className="size-4" />
-                Upgrade to Founder — €49/mo
+                {t("dashboard.upgradeFounder")}
               </Button>
             )}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowLimitModal(false)}>
-              Maybe Later
+              {t("dashboard.maybeLater")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -587,21 +662,20 @@ export function DashboardPage() {
       >
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete Engagement?</DialogTitle>
+            <DialogTitle>{t("dashboard.deleteEngagementTitle")}</DialogTitle>
             <DialogDescription>
-              This will permanently remove this engagement and all its data.
-              This action cannot be undone.
+              {t("dashboard.deleteEngagementDesc")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteConfirm(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
               onClick={() => deleteConfirm && handleDelete(deleteConfirm)}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -620,36 +694,35 @@ export function DashboardPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-center text-xl">
-              {onboardingStep === 0 && "Welcome to mckinsead"}
-              {onboardingStep === 1 && "The 7-Stage Methodology"}
-              {onboardingStep === 2 && "AI-Powered Analysis"}
-              {onboardingStep === 3 && "Ready to Start"}
+              {onboardingStep === 0 && t("dashboard.onboarding.welcomeTitle")}
+              {onboardingStep === 1 &&
+                t("dashboard.onboarding.methodologyTitle")}
+              {onboardingStep === 2 && t("dashboard.onboarding.aiTitle")}
+              {onboardingStep === 3 && t("dashboard.onboarding.readyTitle")}
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
             {onboardingStep === 0 && (
               <div className="text-center space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  mckinsead gives you a consultant's discipline without the
-                  consultant — a guided way to make a hard decision and finish
-                  with a board-ready deck.
+                  {t("dashboard.onboarding.welcomeDesc")}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
                   {[
                     {
                       icon: ICON.scope,
-                      label: "Frame Problems",
-                      desc: "Using SCQA",
+                      label: t("dashboard.onboarding.frameProblems"),
+                      desc: t("dashboard.onboarding.frameProblemsDesc"),
                     },
                     {
                       icon: ICON.analyze,
-                      label: "Run Frameworks",
-                      desc: "8 strategy tools",
+                      label: t("dashboard.onboarding.runFrameworks"),
+                      desc: t("dashboard.onboarding.runFrameworksDesc"),
                     },
                     {
                       icon: ICON.export,
-                      label: "Export Reports",
-                      desc: "PDF & HTML",
+                      label: t("dashboard.onboarding.exportReports"),
+                      desc: t("dashboard.onboarding.exportReportsDesc"),
                     },
                   ].map(f => (
                     <div
@@ -671,12 +744,11 @@ export function DashboardPage() {
             {onboardingStep === 1 && (
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground mb-3 text-center">
-                  Follow the consulting workflow from problem framing to final
-                  deliverable:
+                  {t("dashboard.onboarding.methodologyIntro")}
                 </p>
                 {WORKFLOW_STEPS.map((step, i) => (
                   <div
-                    key={step.stage}
+                    key={step.stageKey}
                     className="flex items-center gap-3 py-1.5"
                   >
                     <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
@@ -686,10 +758,10 @@ export function DashboardPage() {
                     </div>
                     <div className="flex-1">
                       <div className="text-sm font-semibold">
-                        {i + 1}. {step.stage}
+                        {formatNumber(i + 1)}. {t(step.stageKey)}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {step.desc}
+                        {t(step.descKey)}
                       </div>
                     </div>
                   </div>
@@ -699,27 +771,25 @@ export function DashboardPage() {
             {onboardingStep === 2 && (
               <div className="text-center space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Every stage is powered by AI — generate framework analyses
-                  with one click, chat with a strategy consultant, and get
-                  data-driven insights.
+                  {t("dashboard.onboarding.aiDesc")}
                 </p>
                 <div className="space-y-2 text-left">
                   {[
                     {
                       icon: ICON.sparkles,
-                      text: "One-click AI framework generation (SWOT, PESTEL, Porter's 5, etc.)",
+                      text: t("dashboard.onboarding.aiBullet1"),
                     },
                     {
                       icon: ICON.comments,
-                      text: "AI chat consultant that understands your engagement context",
+                      text: t("dashboard.onboarding.aiBullet2"),
                     },
                     {
                       icon: ICON.diagnose,
-                      text: "Attach source documents; generation cites them and labels estimates",
+                      text: t("dashboard.onboarding.aiBullet3"),
                     },
                     {
                       icon: ICON.analyze,
-                      text: "Auto-save everything — pick up where you left off",
+                      text: t("dashboard.onboarding.aiBullet4"),
                     },
                   ].map(item => (
                     <div
@@ -741,12 +811,10 @@ export function DashboardPage() {
                   <AppIcon icon={ICON.compass} className="size-10" />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  You're all set! Create your first engagement or use a template
-                  to get started.
+                  {t("dashboard.onboarding.readyDesc")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Tip: Use the chat button inside any engagement for AI guidance
-                  at every stage.
+                  {t("dashboard.onboarding.readyTip")}
                 </p>
               </div>
             )}
@@ -767,7 +835,7 @@ export function DashboardPage() {
                   size="sm"
                   onClick={() => setOnboardingStep(onboardingStep - 1)}
                 >
-                  Back
+                  {t("common.back")}
                 </Button>
               )}
               {onboardingStep < 3 ? (
@@ -775,7 +843,7 @@ export function DashboardPage() {
                   size="sm"
                   onClick={() => setOnboardingStep(onboardingStep + 1)}
                 >
-                  Next
+                  {t("common.next")}
                 </Button>
               ) : (
                 <Button
@@ -785,7 +853,7 @@ export function DashboardPage() {
                     localStorage.setItem("mckinsead_onboarding_complete", "1");
                   }}
                 >
-                  Get Started
+                  {t("common.signUp")}
                 </Button>
               )}
             </div>
@@ -796,7 +864,9 @@ export function DashboardPage() {
       {/* Engagements */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">Your Engagements</h2>
+          <h2 className="text-lg font-semibold">
+            {t("dashboard.yourEngagements")}
+          </h2>
           <div className="flex items-center gap-2">
             {!engagements.some(e => e.template === "sample") && (
               <button
@@ -804,7 +874,7 @@ export function DashboardPage() {
                 disabled={openingSample}
                 className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
               >
-                View sample engagement
+                {t("dashboard.viewSample")}
               </button>
             )}
             {engagements.filter(e => !e.archived).length >= 2 && (
@@ -820,7 +890,7 @@ export function DashboardPage() {
                 }`}
               >
                 <Columns className="size-3" />
-                Compare
+                {t("dashboard.compare")}
               </button>
             )}
             {engagements.some(e => e.archived) && (
@@ -834,8 +904,12 @@ export function DashboardPage() {
               >
                 <Archive className="size-3" />
                 {showArchived
-                  ? "Hide Archived"
-                  : `Show Archived (${engagements.filter(e => e.archived).length})`}
+                  ? t("dashboard.hideArchived")
+                  : t("dashboard.showArchived", {
+                      count: formatNumber(
+                        engagements.filter(e => e.archived).length,
+                      ),
+                    })}
               </button>
             )}
           </div>
@@ -846,10 +920,11 @@ export function DashboardPage() {
               <div className="text-5xl mb-4">
                 <AppIcon icon={ICON.compass} />
               </div>
-              <p className="text-lg mb-2 font-medium">No engagements yet</p>
+              <p className="text-lg mb-2 font-medium">
+                {t("dashboard.noEngagements")}
+              </p>
               <p className="text-sm text-muted-foreground mb-6">
-                See a completed example first, or start your own decision —
-                cloud AI is included, no API key needed.
+                {t("dashboard.noEngagementsDesc")}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Button
@@ -860,14 +935,14 @@ export function DashboardPage() {
                   {openingSample && (
                     <Loader2 className="size-4 mr-2 animate-spin" />
                   )}
-                  View sample engagement
+                  {t("dashboard.viewSample")}
                 </Button>
                 <Button
                   onClick={() =>
                     isAtLimit ? setShowLimitModal(true) : setShowCreate(true)
                   }
                 >
-                  Create Engagement
+                  {t("dashboard.createEngagement")}
                 </Button>
               </div>
             </CardContent>
@@ -882,7 +957,9 @@ export function DashboardPage() {
                   className={`group cursor-pointer hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-shadow ${eng.archived ? "opacity-60" : ""}`}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Open engagement ${eng.company}`}
+                  aria-label={t("dashboard.openEngagement", {
+                    company: eng.company,
+                  })}
                   onClick={() => navigate(`/engagement/${eng._id}`)}
                   onKeyDown={e => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -904,12 +981,11 @@ export function DashboardPage() {
                           variant="secondary"
                           className={stageColor(eng.stage)}
                         >
-                          {eng.stage.charAt(0).toUpperCase() +
-                            eng.stage.slice(1)}
+                          {stageLabels[eng.stage] ?? eng.stage}
                         </Badge>
                         {eng.template === "sample" && (
                           <Badge variant="outline" className="text-xs">
-                            Sample
+                            {t("common.sample")}
                           </Badge>
                         )}
                         {eng.archived && (
@@ -917,7 +993,8 @@ export function DashboardPage() {
                             variant="outline"
                             className="text-xs opacity-70"
                           >
-                            <Archive className="size-2.5 mr-1" /> Archived
+                            <Archive className="size-2.5 mr-1" />{" "}
+                            {t("dashboard.archived")}
                           </Badge>
                         )}
                       </div>
@@ -928,17 +1005,17 @@ export function DashboardPage() {
                     <div className="hidden md:flex items-center gap-4 text-sm text-muted-foreground">
                       <div className="text-right text-xs">
                         <div className="text-muted-foreground">
-                          {new Date(eng._creationTime).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
+                          {formatDate(eng._creationTime, {
+                            month: "short",
+                            day: "numeric",
+                          })}
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="font-medium text-foreground">
-                          {eng.progress}%
+                          {pct(eng.progress)}
                         </div>
-                        <div className="text-xs">Progress</div>
+                        <div className="text-xs">{t("dashboard.progress")}</div>
                       </div>
                       <div className="w-24 bg-muted rounded-full h-2">
                         <div
@@ -954,8 +1031,8 @@ export function DashboardPage() {
                           e.stopPropagation();
                           handleClone(eng._id);
                         }}
-                        title="Clone engagement"
-                        aria-label="Clone engagement"
+                        title={t("dashboard.cloneEngagement")}
+                        aria-label={t("dashboard.cloneEngagement")}
                       >
                         <Copy className="size-4" />
                       </button>
@@ -965,11 +1042,15 @@ export function DashboardPage() {
                           e.stopPropagation();
                           handleArchive(eng._id);
                         }}
-                        title={eng.archived ? "Unarchive" : "Archive"}
+                        title={
+                          eng.archived
+                            ? t("dashboard.unarchive")
+                            : t("common.archive")
+                        }
                         aria-label={
                           eng.archived
-                            ? "Unarchive engagement"
-                            : "Archive engagement"
+                            ? t("dashboard.unarchiveEngagement")
+                            : t("dashboard.archiveEngagement")
                         }
                       >
                         <Archive className="size-4" />
@@ -980,8 +1061,8 @@ export function DashboardPage() {
                           e.stopPropagation();
                           setDeleteConfirm(eng._id);
                         }}
-                        title="Delete engagement"
-                        aria-label="Delete engagement"
+                        title={t("dashboard.deleteEngagement")}
+                        aria-label={t("dashboard.deleteEngagement")}
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -997,8 +1078,8 @@ export function DashboardPage() {
                   <Archive className="size-8 mx-auto mb-2 text-muted-foreground opacity-30" />
                   <p className="text-sm text-muted-foreground">
                     {showArchived
-                      ? "No archived engagements"
-                      : 'All engagements are archived. Click "Show Archived" to see them.'}
+                      ? t("dashboard.noArchived")
+                      : t("dashboard.allArchived")}
                   </p>
                 </CardContent>
               </Card>
@@ -1022,7 +1103,9 @@ export function DashboardPage() {
         if (activePlans.length === 0) return null;
         return (
           <div>
-            <h2 className="text-lg font-semibold mb-4">Active 90-day plans</h2>
+            <h2 className="text-lg font-semibold mb-4">
+              {t("dashboard.activePlans")}
+            </h2>
             <div className="grid gap-4">
               {activePlans.map(({ eng, data }) => {
                 const next = nextMilestone(data.plan);
@@ -1040,13 +1123,19 @@ export function DashboardPage() {
                         </h3>
                         <p className="text-sm text-muted-foreground truncate">
                           {next
-                            ? `Next milestone (${next.milestone.horizon}d): ${next.milestone.text} — ${next.initiative.title}`
+                            ? t("dashboard.nextMilestone", {
+                                days: formatNumber(next.milestone.horizon),
+                                text: next.milestone.text,
+                                title: next.initiative.title,
+                              })
                             : data.plan.objective}
                         </p>
                       </div>
                       <Badge variant="secondary">
-                        {progress.milestonesDone}/{progress.milestonesTotal}{" "}
-                        milestones
+                        {t("dashboard.milestones", {
+                          done: formatNumber(progress.milestonesDone),
+                          total: formatNumber(progress.milestonesTotal),
+                        })}
                       </Badge>
                       <ArrowRight className="size-4 text-muted-foreground" />
                     </CardContent>
@@ -1061,7 +1150,9 @@ export function DashboardPage() {
       {/* Shared with you (sprint 7) */}
       {sharedEngagements.length > 0 && (
         <div>
-          <h2 className="text-lg font-semibold mb-4">Shared with you</h2>
+          <h2 className="text-lg font-semibold mb-4">
+            {t("common.sharedWithYou")}
+          </h2>
           <div className="grid gap-4">
             {sharedEngagements.map(({ engagement: eng, role }) => (
               <Card
@@ -1080,10 +1171,10 @@ export function DashboardPage() {
                         variant="secondary"
                         className={stageColor(eng.stage)}
                       >
-                        {eng.stage}
+                        {stageLabels[eng.stage] ?? eng.stage}
                       </Badge>
-                      <Badge variant="outline" className="capitalize">
-                        {role}
+                      <Badge variant="outline">
+                        {roleLabels[role] ?? role}
                       </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground truncate">
@@ -1091,9 +1182,9 @@ export function DashboardPage() {
                     </p>
                   </div>
                   <div className="hidden md:block text-right">
-                    <div className="font-medium">{eng.progress}%</div>
+                    <div className="font-medium">{pct(eng.progress)}</div>
                     <div className="text-xs text-muted-foreground">
-                      Progress
+                      {t("dashboard.progress")}
                     </div>
                   </div>
                   <ArrowRight className="size-4 text-muted-foreground" />
@@ -1115,10 +1206,14 @@ export function DashboardPage() {
                 </div>
                 <div>
                   <div className="text-sm font-semibold">
-                    Level {gamificationProfile.level} Strategist
+                    {t("dashboard.levelStrategist", {
+                      level: formatNumber(gamificationProfile.level),
+                    })}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {gamificationProfile.xp} XP earned
+                    {t("dashboard.xpEarned", {
+                      xp: formatNumber(gamificationProfile.xp),
+                    })}
                   </div>
                 </div>
               </div>
@@ -1143,8 +1238,10 @@ export function DashboardPage() {
               />
             </div>
             <div className="text-xs text-muted-foreground mt-1">
-              {100 - (gamificationProfile.xp % 100)} XP to Level{" "}
-              {gamificationProfile.level + 1}
+              {t("dashboard.xpToNext", {
+                xp: formatNumber(100 - (gamificationProfile.xp % 100)),
+                level: formatNumber(gamificationProfile.level + 1),
+              })}
             </div>
           </CardContent>
         </Card>
@@ -1156,7 +1253,7 @@ export function DashboardPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <Columns className="size-4" />
-              Compare Engagements
+              {t("dashboard.compareEngagements")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -1192,7 +1289,7 @@ export function DashboardPage() {
                   <thead>
                     <tr>
                       <th className="text-left p-2 border-b font-medium text-muted-foreground">
-                        Metric
+                        {t("dashboard.metric")}
                       </th>
                       {compareIds.map(id => {
                         const eng = engagements.find(e => e._id === id);
@@ -1208,18 +1305,28 @@ export function DashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {["Stage", "Progress", "Industry"].map(metric => (
-                      <tr key={metric}>
+                    {(
+                      [
+                        { id: "stage", label: t("dashboard.metricStage") },
+                        { id: "progress", label: t("dashboard.progress") },
+                        { id: "industry", label: t("common.industry") },
+                      ] as const
+                    ).map(metric => (
+                      <tr key={metric.id}>
                         <td className="p-2 border-b text-muted-foreground">
-                          {metric}
+                          {metric.label}
                         </td>
                         {compareIds.map(id => {
                           const eng = engagements.find(e => e._id === id);
                           const val =
-                            metric === "Stage"
-                              ? eng?.stage
-                              : metric === "Progress"
-                                ? `${eng?.progress}%`
+                            metric.id === "stage"
+                              ? eng
+                                ? (stageLabels[eng.stage] ?? eng.stage)
+                                : undefined
+                              : metric.id === "progress"
+                                ? eng
+                                  ? pct(eng.progress)
+                                  : undefined
                                 : eng?.industry;
                           return (
                             <td key={id} className="p-2 border-b">
@@ -1241,22 +1348,26 @@ export function DashboardPage() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">
-            The McKinsey-Mirrored Workflow
+            {t("dashboard.workflowTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-1 overflow-x-auto pb-1">
-            {WORKFLOW_STEPS.map((s, i) => (
-              <div key={s.stage} className="flex items-center">
+            {WORKFLOW_STEPS.map((step, i) => (
+              <div key={step.stageKey} className="flex items-center">
                 {i > 0 && (
                   <span className="text-muted-foreground mx-1 text-xs">→</span>
                 )}
                 <div className="flex-shrink-0 bg-muted/60 rounded-lg px-3 py-2 text-center min-w-[90px]">
                   <div className="text-xl mb-0.5">
-                    <AppIcon icon={s.icon} />
+                    <AppIcon icon={step.icon} />
                   </div>
-                  <div className="text-xs font-semibold">{s.stage}</div>
-                  <div className="text-xs text-muted-foreground">{s.desc}</div>
+                  <div className="text-xs font-semibold">
+                    {t(step.stageKey)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {t(step.descKey)}
+                  </div>
                 </div>
               </div>
             ))}
@@ -1269,26 +1380,33 @@ export function DashboardPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             {
-              label: "Total Engagements",
+              label: t("dashboard.totalEngagements"),
               value: engagements.filter(e => !e.archived).length,
               icon: Building2,
               color: "text-primary",
             },
             {
-              label: "In Progress",
+              label: t("dashboard.inProgress"),
               value: engagements.filter(e => e.progress < 100 && !e.archived)
                 .length,
               icon: Loader2,
               color: "text-info",
             },
             {
-              label: "Avg. Progress",
-              value: `${Math.round(engagements.filter(e => !e.archived).reduce((sum, e) => sum + (e.progress || 0), 0) / Math.max(1, engagements.filter(e => !e.archived).length))}%`,
+              label: t("dashboard.avgProgress"),
+              value: pct(
+                Math.round(
+                  engagements
+                    .filter(e => !e.archived)
+                    .reduce((sum, e) => sum + (e.progress || 0), 0) /
+                    Math.max(1, engagements.filter(e => !e.archived).length),
+                ),
+              ),
               icon: BarChart3,
               color: "text-violet-500",
             },
             {
-              label: "Completed",
+              label: t("dashboard.completed"),
               value: engagements.filter(
                 e => (e.progress >= 100 || e.stage === "export") && !e.archived,
               ).length,
@@ -1303,7 +1421,11 @@ export function DashboardPage() {
                     <p className="text-xs text-muted-foreground">
                       {stat.label}
                     </p>
-                    <p className="text-2xl font-bold">{stat.value}</p>
+                    <p className="text-2xl font-bold">
+                      {typeof stat.value === "number"
+                        ? formatNumber(stat.value)
+                        : stat.value}
+                    </p>
                   </div>
                   <stat.icon className={`size-8 ${stat.color} opacity-20`} />
                 </div>
@@ -1319,7 +1441,9 @@ export function DashboardPage() {
           {/* Stage Distribution */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Stage Distribution</CardTitle>
+              <CardTitle className="text-base">
+                {t("dashboard.stageDistribution")}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -1350,8 +1474,8 @@ export function DashboardPage() {
                   };
                   return (
                     <div key={stage} className="flex items-center gap-3">
-                      <span className="text-xs w-24 capitalize text-muted-foreground">
-                        {stage}
+                      <span className="text-xs w-24 text-muted-foreground">
+                        {stageLabels[stage] ?? stage}
                       </span>
                       <div className="flex-1 bg-muted rounded-full h-2.5">
                         <div
@@ -1360,7 +1484,7 @@ export function DashboardPage() {
                         />
                       </div>
                       <span className="text-xs font-medium w-6 text-right">
-                        {count}
+                        {formatNumber(count)}
                       </span>
                     </div>
                   );
@@ -1372,7 +1496,9 @@ export function DashboardPage() {
           {/* Recent Activity Feed */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Recent Activity</CardTitle>
+              <CardTitle className="text-base">
+                {t("dashboard.recentActivity")}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3 max-h-[200px] overflow-y-auto">
@@ -1394,11 +1520,12 @@ export function DashboardPage() {
                           {eng.company}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {eng.stage} · {eng.progress}% ·{" "}
-                          {new Date(eng._creationTime).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
+                          {stageLabels[eng.stage] ?? eng.stage} ·{" "}
+                          {pct(eng.progress)} ·{" "}
+                          {formatDate(eng._creationTime, {
+                            month: "short",
+                            day: "numeric",
+                          })}
                         </div>
                       </div>
                       <div className="w-12 bg-muted rounded-full h-1.5 shrink-0">
@@ -1411,7 +1538,7 @@ export function DashboardPage() {
                   ))}
                 {engagements.filter(e => !e.archived).length === 0 && (
                   <p className="text-xs text-muted-foreground text-center py-4">
-                    No recent activity
+                    {t("dashboard.noRecentActivity")}
                   </p>
                 )}
               </div>
@@ -1422,21 +1549,28 @@ export function DashboardPage() {
 
       {/* Quick Start Templates */}
       <div>
-        <h2 className="text-lg font-semibold mb-4">Quick-Start Templates</h2>
+        <h2 className="text-lg font-semibold mb-4">
+          {t("dashboard.quickStartTemplates")}
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {TEMPLATES.map(tpl => (
             <Card
-              key={tpl.title}
+              key={tpl.titleKey}
               className="cursor-pointer hover:shadow-md transition-shadow border border-l-4 border border-l-primary"
               onClick={() => {
                 if (isAtLimit) {
                   setShowLimitModal(true);
                   setLimitMessage(
-                    `You've used all ${sessionsLimit} engagements${isFree ? " in your free trial" : " this month"}. Upgrade to Founder (€49/month) to create more.`,
+                    t(
+                      isFree
+                        ? "dashboard.templateLimitTrial"
+                        : "dashboard.templateLimitMonth",
+                      { count: formatNumber(sessionsLimit) },
+                    ),
                   );
                 } else {
                   setCompany("");
-                  setQuestion(tpl.question || tpl.desc);
+                  setQuestion(t(tpl.questionKey) || t(tpl.descKey));
                   setShowCreate(true);
                 }
               }}
@@ -1444,9 +1578,11 @@ export function DashboardPage() {
               <CardContent className="pt-5">
                 <div className="flex items-center gap-2 mb-2">
                   <tpl.icon className={`size-5 ${tpl.color}`} />
-                  <h3 className="font-semibold text-sm">{tpl.title}</h3>
+                  <h3 className="font-semibold text-sm">{t(tpl.titleKey)}</h3>
                 </div>
-                <p className="text-sm text-muted-foreground mb-3">{tpl.desc}</p>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {t(tpl.descKey)}
+                </p>
                 <div className="flex flex-wrap gap-1">
                   {tpl.frameworks.map(f => (
                     <Badge key={f} variant="secondary" className="text-xs">

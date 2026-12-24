@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { AppIcon, ICON } from "@/components/AppIcon";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { AutopilotPanel } from "@/components/engagement/AutopilotPanel";
 import { ExportPanel } from "@/components/engagement/ExportPanel";
@@ -45,7 +46,6 @@ import {
   parseApprovedGates,
   type Stage,
 } from "@/components/engagement/types";
-import { AppIcon, ICON } from "@/components/AppIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,47 +59,84 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { useLanguage } from "@/i18n";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
 // ─── Stage config ─────────────────────────────────────────────────────────────
 
-const STAGES: Array<{ id: Stage; label: string; icon: string; gate?: string }> =
-  [
-    { id: "scoping", label: "Scope", icon: ICON.scope, gate: "G1" },
-    { id: "frameworks", label: "Diagnose", icon: ICON.diagnose, gate: "G2" },
-    {
-      id: "hypothesis",
-      label: "Hypothesize",
-      icon: ICON.hypothesize,
-      gate: "G3",
-    },
-    { id: "analysis", label: "Analyze", icon: ICON.analyze },
-    { id: "synthesis", label: "Synthesize", icon: ICON.synthesize, gate: "G4" },
-    {
-      id: "communication",
-      label: "Communicate",
-      icon: ICON.communicate,
-      gate: "G5",
-    },
-    { id: "export", label: "Export", icon: ICON.export },
-  ];
+const STAGES = [
+  {
+    id: "scoping",
+    labelKey: "engagement.stage.scope",
+    icon: ICON.scope,
+    gate: "G1",
+  },
+  {
+    id: "frameworks",
+    labelKey: "engagement.stage.diagnose",
+    icon: ICON.diagnose,
+    gate: "G2",
+  },
+  {
+    id: "hypothesis",
+    labelKey: "engagement.stage.hypothesize",
+    icon: ICON.hypothesize,
+    gate: "G3",
+  },
+  { id: "analysis", labelKey: "engagement.stage.analyze", icon: ICON.analyze },
+  {
+    id: "synthesis",
+    labelKey: "engagement.stage.synthesize",
+    icon: ICON.synthesize,
+    gate: "G4",
+  },
+  {
+    id: "communication",
+    labelKey: "engagement.stage.communicate",
+    icon: ICON.communicate,
+    gate: "G5",
+  },
+  { id: "export", labelKey: "engagement.stage.export", icon: ICON.export },
+] as const satisfies ReadonlyArray<{
+  id: Stage;
+  labelKey: string;
+  icon: string;
+  gate?: string;
+}>;
 
-const FRAMEWORK_TABS: Array<{ id: FrameworkTab; label: string; icon: string }> =
-  [
-    { id: "swot", label: "SWOT", icon: ICON.swot },
-    { id: "pestel", label: "PESTEL", icon: ICON.pestel },
-    { id: "porter5", label: "Porter's 5", icon: ICON.porter5 },
-    { id: "bcg", label: "BCG", icon: ICON.bcg },
-    { id: "ansoff", label: "Ansoff", icon: ICON.ansoff },
-    { id: "sipoc", label: "SIPOC", icon: ICON.sipoc },
-    { id: "value_chain", label: "Value Chain", icon: ICON.valueChain },
-    { id: "root_cause", label: "Root Cause", icon: ICON.rootCause },
-  ];
+const FRAMEWORK_TABS = [
+  { id: "swot", label: "SWOT", icon: ICON.swot },
+  { id: "pestel", label: "PESTEL", icon: ICON.pestel },
+  {
+    id: "porter5",
+    labelKey: "engagement.framework.porter5",
+    icon: ICON.porter5,
+  },
+  { id: "bcg", label: "BCG", icon: ICON.bcg },
+  { id: "ansoff", label: "Ansoff", icon: ICON.ansoff },
+  { id: "sipoc", label: "SIPOC", icon: ICON.sipoc },
+  {
+    id: "value_chain",
+    labelKey: "engagement.framework.valueChain",
+    icon: ICON.valueChain,
+  },
+  {
+    id: "root_cause",
+    labelKey: "engagement.framework.rootCause",
+    icon: ICON.rootCause,
+  },
+] as const satisfies ReadonlyArray<{
+  id: FrameworkTab;
+  label?: string;
+  labelKey?: string;
+  icon: string;
+}>;
 
 // ─── Main Engagement Page ─────────────────────────────────────────────────────
 
 export function EngagementPage() {
+  const { t, formatDate, formatNumber } = useLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
   const engagementId = id as Id<"engagements">;
@@ -170,7 +207,7 @@ export function EngagementPage() {
           setStageNavigationError(
             err instanceof Error
               ? err.message
-              : "Could not return to the stage that needs approval.",
+              : t("engagement.page.couldNotReturn"),
           );
         });
       }
@@ -185,6 +222,7 @@ export function EngagementPage() {
     engagement?.progress,
     engagementId,
     updateStage,
+    t,
   ]);
 
   // Get framework data by type
@@ -232,8 +270,20 @@ export function EngagementPage() {
     ];
     const missingGate = requiredGates.find(gate => !approvedGates.has(gate));
     if (missingGate) {
+      const checkpointStage: Record<string, Stage> = {
+        G1: "scoping",
+        G3: "hypothesis",
+        G4: "synthesis",
+        G5: "communication",
+      };
+      const checkpointStageId = checkpointStage[missingGate];
       setStageNavigationError(
-        `Approve ${missingGate} before proceeding to ${stage}.`,
+        t("engagement.page.approveCheckpointBefore", {
+          stage: t(
+            STAGES.find(s => s.id === checkpointStageId)?.labelKey ??
+              "engagement.stage.scope",
+          ),
+        }),
       );
       return;
     }
@@ -251,7 +301,7 @@ export function EngagementPage() {
       setStageNavigationError(
         err instanceof Error
           ? err.message
-          : "Could not change the engagement stage.",
+          : t("engagement.page.couldNotChangeStage"),
       );
     }
   };
@@ -261,7 +311,7 @@ export function EngagementPage() {
       <div
         className="flex items-center justify-center h-64"
         role="status"
-        aria-label="Loading engagement"
+        aria-label={t("engagement.page.loading")}
       >
         <Loader2 className="size-6 animate-spin text-primary" />
       </div>
@@ -275,7 +325,7 @@ export function EngagementPage() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Back to dashboard"
+          aria-label={t("engagement.page.backToDashboard")}
           onClick={() => navigate("/dashboard")}
         >
           <ArrowLeft className="size-4" />
@@ -289,11 +339,22 @@ export function EngagementPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary" className="bg-primary/10 text-primary">
-            {STAGES.find(s => s.id === currentStage)?.label || currentStage}
+            {t(
+              STAGES.find(s => s.id === currentStage)?.labelKey ??
+                "engagement.stage.scope",
+            )}
           </Badge>
           {myRole && myRole !== "owner" && (
-            <Badge variant="outline" className="capitalize">
-              Shared · {myRole}
+            <Badge variant="outline">
+              {t("engagement.page.sharedRole", {
+                role: t(
+                  myRole === "editor"
+                    ? "common.editor"
+                    : myRole === "commenter"
+                      ? "common.commenter"
+                      : "common.viewer",
+                ),
+              })}
             </Badge>
           )}
           {isOwner && (
@@ -304,7 +365,7 @@ export function EngagementPage() {
               onClick={() => setShowShare(true)}
             >
               <Share2 className="size-3" />
-              Share
+              {t("common.share")}
             </Button>
           )}
           {canEdit && (
@@ -315,7 +376,7 @@ export function EngagementPage() {
               onClick={() => setShowAutopilot(true)}
             >
               <Sparkles className="size-3" />
-              Autopilot
+              {t("engagement.autopilot")}
             </Button>
           )}
           <Button
@@ -325,8 +386,10 @@ export function EngagementPage() {
             onClick={() => setShowVersions(true)}
           >
             <History className="size-3" />
-            Versions
-            {versions && versions.length > 0 ? ` (${versions.length})` : ""}
+            {t("engagement.page.versions")}
+            {versions && versions.length > 0
+              ? ` (${formatNumber(versions.length)})`
+              : ""}
           </Button>
         </div>
       </div>
@@ -337,16 +400,16 @@ export function EngagementPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <History className="size-5" />
-              Version History
+              {t("engagement.page.versionHistory")}
             </DialogTitle>
             <DialogDescription>
-              Save snapshots of your engagement and restore previous versions.
+              {t("engagement.page.versionHistoryDesc")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="flex items-center gap-2">
               <Input
-                placeholder="Version label (optional)"
+                placeholder={t("engagement.page.versionLabelPlaceholder")}
                 value={versionLabel}
                 onChange={e => setVersionLabel(e.target.value)}
                 className="text-sm"
@@ -375,14 +438,14 @@ export function EngagementPage() {
                 ) : (
                   <Save className="size-3" />
                 )}
-                Save
+                {t("common.save")}
               </Button>
             </div>
             <Separator />
             <div className="max-h-[240px] overflow-y-auto space-y-2">
               {(!versions || versions.length === 0) && (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  No versions saved yet. Save a snapshot to track your progress.
+                  {t("engagement.page.noVersions")}
                 </p>
               )}
               {versions?.map(ver => (
@@ -394,7 +457,7 @@ export function EngagementPage() {
                     <div className="text-sm font-medium">{ver.label}</div>
                     <div className="text-xs text-muted-foreground flex items-center gap-1">
                       <Clock className="size-2.5" />
-                      {new Date(ver.createdAt).toLocaleString(undefined, {
+                      {formatDate(ver.createdAt, {
                         month: "short",
                         day: "numeric",
                         hour: "2-digit",
@@ -410,7 +473,9 @@ export function EngagementPage() {
                     onClick={async () => {
                       if (
                         confirm(
-                          `Restore "${ver.label}"? Current unsaved changes will be overwritten.`,
+                          t("engagement.page.restoreConfirm", {
+                            label: ver.label ?? "",
+                          }),
                         )
                       ) {
                         await restoreVersion({
@@ -422,7 +487,7 @@ export function EngagementPage() {
                     }}
                   >
                     <RotateCcw className="size-3" />
-                    Restore
+                    {t("common.restore")}
                   </Button>
                 </div>
               ))}
@@ -430,7 +495,7 @@ export function EngagementPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowVersions(false)}>
-              Close
+              {t("common.close")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -446,8 +511,8 @@ export function EngagementPage() {
         <Card>
           <CardContent className="py-3 text-sm text-muted-foreground">
             {myRole === "viewer"
-              ? "You're viewing this engagement read-only. You can browse every stage and export the deck; ask the owner for editor access to make changes."
-              : "You can view, export and chat on this engagement. Ask the owner for editor access to change the work or run generation."}
+              ? t("engagement.page.viewerNotice")
+              : t("engagement.page.commenterNotice")}
           </CardContent>
         </Card>
       )}
@@ -455,7 +520,7 @@ export function EngagementPage() {
       {/* Overall Progress Bar */}
       <div className="flex items-center gap-3 text-sm">
         <span className="text-muted-foreground text-xs font-medium">
-          Progress
+          {t("engagement.page.progress")}
         </span>
         <div className="flex-1 bg-muted rounded-full h-2">
           <div
@@ -463,7 +528,9 @@ export function EngagementPage() {
             style={{ width: `${engagement.progress}%` }}
           />
         </div>
-        <span className="text-xs font-semibold">{engagement.progress}%</span>
+        <span className="text-xs font-semibold">
+          {formatNumber(engagement.progress)}%
+        </span>
       </div>
 
       {/* Workflow Stepper */}
@@ -488,7 +555,12 @@ export function EngagementPage() {
                   <button
                     type="button"
                     aria-current={isCurrent ? "step" : undefined}
-                    aria-label={`${stage.label} stage${stage.gate ? `, checkpoint ${stage.gate}` : ""}`}
+                    aria-label={t(
+                      "gate" in stage && stage.gate
+                        ? "engagement.page.stageCheckpointAria"
+                        : "engagement.page.stageAria",
+                      { stage: t(stage.labelKey) },
+                    )}
                     onClick={() => handleStageChange(stage.id)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       isCurrent
@@ -500,13 +572,14 @@ export function EngagementPage() {
                   >
                     <AppIcon icon={stage.icon} className="text-xs" />
                     <span className={isCurrent ? "inline" : "hidden sm:inline"}>
-                      {stage.label}
+                      {t(stage.labelKey)}
                     </span>
-                    {stage.gate && (
+                    {"gate" in stage && stage.gate && (
                       <span
+                        title={t("common.checkpoint")}
                         className={`text-xs ml-1 px-1 rounded ${isCurrent ? "bg-primary-foreground/20" : "bg-muted-foreground/10"}`}
                       >
-                        {stage.gate}
+                        {t("common.checkpoint")}
                       </span>
                     )}
                   </button>
@@ -561,7 +634,9 @@ export function EngagementPage() {
                         }`}
                       >
                         <AppIcon icon={fw.icon} className="text-xs" />
-                        {fw.label}
+                        {"labelKey" in fw && fw.labelKey
+                          ? t(fw.labelKey)
+                          : fw.label}
                         {isDone && (
                           <CheckCircle2 className="size-3 text-success" />
                         )}
@@ -574,9 +649,13 @@ export function EngagementPage() {
                 </div>
                 <div className="flex items-center justify-between mt-2 pt-2 border-t">
                   <span className="text-xs text-muted-foreground">
-                    {completedFrameworks}/8 frameworks completed
+                    {t("engagement.page.frameworksCompleted", {
+                      done: formatNumber(completedFrameworks),
+                    })}
                     {generatingFrameworks > 0 &&
-                      ` · ${generatingFrameworks} generating...`}
+                      t("engagement.page.frameworksGenerating", {
+                        count: formatNumber(generatingFrameworks),
+                      })}
                   </span>
                   <GenerateAllButton engagementId={engagementId} />
                 </div>
@@ -674,8 +753,8 @@ export function EngagementPage() {
         <button
           onClick={() => setChatOpen(true)}
           className="fixed bottom-6 right-6 z-40 size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-all hover:scale-105 flex items-center justify-center"
-          title="Open AI Strategy Consultant"
-          aria-label="Open AI strategy consultant chat"
+          title={t("engagement.page.openConsultant")}
+          aria-label={t("engagement.page.openConsultantChat")}
         >
           <MessageSquare className="size-6" />
         </button>
