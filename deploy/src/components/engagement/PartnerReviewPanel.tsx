@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -68,6 +69,9 @@ export function PartnerReviewPanel({
   engagement: EngagementData;
   engagementId: Id<"engagements">;
 }) {
+  // Interface chrome follows the UI language; review content labels
+  // (L.*) keep the engagement content language.
+  const { t } = useLanguage();
   const generateReview = useAction(api.partnerReviewAi.generatePartnerReview);
   const saveStageData = useMutation(api.engagements.saveStageData);
   const stored = parsePartnerReviewData(engagement.reviewData);
@@ -103,7 +107,7 @@ export function PartnerReviewPanel({
     try {
       const result = await generateReview({ engagementId });
       if (!result.success || !result.review) {
-        setError(result.error ?? "Partner review failed.");
+        setError(result.error ?? t("panels.reviewFailed"));
       } else {
         setReview(result.review as PartnerReview);
       }
@@ -172,17 +176,19 @@ export function PartnerReviewPanel({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <ShieldAlert className="size-5 text-primary" /> {L.title}
+          <ShieldAlert className="size-5 text-primary" />{" "}
+          {t("panels.reviewTitle")}
         </CardTitle>
-        <CardDescription>{L.intro}</CardDescription>
+        <CardDescription>{t("panels.reviewIntro")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!hasRecommendation && !review && (
-          <p className="text-sm text-warning">{L.needWork}</p>
+          <p className="text-sm text-warning">{t("panels.reviewNeedWork")}</p>
         )}
         {review && stale && (
           <p className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-warning">
-            <AlertTriangle className="size-4 shrink-0" /> {L.stale}
+            <AlertTriangle className="size-4 shrink-0" />{" "}
+            {t("panels.reviewStale")}
           </p>
         )}
         <Button
@@ -195,7 +201,11 @@ export function PartnerReviewPanel({
           ) : (
             <Sparkles className="size-4" />
           )}
-          {busy ? L.generating : review ? L.regenerate : L.generate}
+          {busy
+            ? t("panels.reviewGenerating")
+            : review
+              ? t("panels.reviewRegenerate")
+              : t("panels.reviewGenerate")}
         </Button>
         {error && (
           <p className="text-sm text-destructive" role="alert">
@@ -214,7 +224,9 @@ export function PartnerReviewPanel({
               </p>
               <p className="mt-1 text-sm">{review.rationale}</p>
             </div>
-            <p className="text-xs text-muted-foreground">{L.editHint}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("panels.reviewEditHint")}
+            </p>
 
             <div className="space-y-2">
               <Label>{L.fragileAssumptions}</Label>
@@ -366,7 +378,7 @@ export function PartnerReviewPanel({
               onClick={() => void save()}
             >
               {saved ? <Check className="size-4" /> : null}
-              {saved ? L.saved : L.save}
+              {saved ? t("panels.savedCheck") : t("panels.saveChanges")}
             </Button>
           </div>
         )}

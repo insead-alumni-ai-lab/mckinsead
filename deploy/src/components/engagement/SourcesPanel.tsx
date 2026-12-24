@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
@@ -38,6 +39,7 @@ export function SourcesPanel({
   /** Viewers/commenters see sources but cannot add/remove/research. */
   canEdit?: boolean;
 }) {
+  const { t, formatNumber } = useLanguage();
   const sources = useQuery(api.sources.list, { engagementId });
   const research = useQuery(api.sources.researchStatus, {});
   const addSource = useMutation(api.sources.add);
@@ -62,7 +64,10 @@ export function SourcesPanel({
       for (const file of Array.from(files)) {
         if (file.size > MAX_FILE_BYTES) {
           throw new Error(
-            `${file.name} is too large (max ${MAX_FILE_BYTES / 1_000_000} MB of text).`,
+            t("panels.fileTooLarge", {
+              name: file.name,
+              max: MAX_FILE_BYTES / 1_000_000,
+            }),
           );
         }
         const isPdf =
@@ -71,7 +76,8 @@ export function SourcesPanel({
         const text = isPdf
           ? await (await import("@/lib/pdfText")).extractPdfText(file)
           : await file.text();
-        if (!text.trim()) throw new Error(`${file.name} contains no text.`);
+        if (!text.trim())
+          throw new Error(t("panels.fileNoText", { name: file.name }));
         await addSource({
           engagementId,
           name: file.name,
@@ -80,7 +86,7 @@ export function SourcesPanel({
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      setError(err instanceof Error ? err.message : t("panels.uploadFailed"));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -102,7 +108,9 @@ export function SourcesPanel({
         setError(result.message);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Web research failed.");
+      setError(
+        err instanceof Error ? err.message : t("panels.webResearchFailed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -114,14 +122,16 @@ export function SourcesPanel({
     try {
       await addSource({
         engagementId,
-        name: pasteName.trim() || "Pasted notes",
+        name: pasteName.trim() || t("panels.pastedNotes"),
         kind: "paste",
         text: pasteText,
       });
       setPasteName("");
       setPasteText("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add source.");
+      setError(
+        err instanceof Error ? err.message : t("panels.addSourceFailed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -142,12 +152,14 @@ export function SourcesPanel({
           )}
           <BookOpenCheck className="size-4 text-primary" />
           <CardTitle className="text-sm">
-            Sources &amp; evidence
-            {count > 0 ? ` (${count} attached)` : ""}
+            {t("common.sources")}
+            {count > 0
+              ? ` ${t("panels.sourcesAttached", { count: formatNumber(count) })}`
+              : ""}
           </CardTitle>
           {count === 0 && (
             <Badge variant="outline" className="text-xs">
-              figures will be labelled estimates
+              {t("panels.figuresEstimates")}
             </Badge>
           )}
         </button>
@@ -155,10 +167,7 @@ export function SourcesPanel({
       {open && (
         <CardContent className="space-y-4 pt-0">
           <p className="text-xs text-muted-foreground">
-            Attach reports, exports or notes and generation will cite them as
-            [S1], [S2], … Anything without a source is labelled an estimate or a
-            data gap — never presented as fact. Text files (.txt, .md, .csv,
-            .json) and PDFs up to 2 MB; scanned PDFs without text need paste.
+            {t("panels.sourcesIntro")}
           </p>
 
           {sources && sources.length > 0 && (
@@ -177,26 +186,32 @@ export function SourcesPanel({
                   </span>
                   {source.kind === "web" && (
                     <Badge variant="outline" className="shrink-0 text-xs">
-                      web
+                      {t("panels.web")}
                     </Badge>
                   )}
                   <span className="shrink-0 text-muted-foreground">
-                    {source.charCount.toLocaleString()} chars
-                    {source.truncated ? " (truncated)" : ""}
+                    {t("panels.chars", {
+                      count: formatNumber(source.charCount),
+                    })}
+                    {source.truncated ? t("panels.truncated") : ""}
                   </span>
                   {canEdit && (
                     <Button
                       variant="ghost"
                       size="icon"
                       className="size-6 shrink-0"
-                      title={`Remove ${source.name}`}
-                      aria-label={`Remove source ${source.name}`}
+                      title={t("panels.removeSourceTitle", {
+                        name: source.name,
+                      })}
+                      aria-label={t("panels.removeSourceLabel", {
+                        name: source.name,
+                      })}
                       onClick={() =>
                         void removeSource({ sourceId: source._id }).catch(err =>
                           setError(
                             err instanceof Error
                               ? err.message
-                              : "Could not remove source.",
+                              : t("panels.removeSourceFailed"),
                           ),
                         )
                       }
@@ -232,22 +247,22 @@ export function SourcesPanel({
                   ) : (
                     <Upload className="size-3" />
                   )}
-                  Upload text files
+                  {t("panels.uploadTextFiles")}
                 </Button>
                 <span className="text-xs text-muted-foreground">
-                  Re-run generation after adding sources to get citations.
+                  {t("panels.rerunHint")}
                 </span>
               </div>
 
               <div className="space-y-2">
                 <Input
-                  placeholder="Name for pasted source (e.g. Q3 board pack)"
+                  placeholder={t("panels.pasteNamePlaceholder")}
                   value={pasteName}
                   onChange={event => setPasteName(event.target.value)}
                   className="text-sm"
                 />
                 <Textarea
-                  placeholder="Paste source text here…"
+                  placeholder={t("panels.pasteTextPlaceholder")}
                   value={pasteText}
                   onChange={event => setPasteText(event.target.value)}
                   className="min-h-24 text-sm"
@@ -258,7 +273,7 @@ export function SourcesPanel({
                   disabled={busy || !pasteText.trim()}
                   onClick={() => void handlePaste()}
                 >
-                  Add pasted source
+                  {t("panels.addPastedSource")}
                 </Button>
               </div>
             </>
@@ -267,12 +282,12 @@ export function SourcesPanel({
           {research?.configured && canEdit && (
             <div className="space-y-2 rounded-lg border bg-muted/30 p-2.5">
               <p className="flex items-center gap-1.5 text-xs font-semibold">
-                <Globe className="size-3.5 text-primary" /> Web research (
-                {research.provider})
+                <Globe className="size-3.5 text-primary" />{" "}
+                {t("panels.webResearch", { provider: research.provider ?? "" })}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Input
-                  placeholder="Optional query — defaults to your strategic question"
+                  placeholder={t("panels.researchQueryPlaceholder")}
                   value={researchQuery}
                   onChange={event => setResearchQuery(event.target.value)}
                   className="min-w-56 flex-1 text-sm"
@@ -288,12 +303,11 @@ export function SourcesPanel({
                   ) : (
                     <Globe className="size-3" />
                   )}
-                  Research the web
+                  {t("panels.researchWeb")}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Results attach as citable sources above. Only runs when you
-                click — no automatic searches.
+                {t("panels.researchHint")}
               </p>
               {researchNote && (
                 <p className="text-xs text-muted-foreground" role="status">
@@ -336,6 +350,7 @@ export function FrameworkEvidence({
 }: {
   data?: { status: string; data: string } | null;
 }) {
+  const { t } = useLanguage();
   if (!data || data.status !== "done") return null;
   let citations: Citation[] = [];
   let estimates: string[] = [];
@@ -362,13 +377,14 @@ export function FrameworkEvidence({
         {citations.length > 0 && (
           <div>
             <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
-              <BookOpenCheck className="size-3.5 text-primary" /> Sources cited
+              <BookOpenCheck className="size-3.5 text-primary" />{" "}
+              {t("panels.sourcesCited")}
             </p>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {citations.map((citation, index) => (
                 <li key={index}>
                   <span className="font-medium text-foreground">
-                    {citation.source ?? "Source"}
+                    {citation.source ?? t("panels.sourceFallback")}
                   </span>
                   {citation.claim ? ` — ${citation.claim}` : ""}
                   {citation.snippet ? (
@@ -382,14 +398,14 @@ export function FrameworkEvidence({
         {estimates.length > 0 && (
           <div>
             <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
-              <TriangleAlert className="size-3.5 text-warning" /> Estimates — no
-              source attached
+              <TriangleAlert className="size-3.5 text-warning" />{" "}
+              {t("panels.estimatesNoSource")}
             </p>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {estimates.map((estimate, index) => (
                 <li key={index} className="flex items-start gap-1.5">
                   <Badge variant="outline" className="mt-px shrink-0 text-xs">
-                    estimate
+                    {t("panels.estimateBadge")}
                   </Badge>
                   <span>{estimate}</span>
                 </li>

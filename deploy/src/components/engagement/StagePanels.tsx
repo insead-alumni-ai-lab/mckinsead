@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { AnalysisReportView } from "./AnalysisReport";
@@ -32,6 +33,7 @@ export function AnalysisPanel({
   engagement: EngagementData;
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
 }) {
+  const { t } = useLanguage();
   const [analysis, setAnalysis] = useState(engagement.analysisData ?? "");
   const [error, setError] = useState("");
   const [generating, setGenerating] = useState(false);
@@ -75,7 +77,7 @@ export function AnalysisPanel({
       setError(
         err instanceof Error
           ? err.message
-          : "Could not save the information for this data gap.",
+          : t("engagement.analysis.couldNotSaveGap"),
       );
     } finally {
       setSavingGapId(null);
@@ -95,12 +97,16 @@ export function AnalysisPanel({
         engagementId: engagement._id,
       });
       if (!result.success) {
-        throw new Error(result.error ?? "Could not generate the analysis.");
+        throw new Error(
+          result.error ?? t("engagement.analysis.couldNotGenerate"),
+        );
       }
       // Server saved analysisData; the engagement query refreshes it.
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not generate the analysis.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.analysis.couldNotGenerate"),
       );
     } finally {
       setGenerating(false);
@@ -108,28 +114,28 @@ export function AnalysisPanel({
   };
   const methods = [
     {
-      name: "Descriptive",
-      desc: "Summarize what the data shows",
+      name: t("engagement.analysis.methodDescriptive"),
+      desc: t("engagement.analysis.methodDescriptiveDesc"),
       icon: ICON.descriptive,
     },
     {
-      name: "Comparative",
-      desc: "Benchmark against peers/history",
+      name: t("engagement.analysis.methodComparative"),
+      desc: t("engagement.analysis.methodComparativeDesc"),
       icon: ICON.comparative,
     },
     {
-      name: "Causal",
-      desc: "Test cause-effect relationships",
+      name: t("engagement.analysis.methodCausal"),
+      desc: t("engagement.analysis.methodCausalDesc"),
       icon: ICON.causal,
     },
     {
-      name: "Forecasting",
-      desc: "Project future outcomes",
+      name: t("engagement.analysis.methodForecasting"),
+      desc: t("engagement.analysis.methodForecastingDesc"),
       icon: "sparkles",
     },
     {
-      name: "Qualitative",
-      desc: "Expert interviews & surveys",
+      name: t("engagement.analysis.methodQualitative"),
+      desc: t("engagement.analysis.methodQualitativeDesc"),
       icon: "comments",
     },
   ];
@@ -138,12 +144,10 @@ export function AnalysisPanel({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <LineChart className="size-5 text-primary" /> Analysis
+          <LineChart className="size-5 text-primary" />{" "}
+          {t("engagement.analysis.title")}
         </CardTitle>
-        <CardDescription>
-          Generate practical tests for your hypotheses using the available
-          framework evidence
-        </CardDescription>
+        <CardDescription>{t("engagement.analysis.desc")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -170,14 +174,14 @@ export function AnalysisPanel({
             <Sparkles className="size-4" />
           )}
           {generating
-            ? "Generating analysis..."
+            ? t("engagement.analysis.generating")
             : Object.keys(savedGapResponses).length > 0
-              ? "Update analysis with saved inputs"
-              : "Generate Analysis"}
+              ? t("engagement.analysis.updateWithInputs")
+              : t("engagement.analysis.generate")}
         </Button>
         {hasUnsavedGapResponses && (
           <p className="text-xs text-muted-foreground">
-            Save each response before updating the analysis.
+            {t("engagement.analysis.saveEachFirst")}
           </p>
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -208,6 +212,7 @@ export function SynthesisPanel({
   engagementId: Id<"engagements">;
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
 }) {
+  const { t, formatNumber } = useLanguage();
   const saved = engagement.synthesisData
     ? (() => {
         try {
@@ -262,7 +267,7 @@ export function SynthesisPanel({
       ) {
         throw new Error(
           ("error" in result && result.error) ||
-            "Could not generate the synthesis.",
+            t("engagement.synthesis.couldNotGenerate"),
         );
       }
       setGoverningThought(result.governingThought);
@@ -271,7 +276,7 @@ export function SynthesisPanel({
       setError(
         err instanceof Error
           ? err.message
-          : "Could not generate the synthesis.",
+          : t("engagement.synthesis.couldNotGenerate"),
       );
     } finally {
       setGenerating(false);
@@ -297,7 +302,9 @@ export function SynthesisPanel({
       });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not approve Gate G4.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.checkpoint.couldNotApprove"),
       );
     } finally {
       setApprovingGate(false);
@@ -308,13 +315,10 @@ export function SynthesisPanel({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Brain className="size-5 text-primary" /> Synthesis — Pyramid
-          Principle
+          <Brain className="size-5 text-primary" />{" "}
+          {t("engagement.synthesis.title")}
         </CardTitle>
-        <CardDescription>
-          Structure the narrative: Governing Thought → Key Lines → Supporting
-          Evidence
-        </CardDescription>
+        <CardDescription>{t("engagement.synthesis.desc")}</CardDescription>
         <Button
           onClick={generateSynthesis}
           disabled={generating}
@@ -325,21 +329,23 @@ export function SynthesisPanel({
           ) : (
             <Sparkles className="size-4" />
           )}
-          {generating ? "Generating synthesis..." : "Generate Synthesis"}
+          {generating
+            ? t("engagement.synthesis.generating")
+            : t("engagement.synthesis.generate")}
         </Button>
         {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="border-2 border-primary rounded-lg p-4 bg-primary/5 text-center">
           <Label className="text-xs text-primary font-semibold">
-            Governing Thought
+            {t("engagement.synthesis.governingThought")}
           </Label>
           <TextareaWithMic
             value={governingThought}
             onChange={e => setGoverningThought(e.target.value)}
             onBlur={handleSave}
             onTranscription={t => setGoverningThought(t)}
-            placeholder="Enter your governing thought — the one-sentence answer to the strategic question..."
+            placeholder={t("engagement.synthesis.governingPlaceholder")}
             className="mt-2 text-center"
             rows={2}
           />
@@ -351,7 +357,9 @@ export function SynthesisPanel({
                 <span className="size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
                   {i + 1}
                 </span>
-                Key Line {i + 1}
+                {t("engagement.synthesis.keyLine", {
+                  number: formatNumber(i + 1),
+                })}
               </h4>
               <TextareaWithMic
                 value={line}
@@ -366,12 +374,12 @@ export function SynthesisPanel({
                   next[i] = text;
                   setKeyLines(next);
                 }}
-                placeholder="Supporting argument..."
+                placeholder={t("engagement.synthesis.supportingPlaceholder")}
                 rows={2}
                 className="text-sm mb-2"
               />
               <div className="text-xs text-muted-foreground">
-                Evidence will be linked from your analyses
+                {t("engagement.synthesis.evidenceLinked")}
               </div>
             </div>
           ))}
@@ -379,7 +387,7 @@ export function SynthesisPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Shield className="size-4 shrink-0 text-primary" />
-            Gate G4: Approve the pyramid structure before building slides
+            {t("engagement.synthesis.checkpoint")}
           </div>
           <Button
             size="sm"
@@ -395,10 +403,10 @@ export function SynthesisPanel({
               <Shield className="size-4" />
             )}
             {approvingGate
-              ? "Approving..."
+              ? t("engagement.checkpoint.approving")
               : gateApproved
-                ? "G4 Approved"
-                : "Approve G4 and continue"}
+                ? t("engagement.checkpoint.approved")
+                : t("engagement.checkpoint.approveAndContinue")}
           </Button>
         </div>
       </CardContent>
@@ -461,6 +469,7 @@ export function CommunicationPanel({
   engagementId: Id<"engagements">;
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
 }) {
+  const { t, formatNumber } = useLanguage();
   const [slides, setSlides] = useState(() =>
     parseCommunicationSlides(engagement.communicationData),
   );
@@ -493,7 +502,9 @@ export function CommunicationPanel({
     } catch (err) {
       setSaveStatus("unsaved");
       setError(
-        err instanceof Error ? err.message : "Could not save slide changes.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.communication.couldNotSaveSlides"),
       );
     }
   };
@@ -504,13 +515,17 @@ export function CommunicationPanel({
     try {
       const result = await generateSlidesAction({ engagementId });
       if (!result.success) {
-        throw new Error(result.error ?? "Could not generate the slides.");
+        throw new Error(
+          result.error ?? t("engagement.communication.couldNotGenerateSlides"),
+        );
       }
       // Server saved communicationData; the engagement query refreshes it.
       setSaveStatus("saved");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not generate the slides.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.communication.couldNotGenerateSlides"),
       );
     } finally {
       setGenerating(false);
@@ -538,7 +553,9 @@ export function CommunicationPanel({
       });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not approve Gate G5.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.checkpoint.couldNotApprove"),
       );
     } finally {
       setApprovingGate(false);
@@ -549,13 +566,10 @@ export function CommunicationPanel({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <FileBarChart className="size-5 text-primary" /> Communication — Slide
-          Builder
+          <FileBarChart className="size-5 text-primary" />{" "}
+          {t("engagement.communication.title")}
         </CardTitle>
-        <CardDescription>
-          Build the deck with consulting slide grammar: action title ≤14 words +
-          body + sources
-        </CardDescription>
+        <CardDescription>{t("engagement.communication.desc")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <Button
@@ -569,25 +583,27 @@ export function CommunicationPanel({
             <Sparkles className="size-4" />
           )}
           {generating
-            ? "Generating slides..."
+            ? t("engagement.communication.generatingSlides")
             : slides.length > 0
-              ? "Regenerate Slide Deck"
-              : "Generate Slide Deck"}
+              ? t("engagement.communication.regenerateDeck")
+              : t("engagement.communication.generateDeck")}
         </Button>
         {error && <p className="text-sm text-destructive">{error}</p>}
         {slides.length > 0 && (
           <p className="text-xs text-muted-foreground" aria-live="polite">
             {saveStatus === "saving"
-              ? "Saving slide changes..."
+              ? t("engagement.communication.savingSlides")
               : saveStatus === "saved"
-                ? "Slide changes saved"
-                : "Unsaved slide changes"}
+                ? t("engagement.communication.slidesSaved")
+                : t("engagement.communication.slidesUnsaved")}
           </p>
         )}
         {slides.map((slide, index) => (
           <div key={index} className="space-y-3 rounded-lg border p-4">
             <div className="text-xs font-semibold text-muted-foreground">
-              Slide {index + 1}
+              {t("engagement.communication.slideNumber", {
+                number: formatNumber(index + 1),
+              })}
             </div>
             <TextareaWithMic
               value={slide.title}
@@ -596,7 +612,7 @@ export function CommunicationPanel({
               }
               onTranscription={text => updateSlide(index, { title: text })}
               onBlur={() => void persistSlides(slides)}
-              placeholder="Action title (14 words or fewer)"
+              placeholder={t("engagement.communication.actionTitlePlaceholder")}
               rows={2}
               className="font-semibold"
             />
@@ -607,7 +623,7 @@ export function CommunicationPanel({
               }
               onTranscription={text => updateSlide(index, { body: text })}
               onBlur={() => void persistSlides(slides)}
-              placeholder="Evidence and supporting points"
+              placeholder={t("engagement.communication.bodyPlaceholder")}
               rows={4}
             />
             <TextareaWithMic
@@ -629,7 +645,7 @@ export function CommunicationPanel({
                 })
               }
               onBlur={() => void persistSlides(slides)}
-              placeholder="Sources (one per line)"
+              placeholder={t("engagement.communication.sourcesPlaceholder")}
               rows={2}
               className="text-xs"
             />
@@ -638,7 +654,7 @@ export function CommunicationPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Shield className="size-4 shrink-0 text-primary" />
-            Gate G5: Approve the final deck before export
+            {t("engagement.communication.checkpoint")}
           </div>
           <Button
             size="sm"
@@ -659,10 +675,10 @@ export function CommunicationPanel({
               <Shield className="size-4" />
             )}
             {approvingGate
-              ? "Approving..."
+              ? t("engagement.checkpoint.approving")
               : gateApproved
-                ? "G5 Approved"
-                : "Approve G5 and continue"}
+                ? t("engagement.checkpoint.approved")
+                : t("engagement.checkpoint.approveAndContinue")}
           </Button>
         </div>
       </CardContent>

@@ -22,6 +22,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { parseProblemData } from "../../../convex/problem";
@@ -56,6 +57,7 @@ export function ScopingPanel({
   engagement: EngagementData;
   engagementId: Id<"engagements">;
 }) {
+  const { t, lang } = useLanguage();
   const saved = parseScopingData(engagement.scopingData);
   const savedGates = parseApprovedGates(engagement.gatesApproved);
   const gateOneApproved = savedGates.includes("G1");
@@ -149,19 +151,18 @@ export function ScopingPanel({
         setAnswer(result.answer ?? "");
         setMode("review");
       } else {
-        setError(
-          result.error ??
-            "Failed to infer SCQA. Please try again or enter manually.",
-        );
+        setError(result.error ?? t("engagement.scoping.inferFailed"));
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "An unexpected error occurred.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.scoping.unexpectedError"),
       );
     } finally {
       setInferring(false);
     }
-  }, [problemDescription, inferSCQA, engagementId]);
+  }, [problemDescription, inferSCQA, engagementId, t]);
 
   // ── Reset to problem input ──
   const handleReset = useCallback(() => {
@@ -191,7 +192,9 @@ export function ScopingPanel({
       setApproved(newApproved);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not update Gate G1.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.scoping.couldNotUpdateCheckpoint"),
       );
     } finally {
       setSavingApproval(false);
@@ -203,12 +206,12 @@ export function ScopingPanel({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Target className="size-5 text-primary" />
-          Problem Scoping - SCQA Framework
+          {t("engagement.scoping.title")}
         </CardTitle>
         <CardDescription>
           {mode === "input"
-            ? "Describe your problem in plain words. The AI will structure it using SCQA."
-            : "Review the AI-inferred SCQA below. Edit any field before approving."}
+            ? t("engagement.scoping.descInput")
+            : t("engagement.scoping.descReview")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -238,17 +241,15 @@ export function ScopingPanel({
             <div className="space-y-2">
               <Label className="text-sm font-semibold flex items-center gap-2">
                 <PenLine className="size-4 text-muted-foreground" />
-                Describe your problem or idea
+                {t("engagement.scoping.describe")}
               </Label>
               <TextareaWithMic
                 value={problemDescription}
                 onChange={e => setProblemDescription(e.target.value)}
-                placeholder={
-                  'e.g. "Our B2B SaaS CRM company grew 20% YoY but a competitor launched AI at half our price. We are losing enterprise deals."'
-                }
+                placeholder={t("engagement.scoping.placeholder")}
                 rows={5}
                 className="text-sm"
-                captureOptions={{ language: "en" }}
+                captureOptions={{ language: lang }}
                 onTranscription={text => {
                   setProblemDescription(prev => {
                     const trimmed = prev.trim();
@@ -266,12 +267,13 @@ export function ScopingPanel({
               >
                 {inferring ? (
                   <>
-                    <Loader2 className="size-4 animate-spin" /> Analyzing with
-                    AI...
+                    <Loader2 className="size-4 animate-spin" />{" "}
+                    {t("engagement.scoping.analyzing")}
                   </>
                 ) : (
                   <>
-                    <Sparkles className="size-4" /> Infer SCQA with AI
+                    <Sparkles className="size-4" />{" "}
+                    {t("engagement.scoping.infer")}
                   </>
                 )}
               </Button>
@@ -281,7 +283,7 @@ export function ScopingPanel({
                 onClick={() => setShowManualEntry(true)}
                 className="text-muted-foreground"
               >
-                Enter manually
+                {t("engagement.scoping.enterManually")}
               </Button>
             </div>
           </div>
@@ -291,12 +293,12 @@ export function ScopingPanel({
         {mode === "input" && showManualEntry && (
           <div className="space-y-4">
             <p className="text-xs text-muted-foreground">
-              Fill in the SCQA fields directly.{" "}
+              {t("engagement.scoping.fillDirectly")}{" "}
               <button
                 onClick={() => setShowManualEntry(false)}
                 className="underline text-primary hover:text-primary/80"
               >
-                Or use AI inference
+                {t("engagement.scoping.orAi")}
               </button>
             </p>
             <ScqaFields
@@ -318,7 +320,7 @@ export function ScopingPanel({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-muted-foreground mb-1">
-                      Your original problem:
+                      {t("engagement.scoping.originalProblem")}
                     </p>
                     <p className="text-sm text-muted-foreground line-clamp-3 whitespace-pre-wrap">
                       {problemDescription}
@@ -330,13 +332,13 @@ export function ScopingPanel({
                     onClick={handleReset}
                     className="shrink-0 gap-1.5 text-xs"
                   >
-                    <RotateCcw className="size-3" /> Edit
+                    <RotateCcw className="size-3" /> {t("common.edit")}
                   </Button>
                 </div>
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              AI inferred SCQA structure. Edit any field as needed.
+              {t("engagement.scoping.aiInferred")}
             </p>
             <ScqaFields
               {...{ situation, complication, question, answer }}
@@ -349,7 +351,7 @@ export function ScopingPanel({
           </div>
         )}
 
-        {/* GATE G1 */}
+        {/* Checkpoint */}
         {(mode === "review" || showManualEntry) && (
           <>
             <Separator />
@@ -357,7 +359,7 @@ export function ScopingPanel({
               <div className="flex items-center gap-2">
                 <Shield className="size-4 text-muted-foreground" />
                 <span className="text-sm text-muted-foreground">
-                  Gate G1: Approve problem framing before proceeding
+                  {t("engagement.scoping.checkpoint")}
                 </span>
               </div>
               <Button
@@ -374,10 +376,10 @@ export function ScopingPanel({
                   <Shield className="size-4" />
                 )}
                 {savingApproval
-                  ? "Saving..."
+                  ? t("common.saving")
                   : approved
-                    ? "G1 Approved"
-                    : "Approve G1"}
+                    ? t("engagement.checkpoint.approved")
+                    : t("engagement.scoping.approveCheckpoint")}
               </Button>
             </div>
           </>
@@ -408,6 +410,7 @@ function ScqaFields({
   onAnswerChange: (v: string) => void;
   onBlur: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="grid md:grid-cols-2 gap-4">
       <div className="space-y-2">
@@ -415,7 +418,7 @@ function ScqaFields({
           <span className="size-5 rounded-full bg-info/10 text-info flex items-center justify-center text-xs font-bold">
             S
           </span>
-          Situation
+          {t("engagement.scoping.situation")}
         </Label>
         <TextareaWithMic
           value={situation}
@@ -430,7 +433,7 @@ function ScqaFields({
           <span className="size-5 rounded-full bg-orange-500/10 text-orange-600 flex items-center justify-center text-xs font-bold">
             C
           </span>
-          Complication
+          {t("engagement.scoping.complication")}
         </Label>
         <TextareaWithMic
           value={complication}
@@ -445,7 +448,7 @@ function ScqaFields({
           <span className="size-5 rounded-full bg-violet-500/10 text-violet-600 flex items-center justify-center text-xs font-bold">
             Q
           </span>
-          Question
+          {t("engagement.scoping.question")}
         </Label>
         <TextareaWithMic
           value={question}
@@ -460,7 +463,7 @@ function ScqaFields({
           <span className="size-5 rounded-full bg-success/10 text-success flex items-center justify-center text-xs font-bold">
             A
           </span>
-          Answer (Hypothesis)
+          {t("engagement.scoping.answer")}
         </Label>
         <TextareaWithMic
           value={answer}

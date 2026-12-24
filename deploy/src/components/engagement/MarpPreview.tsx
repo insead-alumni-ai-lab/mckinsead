@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLanguage } from "@/i18n";
 import { buildDeckSlides, deckColors, type MarpDeckInput } from "./marpDeck";
 
 /**
@@ -39,6 +40,7 @@ export async function renderMermaidDiagrams(
 
 /** In-app 16:9 slide preview using the same model as the exports. */
 export function MarpPreview({ input }: { input: MarpDeckInput }) {
+  const { t } = useLanguage();
   const slides = useMemo(() => buildDeckSlides(input), [input]);
   const colors = deckColors(input);
   const [diagrams, setDiagrams] = useState<Map<string, string>>(new Map());
@@ -65,7 +67,9 @@ export function MarpPreview({ input }: { input: MarpDeckInput }) {
   return (
     <div className="space-y-4">
       {loading && (
-        <p className="text-xs text-muted-foreground">Rendering diagrams…</p>
+        <p className="text-xs text-muted-foreground">
+          {t("common.renderingDiagrams")}
+        </p>
       )}
       {slides.map((slide, index) => (
         <div

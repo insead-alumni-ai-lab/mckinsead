@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -59,6 +60,9 @@ export function MemoPanel({
   engagement: EngagementData;
   engagementId: Id<"engagements">;
 }) {
+  // Interface chrome follows the UI language; memo field/section labels
+  // (L.*) and the exported document keep the engagement content language.
+  const { t } = useLanguage();
   const generateMemo = useAction(api.memoAi.generateMemo);
   const saveStageData = useMutation(api.engagements.saveStageData);
   const stored = parseMemoData(engagement.memoData);
@@ -92,7 +96,7 @@ export function MemoPanel({
     try {
       const result = await generateMemo({ engagementId });
       if (!result.success || !result.memo) {
-        setError(result.error ?? "Memo generation failed.");
+        setError(result.error ?? t("panels.memoFailed"));
       } else {
         setMemo(result.memo as DecisionMemo);
       }
@@ -178,13 +182,13 @@ ${section(L.nextSteps, list(memo.nextSteps.map(s => `${s.action} (${L.owner}: ${
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <FileText className="size-5 text-primary" /> {L.title}
+          <FileText className="size-5 text-primary" /> {t("panels.memoTitle")}
         </CardTitle>
-        <CardDescription>{L.intro}</CardDescription>
+        <CardDescription>{t("panels.memoIntro")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!hasWork && !memo && (
-          <p className="text-sm text-warning">{L.needWork}</p>
+          <p className="text-sm text-warning">{t("panels.memoNeedWork")}</p>
         )}
         <Button
           className="gap-2"
@@ -196,7 +200,11 @@ ${section(L.nextSteps, list(memo.nextSteps.map(s => `${s.action} (${L.owner}: ${
           ) : (
             <Sparkles className="size-4" />
           )}
-          {busy ? L.generating : memo ? L.regenerate : L.generate}
+          {busy
+            ? t("panels.memoGenerating")
+            : memo
+              ? t("common.regenerate")
+              : t("panels.memoGenerate")}
         </Button>
         {error && (
           <p className="text-sm text-destructive" role="alert">
@@ -206,7 +214,9 @@ ${section(L.nextSteps, list(memo.nextSteps.map(s => `${s.action} (${L.owner}: ${
 
         {memo && (
           <div className="space-y-4">
-            <p className="text-xs text-muted-foreground">{L.editHint}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("panels.memoEditHint")}
+            </p>
             <div className="space-y-2">
               <Label>{L.title}</Label>
               <Input
@@ -325,7 +335,7 @@ ${section(L.nextSteps, list(memo.nextSteps.map(s => `${s.action} (${L.owner}: ${
                 onClick={() => void save()}
               >
                 {saved ? <Check className="size-4" /> : null}
-                {saved ? L.saved : L.save}
+                {saved ? t("panels.savedCheck") : t("panels.saveChanges")}
               </Button>
               <Button
                 variant="outline"
@@ -337,10 +347,10 @@ ${section(L.nextSteps, list(memo.nextSteps.map(s => `${s.action} (${L.owner}: ${
                 ) : (
                   <Copy className="size-4" />
                 )}
-                {copied ? L.copied : L.copy}
+                {copied ? t("panels.copiedCheck") : t("panels.memoCopy")}
               </Button>
               <Button variant="outline" className="gap-2" onClick={print}>
-                <Printer className="size-4" /> {L.print}
+                <Printer className="size-4" /> {t("common.print")}
               </Button>
             </div>
           </div>
