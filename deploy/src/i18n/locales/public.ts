@@ -1,8 +1,8 @@
 export const publicNs = {
   en: {
     "public.heroBadge": "For founders and executives",
-    "public.heroTitleLead": "A consultant's discipline,",
-    "public.heroTitleAccent": "without the consultant",
+    "public.heroTitleLead": "Most people can't describe the problem.",
+    "public.heroTitleAccent": "We make it clear, then decidable.",
     "public.heroSubtitle":
       "mckinsead walks you through a real strategy decision step by step — frame the problem, test your assumptions, and finish with a board-ready deck. Start with a free trial, cloud AI included; the Founder plan is €49/month.",
     "public.startFreeTrial": "Start free trial",
@@ -82,6 +82,77 @@ export const publicNs = {
     "public.ctaTitle": "Ready to decide with confidence?",
     "public.ctaDesc":
       "Explore the sample engagement, then run your own decision — free to start.",
+    "public.heroMicroTrust":
+      "3 engagements free · Cloud AI included · No API key needed",
+    "public.seeHowItWorks": "See how it works",
+    "public.scqCardTitle": "Your problem, made clear",
+    "public.scqCardSample": "Sample",
+    "public.scqSituation": "Situation",
+    "public.scqSituationText":
+      "Growth has stalled for two quarters while costs keep rising.",
+    "public.scqComplications": "Complications",
+    "public.scqComplicationsText":
+      "Cash allows one big bet, not three. The team disagrees on which.",
+    "public.scqQuestions": "Key questions",
+    "public.scqQuestionsText":
+      "Where is growth cheapest? What evidence would change our mind?",
+    "public.journeyTitle": "From a messy problem to a decision you can defend",
+    "public.journeyDesc":
+      "The same discipline a strategy firm would bring, in one guided run. You approve every big call; the AI does the structuring, research and drafting.",
+    "public.journey1Title": "Guided interview",
+    "public.journey1Desc":
+      "Describe your situation in your own words. We ask the 3–4 questions a consultant would ask first — “I don't know” is a valid answer.",
+    "public.journey2Title": "A clear problem",
+    "public.journey2Desc":
+      "Your situation is reformulated as Situation / Complications / Key questions. You edit and confirm it before anything else happens.",
+    "public.journey3Title": "Autopilot with evidence",
+    "public.journey3Desc":
+      "Frameworks, hypotheses and analysis run for you, grounded in web research and your documents. Sourced claims are cited; estimates are labelled.",
+    "public.journey4Title": "Partner review",
+    "public.journey4Desc":
+      "Before you present, a red team attacks your recommendation: fragile assumptions, blind spots, and the toughest board questions — with answers.",
+    "public.journey5Title": "Deck and one-page memo",
+    "public.journey5Desc":
+      "A board-ready PowerPoint (or PDF/HTML) and a decision memo you can send to a co-founder or board the same day.",
+    "public.journey6Title": "90-day plan and committee",
+    "public.journey6Desc":
+      "Initiatives, milestones and KPIs, then a weekly steering pack so the decision turns into execution.",
+    "public.templatesTitle": "Start from the decision you actually face",
+    "public.templatesDesc":
+      "Eight decision templates with the right starter questions, frameworks and evidence checklist pre-selected.",
+    "public.pricingTitle": "Simple pricing",
+    "public.pricingDesc":
+      "Start free. Pay only when deciding often is worth €49 a month.",
+    "public.planFreeName": "Free trial",
+    "public.planFreePrice": "€0",
+    "public.planFounderPrice": "€49",
+    "public.perMonth": "/month",
+    "public.planFounderFeature3":
+      "Partner review, decision memo and 90-day plan",
+    "public.planFounderFeature4":
+      "Share with co-founders and board, email invites included",
+    "public.faqTitle": "Questions founders ask us",
+    "public.faq1Q": "I can't describe my problem clearly. Is this for me?",
+    "public.faq1A":
+      "Yes — that is exactly where mckinsead starts. A short guided interview helps you say it, then we reformulate it as Situation / Complications / Key questions for you to confirm.",
+    "public.faq2Q": "Do I need a consulting background or an API key?",
+    "public.faq2A":
+      "Neither. Frameworks are explained in plain language as you go, and cloud AI is included in the free trial and the Founder plan. Bringing your own API key is optional.",
+    "public.faq3Q": "Where do the numbers come from?",
+    "public.faq3A":
+      "From sources you attach and web research you trigger, cited as [S1], [S2]… Anything without a source is labelled an estimate, and data gaps are named rather than filled with invented figures.",
+    "public.faq4Q": "What do I walk away with?",
+    "public.faq4A":
+      "A board-ready deck (PowerPoint, PDF or HTML), a one-page decision memo, a partner-review of the weak points, and a 90-day action plan with KPIs and a weekly steering pack.",
+    "public.faq5Q": "Can I share it with my co-founder or board?",
+    "public.faq5A":
+      "Yes. Invite people by email as viewer, commenter or editor. They see exactly the engagement you share, nothing else.",
+    "public.faq6Q": "What does the free trial include, and can I cancel?",
+    "public.faq6A":
+      "Three full engagements with cloud AI included — enough to take a real decision to a deck. The Founder plan is €49/month and you can cancel anytime.",
+    "public.metaTitle": "mckinsead — a clear problem, a defensible decision",
+    "public.metaDescription":
+      "For founders and executives: guided interview, Situation / Complications / Key questions, evidence-cited analysis, partner review, board-ready deck and a 90-day plan. 3 engagements free, then €49/month.",
     "public.welcomeBack": "Welcome back",
     "public.loginSubtitle": "Sign in to your account to continue",
     "public.noAccount": "Don't have an account?",
@@ -167,8 +238,9 @@ export const publicNs = {
   },
   fr: {
     "public.heroBadge": "Pour les fondateurs et les dirigeants",
-    "public.heroTitleLead": "La rigueur d'un consultant,",
-    "public.heroTitleAccent": "sans le consultant",
+    "public.heroTitleLead":
+      "La plupart des gens ne savent pas décrire le problème.",
+    "public.heroTitleAccent": "Nous le rendons clair, puis décidable.",
     "public.heroSubtitle":
       "mckinsead vous guide pas à pas dans une vraie décision stratégique : cadrez le problème, testez vos hypothèses et terminez avec un deck prêt pour votre conseil. Commencez par l'essai gratuit, IA cloud incluse ; l'offre Fondateur est à €49/mois.",
     "public.startFreeTrial": "Commencer l'essai gratuit",
@@ -252,6 +324,80 @@ export const publicNs = {
     "public.ctaTitle": "Prêt à décider en toute confiance ?",
     "public.ctaDesc":
       "Explorez la mission d'exemple, puis traitez votre propre décision — gratuit pour commencer.",
+    "public.heroMicroTrust":
+      "3 missions gratuites · IA cloud incluse · Aucune clé API requise",
+    "public.seeHowItWorks": "Voir comment ça marche",
+    "public.scqCardTitle": "Votre problème, rendu clair",
+    "public.scqCardSample": "Exemple",
+    "public.scqSituation": "Situation",
+    "public.scqSituationText":
+      "La croissance stagne depuis deux trimestres pendant que les coûts augmentent.",
+    "public.scqComplications": "Complications",
+    "public.scqComplicationsText":
+      "La trésorerie permet un gros pari, pas trois. L'équipe n'est pas d'accord sur lequel.",
+    "public.scqQuestions": "Questions clés",
+    "public.scqQuestionsText":
+      "Où la croissance coûte-t-elle le moins cher ? Quelle preuve nous ferait changer d'avis ?",
+    "public.journeyTitle": "D'un problème flou à une décision défendable",
+    "public.journeyDesc":
+      "La même rigueur qu'un cabinet de stratégie, en un parcours guidé. Vous validez chaque grande décision ; l'IA structure, recherche et rédige.",
+    "public.journey1Title": "Interview guidé",
+    "public.journey1Desc":
+      "Décrivez votre situation avec vos mots. Nous posons les 3–4 questions qu'un consultant poserait d'abord — « je ne sais pas » est une réponse valable.",
+    "public.journey2Title": "Un problème clair",
+    "public.journey2Desc":
+      "Votre situation est reformulée en Situation / Complications / Questions clés. Vous l'éditez et la validez avant toute autre étape.",
+    "public.journey3Title": "Pilote automatique étayé",
+    "public.journey3Desc":
+      "Cadres d'analyse, hypothèses et analyse avancent pour vous, à partir de la recherche web et de vos documents. Les affirmations sourcées sont citées ; les estimations sont signalées.",
+    "public.journey4Title": "Revue partner",
+    "public.journey4Desc":
+      "Avant de présenter, une red team attaque votre recommandation : hypothèses fragiles, angles morts et questions les plus dures du conseil — avec les réponses.",
+    "public.journey5Title": "Deck et mémo une page",
+    "public.journey5Desc":
+      "Un PowerPoint prêt pour votre conseil (ou PDF/HTML) et un mémo de décision à envoyer le jour même à un associé ou à votre conseil.",
+    "public.journey6Title": "Plan 90 jours et comité",
+    "public.journey6Desc":
+      "Initiatives, jalons et KPI, puis un pack de pilotage hebdomadaire pour transformer la décision en exécution.",
+    "public.templatesTitle":
+      "Partez de la décision que vous affrontez vraiment",
+    "public.templatesDesc":
+      "Huit templates de décision avec les bonnes questions de démarrage, cadres d'analyse et checklist de preuves pré-sélectionnés.",
+    "public.pricingTitle": "Un prix simple",
+    "public.pricingDesc":
+      "Commencez gratuitement. Ne payez que lorsque décider souvent vaut 49 € par mois.",
+    "public.planFreeName": "Essai gratuit",
+    "public.planFreePrice": "0 €",
+    "public.planFounderPrice": "49 €",
+    "public.perMonth": "/mois",
+    "public.planFounderFeature3":
+      "Revue partner, mémo de décision et plan 90 jours",
+    "public.planFounderFeature4":
+      "Partage avec associés et conseil, invitations e-mail incluses",
+    "public.faqTitle": "Les questions que les fondateurs nous posent",
+    "public.faq1Q":
+      "Je n'arrive pas à décrire mon problème clairement. C'est pour moi ?",
+    "public.faq1A":
+      "Oui — c'est exactement là que mckinsead commence. Un court interview guidé vous aide à le dire, puis nous le reformulons en Situation / Complications / Questions clés, à valider par vous.",
+    "public.faq2Q": "Faut-il un parcours en conseil ou une clé API ?",
+    "public.faq2A":
+      "Ni l'un ni l'autre. Les cadres d'analyse sont expliqués en langage clair au fil du parcours, et l'IA cloud est incluse dans l'essai gratuit et l'offre Fondateur. Votre propre clé API reste optionnelle.",
+    "public.faq3Q": "D'où viennent les chiffres ?",
+    "public.faq3A":
+      "Des sources que vous joignez et de la recherche web que vous lancez, citées [S1], [S2]… Tout ce qui n'a pas de source est signalé comme estimation, et les lacunes de données sont nommées plutôt que comblées par des chiffres inventés.",
+    "public.faq4Q": "Avec quoi je repars ?",
+    "public.faq4A":
+      "Un deck prêt pour votre conseil (PowerPoint, PDF ou HTML), un mémo de décision d'une page, une revue partner des points faibles et un plan d'action 90 jours avec KPI et pack de pilotage hebdomadaire.",
+    "public.faq5Q": "Puis-je partager avec mon associé ou mon conseil ?",
+    "public.faq5A":
+      "Oui. Invitez par e-mail en lecteur, commentateur ou éditeur. Ils voient exactement la mission partagée, rien d'autre.",
+    "public.faq6Q": "Que comprend l'essai gratuit, et puis-je annuler ?",
+    "public.faq6A":
+      "Trois missions complètes avec IA cloud incluse — de quoi mener une vraie décision jusqu'au deck. L'offre Fondateur est à 49 €/mois et annulable à tout moment.",
+    "public.metaTitle":
+      "mckinsead — un problème clair, une décision défendable",
+    "public.metaDescription":
+      "Pour fondateurs et dirigeants : interview guidé, Situation / Complications / Questions clés, analyse citée, revue partner, deck prêt pour le conseil et plan 90 jours. 3 missions gratuites, puis 49 €/mois.",
     "public.welcomeBack": "Bon retour",
     "public.loginSubtitle": "Connectez-vous à votre compte pour continuer",
     "public.noAccount": "Vous n'avez pas de compte ?",
