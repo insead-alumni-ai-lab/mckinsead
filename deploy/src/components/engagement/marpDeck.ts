@@ -49,11 +49,11 @@ export interface DeckSlide {
 
 const THEMES = {
   navy: {
-    primary: "#1a237e",
-    accent: "#c6a15b",
-    bg: "#f7f8fc",
-    text: "#172033",
-    muted: "#697386",
+    primary: "#0c3b3c",
+    accent: "#a9823f",
+    bg: "#faf8f2",
+    text: "#1c2422",
+    muted: "#5f6b67",
   },
   minimal: {
     primary: "#212121",
