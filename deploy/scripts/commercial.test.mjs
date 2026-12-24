@@ -48,12 +48,19 @@ test("account deletion cascades and export redacts API keys", () => {
   assert.match(users, /api\.stripe\.com\/v1\/subscriptions/);
 });
 
-test("legal pages FR/EN with placeholders and real pricing", () => {
+test("legal pages FR/EN with completed company info and real pricing", () => {
   assert.match(legal, /49 € par mois/);
   assert.match(legal, /€49 per month/);
   assert.match(legal, /3 engagements/);
-  assert.match(legal, /À COMPLÉTER/);
-  assert.match(legal, /TO COMPLETE/);
+  assert.doesNotMatch(legal, /À COMPLÉTER|TO COMPLETE|À CONFIRMER|TO CONFIRM/);
+  assert.match(legal, /Hotep Conseil, SARL unipersonnelle \(EURL\) au capital de 3 000 euros/);
+  assert.match(legal, /share capital of €3,000/);
+  assert.match(legal, /SIRET 85061083300020/);
+  assert.match(legal, /66 avenue des Champs-Élysées, 75008 Paris/);
+  assert.match(legal, /FR64850610833/);
+  assert.match(legal, /Yawo Kpotufe/);
+  assert.match(legal, /Vercel Inc\., 440 N Barranca Ave #4133, Covina, CA 91723/);
+  assert.match(legal, /Convex, Inc\., 444 DeHaro Street, Suite 218, San Francisco, CA 94107/);
   assert.match(legal, /info@mckinsead\.com/);
   for (const route of ["/cgv", "/confidentialite", "/mentions-legales", "/terms", "/privacy", "/legal"]) {
     assert.match(app, new RegExp(`path="${route}"`));
