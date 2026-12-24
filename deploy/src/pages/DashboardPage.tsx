@@ -38,6 +38,7 @@ import { useLanguage } from "@/i18n";
 import {
   byRecentActivity,
   checkInDue,
+  committeeInfo,
   decisionReasons,
   lastActivityAt,
 } from "@/lib/cockpit";
@@ -954,6 +955,7 @@ export function DashboardPage() {
                       const next = nextMilestone(data.plan);
                       const progress = planProgress(data.plan);
                       const due = checkInDue(data, now);
+                      const committee = committeeInfo(eng, now);
                       return (
                         <button
                           key={eng._id}
@@ -1003,6 +1005,30 @@ export function DashboardPage() {
                                   })}
                                 </Badge>
                               ) : null}
+                              {committee.overdue ? (
+                                <Badge
+                                  variant="outline"
+                                  className="border-destructive/40 text-destructive"
+                                >
+                                  {t("dashboard.committeeOverdue")}
+                                </Badge>
+                              ) : committee.nextAt ? (
+                                <Badge variant="outline">
+                                  {t("dashboard.committeeNext", {
+                                    date: formatDate(committee.nextAt, {
+                                      month: "short",
+                                      day: "numeric",
+                                    }),
+                                  })}
+                                </Badge>
+                              ) : null}
+                              {committee.openCount > 0 && (
+                                <Badge variant="outline">
+                                  {t("dashboard.openDecisions", {
+                                    count: formatNumber(committee.openCount),
+                                  })}
+                                </Badge>
+                              )}
                             </span>
                           </span>
                           {due.dueCount > 0 && (

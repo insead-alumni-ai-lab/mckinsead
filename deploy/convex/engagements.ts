@@ -455,6 +455,7 @@ export const saveStageData = mutation({
     memoData: v.optional(v.string()),
     reviewData: v.optional(v.string()),
     planData: v.optional(v.string()),
+    committeeData: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
     const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
@@ -482,6 +483,9 @@ export const saveStageData = mutation({
     // Plan edits/check-ins never invalidate gates; staleness vs the
     // recommendation is flagged via the fingerprint in planData.
     if (data.planData !== undefined) patch.planData = data.planData;
+    // Committee edits/decisions/history never invalidate gates.
+    if (data.committeeData !== undefined)
+      patch.committeeData = data.committeeData;
 
     const invalidated = new Set<string>();
     if (
@@ -634,6 +638,7 @@ export const clone = mutation({
       memoData: eng.memoData,
       reviewData: eng.reviewData,
       planData: eng.planData,
+      committeeData: eng.committeeData,
     });
 
     // Clone framework data

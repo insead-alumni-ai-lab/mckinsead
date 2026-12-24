@@ -13,6 +13,12 @@ import {
   parseActionPlanData,
 } from "../../convex/actionPlan";
 import { parsePartnerReviewData } from "../../convex/partnerReview";
+import {
+  isCommitteeOverdue,
+  nextCommitteeAt,
+  openDecisions,
+  parseSteeringData,
+} from "../../convex/steering";
 
 export const CHECK_IN_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -30,6 +36,7 @@ export interface CockpitEngagement {
   communicationData?: string | null;
   reviewData?: string | null;
   planData?: string | null;
+  committeeData?: string | null;
 }
 
 export interface CheckInDue {
@@ -69,7 +76,28 @@ export type DecisionReason =
   | "review_not_ready"
   | "review_fixes"
   | "checkpoint"
-  | "blocked";
+  | "blocked"
+  | "committee_overdue"
+  | "open_decisions";
+
+export interface CommitteeInfo {
+  nextAt: number | null;
+  overdue: boolean;
+  openCount: number;
+}
+
+/** Steering committee state for dashboard surfacing (sprint 20). */
+export function committeeInfo(
+  eng: CockpitEngagement,
+  now: number,
+): CommitteeInfo {
+  const data = parseSteeringData(eng.committeeData);
+  return {
+    nextAt: nextCommitteeAt(data),
+    overdue: isCommitteeOverdue(data, now),
+    openCount: openDecisions(data).length,
+  };
+}
 
 const STAGE_GATE: Record<
   string,
@@ -112,6 +140,9 @@ export function decisionReasons(eng: CockpitEngagement): DecisionReason[] {
   const plan = parseActionPlanData(eng.planData);
   if (plan?.plan.initiatives.some(i => i.status === "blocked"))
     reasons.push("blocked");
+  const committee = committeeInfo(eng, Date.now());
+  if (committee.overdue) reasons.push("committee_overdue");
+  else if (committee.openCount > 0) reasons.push("open_decisions");
   const stageGate = STAGE_GATE[eng.stage];
   if (
     stageGate &&
@@ -134,6 +165,13 @@ export function lastActivityAt(eng: CockpitEngagement): number {
   const review = parsePartnerReviewData(eng.reviewData);
   if (review) {
     latest = Math.max(latest, review.generatedAt, review.editedAt ?? 0);
+  }
+  const committee = parseSteeringData(eng.committeeData);
+  if (committee) {
+    latest = Math.max(latest, committee.editedAt ?? 0);
+    for (const record of committee.history) {
+      latest = Math.max(latest, record.at);
+    }
   }
   return latest;
 }
