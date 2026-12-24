@@ -41,6 +41,7 @@ export interface EngagementData {
   memoData?: string | null;
   reviewData?: string | null;
   planData?: string | null;
+  committeeData?: string | null;
 }
 
 export function parseApprovedGates(value?: string | null): string[] {

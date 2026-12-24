@@ -84,6 +84,7 @@ const schema = defineSchema({
     memoData: v.optional(v.string()), // JSON one-page decision memo (sprint 12)
     reviewData: v.optional(v.string()), // JSON partner review / red team (sprint 14)
     planData: v.optional(v.string()), // JSON 90-day action plan + KPI check-ins (sprint 15)
+    committeeData: v.optional(v.string()), // JSON steering committee pack (sprint 20)
   }).index("by_userId", ["userId"]),
 
   // AI-generated framework data per engagement
