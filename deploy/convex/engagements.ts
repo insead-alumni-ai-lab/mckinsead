@@ -453,6 +453,7 @@ export const saveStageData = mutation({
     problemData: v.optional(v.string()),
     interviewData: v.optional(v.string()),
     memoData: v.optional(v.string()),
+    reviewData: v.optional(v.string()),
   },
   handler: async (ctx, { id, ...data }) => {
     const access = await requireEngagementAccess(ctx, id, ["owner", "editor"]);
@@ -474,6 +475,9 @@ export const saveStageData = mutation({
       patch.interviewData = data.interviewData;
     // Memo edits never invalidate gates: it is an output document.
     if (data.memoData !== undefined) patch.memoData = data.memoData;
+    // Review edits never invalidate gates; staleness vs upstream
+    // work is flagged via the fingerprint stored in reviewData.
+    if (data.reviewData !== undefined) patch.reviewData = data.reviewData;
 
     const invalidated = new Set<string>();
     if (
@@ -624,6 +628,7 @@ export const clone = mutation({
       problemData: eng.problemData,
       interviewData: eng.interviewData,
       memoData: eng.memoData,
+      reviewData: eng.reviewData,
     });
 
     // Clone framework data
