@@ -34,9 +34,9 @@ const PLANS = [
     price: "€0",
     period: "to start",
     icon: Sparkles,
-    color: "text-emerald-500",
-    borderColor: "border-emerald-500/50",
-    bgColor: "bg-emerald-500/5",
+    color: "text-success",
+    borderColor: "border border-success/40",
+    bgColor: "bg-success/5",
     features: [
       "3 strategy engagements included",
       "Enough to take one decision all the way to a board-ready deck",
@@ -54,9 +54,9 @@ const PLANS = [
     price: "€49",
     period: "/month",
     icon: Cloud,
-    color: "text-blue-500",
-    borderColor: "border-blue-500/30",
-    bgColor: "bg-blue-500/5",
+    color: "text-info",
+    borderColor: "border border-info/40",
+    bgColor: "bg-info/5",
     features: [
       "Effectively unlimited engagements",
       "Cloud AI included — or use your own API key if you prefer",
@@ -147,13 +147,13 @@ export function OnboardingPage() {
               key={plan.id}
               className={cn(
                 "relative flex flex-col transition-all hover:shadow-lg",
-                plan.popular && "ring-2 ring-blue-500 shadow-lg scale-[1.02]",
+                plan.popular && "ring-2 ring-info/40 shadow-lg scale-[1.02]",
                 plan.borderColor,
               )}
             >
               {plan.popular && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge className="bg-blue-500 text-white hover:bg-blue-600 gap-1">
+                  <Badge className="bg-info text-white hover:bg-info gap-1">
                     <Zap className="size-3" />
                     Most Popular
                   </Badge>

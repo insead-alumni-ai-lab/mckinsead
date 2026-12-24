@@ -22,7 +22,7 @@ const WORKFLOW_STEPS = [
     icon: Target,
     label: "Scope",
     desc: "Say what decision you face, in plain words",
-    color: "text-blue-500",
+    color: "text-info",
   },
   {
     icon: Search,
@@ -58,7 +58,7 @@ const WORKFLOW_STEPS = [
     icon: CheckCircle2,
     label: "Export",
     desc: "Board-ready deck",
-    color: "text-green-500",
+    color: "text-success",
   },
 ];
 
@@ -155,7 +155,7 @@ export function LandingPage() {
             {WORKFLOW_STEPS.map((step, i) => (
               <Card
                 key={step.label}
-                className="text-center border-none shadow-sm"
+                className="text-center border border-none shadow-sm"
               >
                 <CardContent className="pt-6 pb-4">
                   <div className="flex items-center justify-center mb-3">
@@ -252,7 +252,7 @@ export function LandingPage() {
                 <span className="text-sm font-semibold">
                   Northwind Coffee — sample deck
                 </span>
-                <span className="text-[11px] font-medium rounded-full border px-2 py-0.5">
+                <span className="text-xs font-medium rounded-full border px-2 py-0.5">
                   Sample
                 </span>
               </div>
@@ -323,7 +323,7 @@ export function LandingPage() {
                 desc: "Assumptions and data gaps are labelled, so you know what still needs checking.",
               },
             ].map(p => (
-              <Card key={p.title} className="border-none shadow-sm">
+              <Card key={p.title} className="border border-none shadow-sm">
                 <CardContent className="pt-6">
                   <p.icon className="size-8 text-primary mb-3" />
                   <h3 className="font-semibold mb-1">{p.title}</h3>

@@ -49,7 +49,7 @@ const TEMPLATES = [
       "Should we enter the target market and what would be the optimal entry strategy?",
     frameworks: ["PESTEL", "Porter 5", "SWOT", "Ansoff"],
     icon: Globe,
-    color: "text-blue-500",
+    color: "text-info",
   },
   {
     title: "Portfolio Optimization",
@@ -76,7 +76,7 @@ const TEMPLATES = [
       "How should we transform our operations and customer experience through digital technologies?",
     frameworks: ["SWOT", "Value Chain", "PESTEL"],
     icon: Zap,
-    color: "text-cyan-500",
+    color: "text-info",
   },
   {
     title: "M&A Due Diligence",
@@ -85,7 +85,7 @@ const TEMPLATES = [
       "Should we acquire the target company and what synergies can we capture?",
     frameworks: ["SWOT", "Porter 5", "BCG", "Value Chain"],
     icon: Building2,
-    color: "text-emerald-500",
+    color: "text-success",
   },
   {
     title: "Competitive Response",
@@ -94,7 +94,7 @@ const TEMPLATES = [
       "How should we respond to competitive threats to defend and grow our market position?",
     frameworks: ["Porter 5", "SWOT", "PESTEL", "Ansoff"],
     icon: AlertTriangle,
-    color: "text-amber-500",
+    color: "text-warning",
   },
 ];
 
@@ -292,13 +292,13 @@ export function DashboardPage() {
 
   const stageColor = (stage: string) => {
     const colors: Record<string, string> = {
-      scoping: "bg-blue-500/10 text-blue-600",
+      scoping: "bg-info/10 text-info",
       frameworks: "bg-indigo-500/10 text-indigo-600",
       hypothesis: "bg-violet-500/10 text-violet-600",
       analysis: "bg-purple-500/10 text-purple-600",
       synthesis: "bg-fuchsia-500/10 text-fuchsia-600",
       communication: "bg-pink-500/10 text-pink-600",
-      export: "bg-green-500/10 text-green-600",
+      export: "bg-success/10 text-success",
     };
     return colors[stage] || "bg-muted text-muted-foreground";
   };
@@ -321,16 +321,16 @@ export function DashboardPage() {
             deck
           </p>
         </div>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           {/* Session counter badge */}
           {subscription && (
             <div
               className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border ${
                 isAtLimit
-                  ? "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-400"
+                  ? "border border-destructive/40 bg-destructive/10 text-destructive border border-destructive/40 bg-destructive text-destructive"
                   : sessionsRemaining <= 2
-                    ? "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400"
-                    : "border-border bg-muted/50 text-muted-foreground"
+                    ? "border border-warning/40 bg-warning/10 text-warning border border-warning/40 bg-warning text-warning"
+                    : "border border-border bg-muted/50 text-muted-foreground"
               }`}
             >
               <Zap className="size-3.5" />
@@ -366,8 +366,11 @@ export function DashboardPage() {
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label>Your decision or problem *</Label>
+                  <Label htmlFor="autopilot-problem">
+                    Your decision or problem *
+                  </Label>
                   <TextareaWithMic
+                    id="autopilot-problem"
                     placeholder="Tell it as it comes, in French or English. e.g. Growth has stalled for two quarters, a competitor cut prices, I don't know whether to follow or move upmarket…"
                     value={autopilotProblem}
                     onChange={e => setAutopilotProblem(e.target.value)}
@@ -375,18 +378,20 @@ export function DashboardPage() {
                     rows={3}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Company *</Label>
+                    <Label htmlFor="autopilot-company">Company *</Label>
                     <Input
+                      id="autopilot-company"
                       placeholder="e.g., Acme Corp"
                       value={company}
                       onChange={e => setCompany(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Industry</Label>
+                    <Label htmlFor="autopilot-industry">Industry</Label>
                     <Input
+                      id="autopilot-industry"
                       placeholder="e.g., B2B software"
                       value={industry}
                       onChange={e => setIndustry(e.target.value)}
@@ -438,42 +443,49 @@ export function DashboardPage() {
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label>Company Name *</Label>
+                  <Label htmlFor="create-company">Company Name *</Label>
                   <Input
+                    id="create-company"
                     placeholder="e.g., Acme Corp"
                     value={company}
                     onChange={e => setCompany(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Industry *</Label>
+                  <Label htmlFor="create-industry">Industry *</Label>
                   <Input
+                    id="create-industry"
                     placeholder="e.g., Consumer Electronics"
                     value={industry}
                     onChange={e => setIndustry(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Your situation / problem, in your own words</Label>
+                  <Label htmlFor="create-question">
+                    Your situation / problem, in your own words
+                  </Label>
                   <TextareaWithMic
+                    id="create-question"
                     placeholder="e.g. Sales are flat, a competitor is cheaper, should we expand into Europe or defend home first? (French or English)"
                     value={question}
                     onChange={e => setQuestion(e.target.value)}
                     onTranscription={t => setQuestion(t)}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Geographies</Label>
+                    <Label htmlFor="create-geographies">Geographies</Label>
                     <Input
+                      id="create-geographies"
                       placeholder="e.g., US, Europe, APAC"
                       value={geos}
                       onChange={e => setGeos(e.target.value)}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Key Competitors</Label>
+                    <Label htmlFor="create-competitors">Key Competitors</Label>
                     <Input
+                      id="create-competitors"
                       placeholder="e.g., CompetitorA, B"
                       value={competitors}
                       onChange={e => setCompetitors(e.target.value)}
@@ -500,16 +512,16 @@ export function DashboardPage() {
 
       {/* Session limit banner */}
       {isAtLimit && subscription && (
-        <Card className="border-red-300 dark:border-red-800 bg-red-50/50 dark:bg-red-950/30">
+        <Card className="border border-destructive/40 bg-destructive/10">
           <CardContent className="flex items-center gap-4 py-4">
-            <div className="rounded-full bg-red-100 dark:bg-red-900 p-2.5">
-              <AlertTriangle className="size-5 text-red-600 dark:text-red-400" />
+            <div className="rounded-full bg-destructive/10 p-2.5">
+              <AlertTriangle className="size-5 text-destructive" />
             </div>
             <div className="flex-1">
-              <p className="font-semibold text-red-800 dark:text-red-300">
+              <p className="font-semibold text-destructive">
                 Engagement limit reached
               </p>
-              <p className="text-sm text-red-600 dark:text-red-400">
+              <p className="text-sm text-destructive">
                 You've used all {sessionsLimit} engagement
                 {sessionsLimit !== 1 ? "s" : ""}{" "}
                 {subscription.plan === "free"
@@ -537,7 +549,7 @@ export function DashboardPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-red-500" />
+              <AlertTriangle className="size-5 text-destructive" />
               Engagement Limit Reached
             </DialogTitle>
             <DialogDescription>{limitMessage}</DialogDescription>
@@ -622,7 +634,7 @@ export function DashboardPage() {
                   consultant — a guided way to make a hard decision and finish
                   with a board-ready deck.
                 </p>
-                <div className="grid grid-cols-3 gap-3 mt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
                   {[
                     {
                       emoji: "🎯",
@@ -646,7 +658,7 @@ export function DashboardPage() {
                     >
                       <div className="text-2xl mb-1">{f.emoji}</div>
                       <div className="text-xs font-semibold">{f.label}</div>
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {f.desc}
                       </div>
                     </div>
@@ -674,7 +686,7 @@ export function DashboardPage() {
                       <div className="text-sm font-semibold">
                         {i + 1}. {step.stage}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {step.desc}
                       </div>
                     </div>
@@ -775,191 +787,6 @@ export function DashboardPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Workflow Overview */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">
-            The McKinsey-Mirrored Workflow
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-1 overflow-x-auto pb-1">
-            {WORKFLOW_STEPS.map((s, i) => (
-              <div key={s.stage} className="flex items-center">
-                {i > 0 && (
-                  <span className="text-muted-foreground mx-1 text-xs">→</span>
-                )}
-                <div className="flex-shrink-0 bg-muted/60 rounded-lg px-3 py-2 text-center min-w-[90px]">
-                  <div className="text-xl mb-0.5">
-                    <FaIcon icon={s.icon} />
-                  </div>
-                  <div className="text-xs font-semibold">{s.stage}</div>
-                  <div className="text-[10px] text-muted-foreground">
-                    {s.desc}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Analytics Summary */}
-      {engagements.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            {
-              label: "Total Engagements",
-              value: engagements.filter(e => !e.archived).length,
-              icon: Building2,
-              color: "text-primary",
-            },
-            {
-              label: "In Progress",
-              value: engagements.filter(e => e.progress < 100 && !e.archived)
-                .length,
-              icon: Loader2,
-              color: "text-blue-500",
-            },
-            {
-              label: "Avg. Progress",
-              value: `${Math.round(engagements.filter(e => !e.archived).reduce((sum, e) => sum + (e.progress || 0), 0) / Math.max(1, engagements.filter(e => !e.archived).length))}%`,
-              icon: BarChart3,
-              color: "text-violet-500",
-            },
-            {
-              label: "Completed",
-              value: engagements.filter(
-                e => (e.progress >= 100 || e.stage === "export") && !e.archived,
-              ).length,
-              icon: Zap,
-              color: "text-emerald-500",
-            },
-          ].map(stat => (
-            <Card key={stat.label}>
-              <CardContent className="py-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-muted-foreground">
-                      {stat.label}
-                    </p>
-                    <p className="text-2xl font-bold">{stat.value}</p>
-                  </div>
-                  <stat.icon className={`size-8 ${stat.color} opacity-20`} />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {/* Stage Distribution & Activity */}
-      {engagements.filter(e => !e.archived).length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Stage Distribution */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Stage Distribution</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {(
-                  [
-                    "scoping",
-                    "frameworks",
-                    "hypothesis",
-                    "analysis",
-                    "synthesis",
-                    "communication",
-                    "export",
-                  ] as const
-                ).map(stage => {
-                  const count = engagements.filter(
-                    e => !e.archived && e.stage === stage,
-                  ).length;
-                  const total = engagements.filter(e => !e.archived).length;
-                  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                  const colors: Record<string, string> = {
-                    scoping: "bg-blue-500",
-                    frameworks: "bg-indigo-500",
-                    hypothesis: "bg-violet-500",
-                    analysis: "bg-purple-500",
-                    synthesis: "bg-fuchsia-500",
-                    communication: "bg-pink-500",
-                    export: "bg-green-500",
-                  };
-                  return (
-                    <div key={stage} className="flex items-center gap-3">
-                      <span className="text-xs w-24 capitalize text-muted-foreground">
-                        {stage}
-                      </span>
-                      <div className="flex-1 bg-muted rounded-full h-2.5">
-                        <div
-                          className={`${colors[stage]} rounded-full h-2.5 transition-all`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-medium w-6 text-right">
-                        {count}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Recent Activity Feed */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Recent Activity</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3 max-h-[200px] overflow-y-auto">
-                {engagements
-                  .filter(e => !e.archived)
-                  .sort((a, b) => b._creationTime - a._creationTime)
-                  .slice(0, 5)
-                  .map(eng => (
-                    <div
-                      key={eng._id}
-                      className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 rounded-lg p-1.5 -mx-1.5 transition-colors"
-                      onClick={() => navigate(`/engagement/${eng._id}`)}
-                    >
-                      <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Building2 className="size-3.5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate">
-                          {eng.company}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground">
-                          {eng.stage} · {eng.progress}% ·{" "}
-                          {new Date(eng._creationTime).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
-                        </div>
-                      </div>
-                      <div className="w-12 bg-muted rounded-full h-1.5 shrink-0">
-                        <div
-                          className="bg-primary rounded-full h-1.5 transition-all"
-                          style={{ width: `${eng.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                {engagements.filter(e => !e.archived).length === 0 && (
-                  <p className="text-xs text-muted-foreground text-center py-4">
-                    No recent activity
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
       {/* Engagements */}
       <div>
         <div className="flex items-center justify-between mb-4">
@@ -1046,8 +873,17 @@ export function DashboardPage() {
               .map(eng => (
                 <Card
                   key={eng._id}
-                  className={`group cursor-pointer hover:shadow-md transition-shadow ${eng.archived ? "opacity-60" : ""}`}
+                  className={`group cursor-pointer hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-shadow ${eng.archived ? "opacity-60" : ""}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open engagement ${eng.company}`}
                   onClick={() => navigate(`/engagement/${eng._id}`)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      navigate(`/engagement/${eng._id}`);
+                    }
+                  }}
                 >
                   <CardContent className="flex items-center gap-6 py-4">
                     <div className="rounded-lg bg-primary/10 p-3">
@@ -1062,17 +898,18 @@ export function DashboardPage() {
                           variant="secondary"
                           className={stageColor(eng.stage)}
                         >
-                          {eng.stage}
+                          {eng.stage.charAt(0).toUpperCase() +
+                            eng.stage.slice(1)}
                         </Badge>
                         {eng.template === "sample" && (
-                          <Badge variant="outline" className="text-[10px]">
+                          <Badge variant="outline" className="text-xs">
                             Sample
                           </Badge>
                         )}
                         {eng.archived && (
                           <Badge
                             variant="outline"
-                            className="text-[10px] opacity-70"
+                            className="text-xs opacity-70"
                           >
                             <Archive className="size-2.5 mr-1" /> Archived
                           </Badge>
@@ -1104,24 +941,30 @@ export function DashboardPage() {
                         />
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                       <button
-                        className="p-2 rounded-md hover:bg-blue-500/10 text-muted-foreground hover:text-blue-600 transition-all"
+                        className="p-2 rounded-md hover:bg-info/10 text-muted-foreground hover:text-info transition-all"
                         onClick={e => {
                           e.stopPropagation();
                           handleClone(eng._id);
                         }}
                         title="Clone engagement"
+                        aria-label="Clone engagement"
                       >
                         <Copy className="size-4" />
                       </button>
                       <button
-                        className="p-2 rounded-md hover:bg-amber-500/10 text-muted-foreground hover:text-amber-600 transition-all"
+                        className="p-2 rounded-md hover:bg-warning/10 text-muted-foreground hover:text-warning transition-all"
                         onClick={e => {
                           e.stopPropagation();
                           handleArchive(eng._id);
                         }}
                         title={eng.archived ? "Unarchive" : "Archive"}
+                        aria-label={
+                          eng.archived
+                            ? "Unarchive engagement"
+                            : "Archive engagement"
+                        }
                       >
                         <Archive className="size-4" />
                       </button>
@@ -1132,6 +975,7 @@ export function DashboardPage() {
                           setDeleteConfirm(eng._id);
                         }}
                         title="Delete engagement"
+                        aria-label="Delete engagement"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -1163,16 +1007,16 @@ export function DashboardPage() {
           .filter(e => !e.archived)
           .map(eng => ({ eng, data: parseActionPlanData(eng.planData) }))
           .filter(
-            (item): item is typeof item & { data: NonNullable<typeof item.data> } =>
+            (
+              item,
+            ): item is typeof item & { data: NonNullable<typeof item.data> } =>
               item.data !== null &&
               item.data.plan.initiatives.some(i => i.status !== "done"),
           );
         if (activePlans.length === 0) return null;
         return (
           <div>
-            <h2 className="text-lg font-semibold mb-4">
-              Active 90-day plans
-            </h2>
+            <h2 className="text-lg font-semibold mb-4">Active 90-day plans</h2>
             <div className="grid gap-4">
               {activePlans.map(({ eng, data }) => {
                 const next = nextMilestone(data.plan);
@@ -1256,12 +1100,12 @@ export function DashboardPage() {
 
       {/* Gamification Widget (#16) */}
       {gamificationProfile && (
-        <Card className="border-l-4 border-l-amber-500">
+        <Card className="border border-l-4 border border-l-amber-500">
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="size-10 rounded-full bg-amber-100 dark:bg-amber-950 flex items-center justify-center">
-                  <Trophy className="size-5 text-amber-600" />
+                <div className="size-10 rounded-full bg-warning/10 bg-warning flex items-center justify-center">
+                  <Trophy className="size-5 text-warning" />
                 </div>
                 <div>
                   <div className="text-sm font-semibold">
@@ -1286,13 +1130,13 @@ export function DashboardPage() {
             </div>
             <div className="mt-3 bg-muted rounded-full h-2">
               <div
-                className="bg-amber-500 rounded-full h-2 transition-all"
+                className="bg-warning rounded-full h-2 transition-all"
                 style={{
                   width: `${Math.min(100, gamificationProfile.xp % 100)}%`,
                 }}
               />
             </div>
-            <div className="text-[10px] text-muted-foreground mt-1">
+            <div className="text-xs text-muted-foreground mt-1">
               {100 - (gamificationProfile.xp % 100)} XP to Level{" "}
               {gamificationProfile.level + 1}
             </div>
@@ -1338,7 +1182,7 @@ export function DashboardPage() {
             </div>
             {compareIds.length >= 2 && (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
+                <table className="w-full text-xs border border-collapse">
                   <thead>
                     <tr>
                       <th className="text-left p-2 border-b font-medium text-muted-foreground">
@@ -1387,6 +1231,189 @@ export function DashboardPage() {
         </Card>
       )}
 
+      {/* Workflow Overview */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">
+            The McKinsey-Mirrored Workflow
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-1 overflow-x-auto pb-1">
+            {WORKFLOW_STEPS.map((s, i) => (
+              <div key={s.stage} className="flex items-center">
+                {i > 0 && (
+                  <span className="text-muted-foreground mx-1 text-xs">→</span>
+                )}
+                <div className="flex-shrink-0 bg-muted/60 rounded-lg px-3 py-2 text-center min-w-[90px]">
+                  <div className="text-xl mb-0.5">
+                    <FaIcon icon={s.icon} />
+                  </div>
+                  <div className="text-xs font-semibold">{s.stage}</div>
+                  <div className="text-xs text-muted-foreground">{s.desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Analytics Summary */}
+      {engagements.length > 0 && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            {
+              label: "Total Engagements",
+              value: engagements.filter(e => !e.archived).length,
+              icon: Building2,
+              color: "text-primary",
+            },
+            {
+              label: "In Progress",
+              value: engagements.filter(e => e.progress < 100 && !e.archived)
+                .length,
+              icon: Loader2,
+              color: "text-info",
+            },
+            {
+              label: "Avg. Progress",
+              value: `${Math.round(engagements.filter(e => !e.archived).reduce((sum, e) => sum + (e.progress || 0), 0) / Math.max(1, engagements.filter(e => !e.archived).length))}%`,
+              icon: BarChart3,
+              color: "text-violet-500",
+            },
+            {
+              label: "Completed",
+              value: engagements.filter(
+                e => (e.progress >= 100 || e.stage === "export") && !e.archived,
+              ).length,
+              icon: Zap,
+              color: "text-success",
+            },
+          ].map(stat => (
+            <Card key={stat.label}>
+              <CardContent className="py-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {stat.label}
+                    </p>
+                    <p className="text-2xl font-bold">{stat.value}</p>
+                  </div>
+                  <stat.icon className={`size-8 ${stat.color} opacity-20`} />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Stage Distribution & Activity */}
+      {engagements.filter(e => !e.archived).length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Stage Distribution */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Stage Distribution</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {(
+                  [
+                    "scoping",
+                    "frameworks",
+                    "hypothesis",
+                    "analysis",
+                    "synthesis",
+                    "communication",
+                    "export",
+                  ] as const
+                ).map(stage => {
+                  const count = engagements.filter(
+                    e => !e.archived && e.stage === stage,
+                  ).length;
+                  const total = engagements.filter(e => !e.archived).length;
+                  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+                  const colors: Record<string, string> = {
+                    scoping: "bg-info",
+                    frameworks: "bg-indigo-500",
+                    hypothesis: "bg-violet-500",
+                    analysis: "bg-purple-500",
+                    synthesis: "bg-fuchsia-500",
+                    communication: "bg-pink-500",
+                    export: "bg-success",
+                  };
+                  return (
+                    <div key={stage} className="flex items-center gap-3">
+                      <span className="text-xs w-24 capitalize text-muted-foreground">
+                        {stage}
+                      </span>
+                      <div className="flex-1 bg-muted rounded-full h-2.5">
+                        <div
+                          className={`${colors[stage]} rounded-full h-2.5 transition-all`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="text-xs font-medium w-6 text-right">
+                        {count}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Recent Activity Feed */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Recent Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3 max-h-[200px] overflow-y-auto">
+                {engagements
+                  .filter(e => !e.archived)
+                  .sort((a, b) => b._creationTime - a._creationTime)
+                  .slice(0, 5)
+                  .map(eng => (
+                    <div
+                      key={eng._id}
+                      className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 rounded-lg p-1.5 -mx-1.5 transition-colors"
+                      onClick={() => navigate(`/engagement/${eng._id}`)}
+                    >
+                      <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                        <Building2 className="size-3.5 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium truncate">
+                          {eng.company}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {eng.stage} · {eng.progress}% ·{" "}
+                          {new Date(eng._creationTime).toLocaleDateString(
+                            "en-US",
+                            { month: "short", day: "numeric" },
+                          )}
+                        </div>
+                      </div>
+                      <div className="w-12 bg-muted rounded-full h-1.5 shrink-0">
+                        <div
+                          className="bg-primary rounded-full h-1.5 transition-all"
+                          style={{ width: `${eng.progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                {engagements.filter(e => !e.archived).length === 0 && (
+                  <p className="text-xs text-muted-foreground text-center py-4">
+                    No recent activity
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Quick Start Templates */}
       <div>
         <h2 className="text-lg font-semibold mb-4">Quick-Start Templates</h2>
@@ -1394,7 +1421,7 @@ export function DashboardPage() {
           {TEMPLATES.map(tpl => (
             <Card
               key={tpl.title}
-              className="cursor-pointer hover:shadow-md transition-shadow border-l-4 border-l-primary"
+              className="cursor-pointer hover:shadow-md transition-shadow border border-l-4 border border-l-primary"
               onClick={() => {
                 if (isAtLimit) {
                   setShowLimitModal(true);
@@ -1416,7 +1443,7 @@ export function DashboardPage() {
                 <p className="text-sm text-muted-foreground mb-3">{tpl.desc}</p>
                 <div className="flex flex-wrap gap-1">
                   {tpl.frameworks.map(f => (
-                    <Badge key={f} variant="secondary" className="text-[10px]">
+                    <Badge key={f} variant="secondary" className="text-xs">
                       {f}
                     </Badge>
                   ))}

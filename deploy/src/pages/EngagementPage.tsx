@@ -258,7 +258,11 @@ export function EngagementPage() {
 
   if (!engagement) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div
+        className="flex items-center justify-center h-64"
+        role="status"
+        aria-label="Loading engagement"
+      >
         <Loader2 className="size-6 animate-spin text-primary" />
       </div>
     );
@@ -267,10 +271,11 @@ export function EngagementPage() {
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-start gap-3 sm:items-center sm:gap-4">
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Back to dashboard"
           onClick={() => navigate("/dashboard")}
         >
           <ArrowLeft className="size-4" />
@@ -282,7 +287,7 @@ export function EngagementPage() {
             {engagement.question ? ` — ${engagement.question}` : ""}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary" className="bg-primary/10 text-primary">
             {STAGES.find(s => s.id === currentStage)?.label || currentStage}
           </Badge>
@@ -387,7 +392,7 @@ export function EngagementPage() {
                 >
                   <div>
                     <div className="text-sm font-medium">{ver.label}</div>
-                    <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                    <div className="text-xs text-muted-foreground flex items-center gap-1">
                       <Clock className="size-2.5" />
                       {new Date(ver.createdAt).toLocaleString(undefined, {
                         month: "short",
@@ -481,6 +486,9 @@ export function EngagementPage() {
                     />
                   )}
                   <button
+                    type="button"
+                    aria-current={isCurrent ? "step" : undefined}
+                    aria-label={`${stage.label} stage${stage.gate ? `, checkpoint ${stage.gate}` : ""}`}
                     onClick={() => handleStageChange(stage.id)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       isCurrent
@@ -491,10 +499,12 @@ export function EngagementPage() {
                     }`}
                   >
                     <FaIcon icon={stage.icon} className="text-xs" />
-                    <span className="hidden sm:inline">{stage.label}</span>
+                    <span className={isCurrent ? "inline" : "hidden sm:inline"}>
+                      {stage.label}
+                    </span>
                     {stage.gate && (
                       <span
-                        className={`text-[10px] ml-1 px-1 rounded ${isCurrent ? "bg-primary-foreground/20" : "bg-muted-foreground/10"}`}
+                        className={`text-xs ml-1 px-1 rounded ${isCurrent ? "bg-primary-foreground/20" : "bg-muted-foreground/10"}`}
                       >
                         {stage.gate}
                       </span>
@@ -540,7 +550,9 @@ export function EngagementPage() {
                     const isGenerating = fwData?.status === "generating";
                     return (
                       <button
+                        type="button"
                         key={fw.id}
+                        aria-pressed={activeFramework === fw.id}
                         onClick={() => setActiveFramework(fw.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
                           activeFramework === fw.id
@@ -551,7 +563,7 @@ export function EngagementPage() {
                         <FaIcon icon={fw.icon} className="text-xs" />
                         {fw.label}
                         {isDone && (
-                          <CheckCircle2 className="size-3 text-green-400" />
+                          <CheckCircle2 className="size-3 text-success" />
                         )}
                         {isGenerating && (
                           <Loader2 className="size-3 animate-spin" />
@@ -663,6 +675,7 @@ export function EngagementPage() {
           onClick={() => setChatOpen(true)}
           className="fixed bottom-6 right-6 z-40 size-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-all hover:scale-105 flex items-center justify-center"
           title="Open AI Strategy Consultant"
+          aria-label="Open AI strategy consultant chat"
         >
           <MessageSquare className="size-6" />
         </button>
