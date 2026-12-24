@@ -88,31 +88,49 @@ export const dashboard = {
       "Should we enter a new market? Full PESTEL + Porter analysis.",
     "dashboard.template.marketEntry.question":
       "Should we enter the target market and what would be the optimal entry strategy?",
-    "dashboard.template.portfolio.title": "Portfolio Optimization",
-    "dashboard.template.portfolio.desc":
-      "Which business units to invest, harvest, or divest?",
-    "dashboard.template.portfolio.question":
-      "How should we reallocate resources across our business portfolio to maximize returns?",
-    "dashboard.template.turnaround.title": "Operational Turnaround",
-    "dashboard.template.turnaround.desc":
-      "Root cause analysis of margin erosion + hypothesis testing.",
-    "dashboard.template.turnaround.question":
-      "What are the root causes of declining margins and how can we reverse the trend?",
-    "dashboard.template.digital.title": "Digital Transformation",
-    "dashboard.template.digital.desc":
-      "Assess digital readiness and plan transformation roadmap.",
-    "dashboard.template.digital.question":
-      "How should we transform our operations and customer experience through digital technologies?",
-    "dashboard.template.ma.title": "M&A Due Diligence",
-    "dashboard.template.ma.desc":
-      "Strategic fit, synergies, and integration risk assessment.",
-    "dashboard.template.ma.question":
-      "Should we acquire the target company and what synergies can we capture?",
     "dashboard.template.competitive.title": "Competitive Response",
     "dashboard.template.competitive.desc":
       "Analyze competitive threats and formulate counter-strategies.",
     "dashboard.template.competitive.question":
       "How should we respond to competitive threats to defend and grow our market position?",
+    "dashboard.template.pricing.title": "Pricing",
+    "dashboard.template.pricing.desc":
+      "Raise, cut or restructure prices without losing the customers you want.",
+    "dashboard.template.pricing.question":
+      "Should we change our pricing, and how, without losing the customers we want to keep?",
+    "dashboard.template.pivot.title": "Pivot",
+    "dashboard.template.pivot.desc":
+      "Change customer, product or model — based on evidence, not fatigue.",
+    "dashboard.template.pivot.question":
+      "Should we pivot, to what exactly, and what would prove it works?",
+    "dashboard.template.fundraising.title": "Fundraising",
+    "dashboard.template.fundraising.desc":
+      "How much to raise, for which milestones, or whether to wait.",
+    "dashboard.template.fundraising.question":
+      "Should we raise now, how much, and which milestones must the money prove?",
+    "dashboard.template.keyHire.title": "Key hire",
+    "dashboard.template.keyHire.desc":
+      "Hire senior, grow a junior, or use a contractor — and at what cost.",
+    "dashboard.template.keyHire.question":
+      "Should we hire for this role now, at what level, and what must they deliver in 6 months?",
+    "dashboard.template.costMargin.title": "Costs & margin",
+    "dashboard.template.costMargin.desc":
+      "Find where margin went and what to cut, renegotiate or reprice.",
+    "dashboard.template.costMargin.question":
+      "Where did our margin go, and what do we cut, renegotiate or pass to prices?",
+    "dashboard.template.productLaunch.title": "Product launch",
+    "dashboard.template.productLaunch.desc":
+      "Launch the smallest version worth charging for, with a kill criterion.",
+    "dashboard.template.productLaunch.question":
+      "Should we launch this product, for whom first, and what result in 90 days means continue or kill?",
+    "dashboard.templateLabel": "Decision type (optional)",
+    "dashboard.templateNone": "No template — describe it freely",
+    "dashboard.templateHint":
+      "A template guides the interview questions and pre-selects the most useful frameworks. It never invents facts about your company.",
+    "dashboard.templateStarterQuestions": "Questions we will explore",
+    "dashboard.templateEvidence": "Evidence that will help",
+    "dashboard.templateExample": "Example clear problem",
+
     "dashboard.workflow.scope": "Scope",
     "dashboard.workflow.scopeDesc": "Frame the problem",
     "dashboard.workflow.diagnose": "Diagnose",
@@ -363,31 +381,49 @@ export const dashboard = {
       "Faut-il entrer sur un nouveau marché ? Analyse PESTEL + Porter complète.",
     "dashboard.template.marketEntry.question":
       "Devons-nous entrer sur le marché cible et quelle serait la stratégie d'entrée optimale ?",
-    "dashboard.template.portfolio.title": "Optimisation du portefeuille",
-    "dashboard.template.portfolio.desc":
-      "Dans quelles activités investir, récolter ou céder ?",
-    "dashboard.template.portfolio.question":
-      "Comment réallouer les ressources au sein de notre portefeuille d'activités pour maximiser les rendements ?",
-    "dashboard.template.turnaround.title": "Redressement opérationnel",
-    "dashboard.template.turnaround.desc":
-      "Analyse des causes profondes de l'érosion des marges + test d'hypothèses.",
-    "dashboard.template.turnaround.question":
-      "Quelles sont les causes profondes de la baisse des marges et comment inverser la tendance ?",
-    "dashboard.template.digital.title": "Transformation digitale",
-    "dashboard.template.digital.desc":
-      "Évaluez la maturité digitale et planifiez la feuille de route de transformation.",
-    "dashboard.template.digital.question":
-      "Comment transformer nos opérations et l'expérience client grâce aux technologies digitales ?",
-    "dashboard.template.ma.title": "Due diligence M&A",
-    "dashboard.template.ma.desc":
-      "Adéquation stratégique, synergies et évaluation des risques d'intégration.",
-    "dashboard.template.ma.question":
-      "Devons-nous acquérir l'entreprise cible et quelles synergies pouvons-nous capter ?",
     "dashboard.template.competitive.title": "Réponse concurrentielle",
     "dashboard.template.competitive.desc":
       "Analysez les menaces concurrentielles et formulez des contre-stratégies.",
     "dashboard.template.competitive.question":
       "Comment répondre aux menaces concurrentielles pour défendre et développer notre position sur le marché ?",
+    "dashboard.template.pricing.title": "Pricing",
+    "dashboard.template.pricing.desc":
+      "Augmenter, baisser ou restructurer les prix sans perdre les bons clients.",
+    "dashboard.template.pricing.question":
+      "Devons-nous changer nos prix, et comment, sans perdre les clients que nous voulons garder ?",
+    "dashboard.template.pivot.title": "Pivot",
+    "dashboard.template.pivot.desc":
+      "Changer de client, de produit ou de modèle — sur preuves, pas sur fatigue.",
+    "dashboard.template.pivot.question":
+      "Devons-nous pivoter, vers quoi exactement, et qu'est-ce qui prouverait que ça marche ?",
+    "dashboard.template.fundraising.title": "Levée de fonds",
+    "dashboard.template.fundraising.desc":
+      "Combien lever, pour quels jalons, ou faut-il attendre.",
+    "dashboard.template.fundraising.question":
+      "Devons-nous lever maintenant, combien, et quels jalons l'argent doit-il prouver ?",
+    "dashboard.template.keyHire.title": "Recrutement clé",
+    "dashboard.template.keyHire.desc":
+      "Senior, junior à faire grandir, ou prestataire — et à quel coût.",
+    "dashboard.template.keyHire.question":
+      "Devons-nous recruter ce poste maintenant, à quel niveau, et que doit-il livrer en 6 mois ?",
+    "dashboard.template.costMargin.title": "Coûts & marge",
+    "dashboard.template.costMargin.desc":
+      "Trouver où est passée la marge et quoi couper, renégocier ou refacturer.",
+    "dashboard.template.costMargin.question":
+      "Où est passée notre marge, et que couper, renégocier ou répercuter sur les prix ?",
+    "dashboard.template.productLaunch.title": "Lancement produit",
+    "dashboard.template.productLaunch.desc":
+      "Lancer la plus petite version qui mérite d'être payée, avec un critère d'arrêt.",
+    "dashboard.template.productLaunch.question":
+      "Devons-nous lancer ce produit, pour qui d'abord, et quel résultat à 90 jours veut dire continuer ou arrêter ?",
+    "dashboard.templateLabel": "Type de décision (optionnel)",
+    "dashboard.templateNone": "Sans template — décris librement",
+    "dashboard.templateHint":
+      "Un template guide les questions d'interview et pré-sélectionne les frameworks les plus utiles. Il n'invente jamais de faits sur ton entreprise.",
+    "dashboard.templateStarterQuestions": "Questions que nous explorerons",
+    "dashboard.templateEvidence": "Preuves qui aideront",
+    "dashboard.templateExample": "Exemple de problème clair",
+
     "dashboard.workflow.scope": "Cadrer",
     "dashboard.workflow.scopeDesc": "Formuler le problème",
     "dashboard.workflow.diagnose": "Diagnostiquer",
