@@ -88,12 +88,39 @@ export const panels = {
     "panels.planProgress":
       "{done}/{total} progress · {initiativesDone}/{initiativesTotal}",
 
+    // Steering committee chrome (sprint 20)
+    "panels.committeeTitle": "Weekly steering committee",
+    "panels.committeeIntro":
+      "The weekly ritual that makes the 90-day plan real: a pre-read built from your KPI check-ins, an agenda, a decision log, and a history of every committee.",
+    "panels.committeeNeedPlan":
+      "Generate the 90-day action plan first — the committee steers its execution.",
+    "panels.committeeNext": "Next committee",
+    "panels.committeeOverdue": "Overdue — hold it or reschedule",
+    "panels.committeeNone": "Not scheduled yet",
+    "panels.committeeSummary": "Generate AI summary",
+    "panels.committeeSummaryRegenerate": "Regenerate summary",
+    "panels.committeeSummaryGenerating": "Writing the summary…",
+    "panels.committeeSummaryFailed": "Summary generation failed.",
+    "panels.committeePreRead": "Pre-read (from your data, no invented figures)",
+    "panels.committeeAgenda": "Agenda (one line per item)",
+    "panels.committeeDecisions": "Decision log",
+    "panels.committeeDecisionPlaceholder": "Decision to take…",
+    "panels.committeeAddDecision": "Add decision",
+    "panels.committeeNoDecisions": "No decision logged yet.",
+    "panels.committeeRecord": "Record committee held",
+    "panels.committeeRecorded": "Committee recorded — next one in a week",
+    "panels.committeeHistory": "Committee history",
+    "panels.committeeNoHistory": "No committee held yet.",
+    "panels.committeeCopy": "Copy pack (markdown / email)",
+    "panels.committeeOpenDecisions": "{count} open decision(s)",
+
     // Export panel
     "panels.exportSections": "Export sections",
     "panels.navPartnerReview": "1 · Partner review",
     "panels.navDecisionMemo": "2 · Decision memo",
     "panels.navActionPlan": "3 · 90-day plan",
-    "panels.navExportFiles": "4 · Export files",
+    "panels.navCommittee": "4 · Steering committee",
+    "panels.navExportFiles": "5 · Export files",
     "panels.exportTitle": "Export",
     "panels.exportDesc":
       "Download the deck and report — PowerPoint, PDF, or lightweight Marp/Mermaid slides",
@@ -299,12 +326,41 @@ export const panels = {
     "panels.planProgress":
       "{done}/{total} avancement · {initiativesDone}/{initiativesTotal}",
 
+    // Steering committee chrome (sprint 20)
+    "panels.committeeTitle": "Comité de pilotage hebdomadaire",
+    "panels.committeeIntro":
+      "Le rituel hebdomadaire qui rend le plan 90 jours réel : un pré-read construit depuis vos points KPI, un ordre du jour, un journal de décisions, et l'historique de chaque comité.",
+    "panels.committeeNeedPlan":
+      "Générez d'abord le plan d'action 90 jours — le comité pilote son exécution.",
+    "panels.committeeNext": "Prochain comité",
+    "panels.committeeOverdue": "En retard — tenez-le ou reprogrammez-le",
+    "panels.committeeNone": "Pas encore programmé",
+    "panels.committeeSummary": "Générer la synthèse IA",
+    "panels.committeeSummaryRegenerate": "Régénérer la synthèse",
+    "panels.committeeSummaryGenerating": "Rédaction de la synthèse…",
+    "panels.committeeSummaryFailed": "La génération de la synthèse a échoué.",
+    "panels.committeePreRead":
+      "Pré-read (depuis vos données, aucun chiffre inventé)",
+    "panels.committeeAgenda": "Ordre du jour (un point par ligne)",
+    "panels.committeeDecisions": "Journal de décisions",
+    "panels.committeeDecisionPlaceholder": "Décision à prendre…",
+    "panels.committeeAddDecision": "Ajouter la décision",
+    "panels.committeeNoDecisions":
+      "Aucune décision journalisée pour l'instant.",
+    "panels.committeeRecord": "Enregistrer le comité tenu",
+    "panels.committeeRecorded": "Comité enregistré — prochain dans une semaine",
+    "panels.committeeHistory": "Historique des comités",
+    "panels.committeeNoHistory": "Aucun comité tenu pour l'instant.",
+    "panels.committeeCopy": "Copier le pack (markdown / e-mail)",
+    "panels.committeeOpenDecisions": "{count} décision(s) ouverte(s)",
+
     // Export panel
     "panels.exportSections": "Sections d'export",
     "panels.navPartnerReview": "1 · Revue partner",
     "panels.navDecisionMemo": "2 · Mémo de décision",
     "panels.navActionPlan": "3 · Plan 90 jours",
-    "panels.navExportFiles": "4 · Exporter les fichiers",
+    "panels.navCommittee": "4 · Comité de pilotage",
+    "panels.navExportFiles": "5 · Exporter les fichiers",
     "panels.exportTitle": "Export",
     "panels.exportDesc":
       "Téléchargez le deck et le rapport — PowerPoint, PDF, ou slides légères Marp/Mermaid",

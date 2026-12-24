@@ -46,6 +46,7 @@ import {
   mermaidForVisual,
 } from "./marpDeck";
 import { PartnerReviewPanel } from "./PartnerReviewPanel";
+import { SteeringPanel } from "./SteeringPanel";
 import { downloadStrategyPptx } from "./strategyPptx";
 import type { EngagementData } from "./types";
 
@@ -596,6 +597,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
           ["#partner-review", t("panels.navPartnerReview")],
           ["#decision-memo", t("panels.navDecisionMemo")],
           ["#action-plan", t("panels.navActionPlan")],
+          ["#steering-committee", t("panels.navCommittee")],
           ["#export-files", t("panels.navExportFiles")],
         ].map(([href, label]) => (
           <a
@@ -618,6 +620,9 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
       </div>
       <div id="action-plan" className="scroll-mt-6">
         <ActionPlanPanel engagement={engagement} engagementId={engagementId} />
+      </div>
+      <div id="steering-committee" className="scroll-mt-6">
+        <SteeringPanel engagement={engagement} engagementId={engagementId} />
       </div>
       <Card id="export-files" className="scroll-mt-6">
         <CardHeader>
