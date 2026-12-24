@@ -26,6 +26,12 @@ import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { parseInterviewData } from "../../../convex/interview";
+import {
+  fingerprintUpstream,
+  isReviewStale,
+  parsePartnerReviewData,
+  REVIEW_LABELS,
+} from "../../../convex/partnerReview";
 import { parseProblemData } from "../../../convex/problem";
 import { researchDefaultOn } from "./chartData";
 import { ProblemPanel } from "./ProblemPanel";
@@ -65,6 +71,7 @@ type Step =
   | "review-gaps"
   | "confirm-synthesis"
   | "slides"
+  | "partner-review"
   | "confirm-deck"
   | "complete";
 
@@ -75,6 +82,7 @@ const STEP_LABELS: Array<{ id: Step; label: string }> = [
   { id: "confirm-hypothesis", label: "Agree what to test" },
   { id: "review-gaps", label: "Test plan & data gaps" },
   { id: "confirm-synthesis", label: "Agree the answer" },
+  { id: "partner-review", label: "Partner review" },
   { id: "confirm-deck", label: "Approve the deck" },
   { id: "complete", label: "Download" },
 ];
@@ -88,6 +96,7 @@ interface AutopilotState {
   researchFirst?: boolean;
   researchDone?: boolean;
   researchNotice?: string;
+  partnerReviewAck?: boolean;
 }
 
 function parseJson<T>(raw?: string | null): T | null {
@@ -176,6 +185,17 @@ export function AutopilotPanel({
   const generateInterviewQuestions = useAction(
     api.problemAi.generateInterviewQuestions,
   );
+  const generatePartnerReview = useAction(
+    api.partnerReviewAi.generatePartnerReview,
+  );
+  const [partnerReviewAck, setPartnerReviewAck] = useState<boolean>(
+    saved?.partnerReviewAck ?? false,
+  );
+  const reviewData = parsePartnerReviewData(engagement.reviewData);
+  const reviewStale = isReviewStale(
+    reviewData,
+    fingerprintUpstream(engagement),
+  );
 
   const gates = useMemo(
     () => new Set(parseApprovedGates(engagement.gatesApproved)),
@@ -239,6 +259,8 @@ export function AutopilotPanel({
     if (!synthesis?.governingThought) return "review-gaps";
     if (!gates.has("G4")) return "confirm-synthesis";
     if (!slides || slides.length < 3) return "slides";
+    // Sprint 14: partner red-team checkpoint before deck approval.
+    if (!gates.has("G5") && !partnerReviewAck) return "partner-review";
     if (!gates.has("G5")) return "confirm-deck";
     return "complete";
   })();
@@ -275,6 +297,7 @@ export function AutopilotPanel({
       researchFirst,
       researchDone,
       researchNotice,
+      partnerReviewAck,
     ],
   );
 
@@ -419,6 +442,22 @@ export function AutopilotPanel({
         });
         return;
       }
+      if (
+        step === "partner-review" &&
+        (!reviewData || reviewStale) &&
+        !attemptedRef.current.has("partner-review")
+      ) {
+        attemptedRef.current.add("partner-review");
+        await runStep("partner-review", async () => {
+          const result = await generatePartnerReview({ engagementId });
+          if (!result.success) {
+            throw new Error(
+              result.error ?? "Could not run the partner review.",
+            );
+          }
+        });
+        return;
+      }
       if (step === "slides" && !attemptedRef.current.has("slides")) {
         attemptedRef.current.add("slides");
         await runStep("slides", async () => {
@@ -442,6 +481,9 @@ export function AutopilotPanel({
     generateHypothesisTree,
     generateAnalysis,
     generateSlides,
+    generatePartnerReview,
+    reviewData,
+    reviewStale,
     runStep,
     researchFirst,
     researchConfigured,
@@ -484,6 +526,7 @@ export function AutopilotPanel({
         researchFirst,
         researchDone,
         researchNotice: researchNotice || undefined,
+        partnerReviewAck,
       });
       const result = await reformulateProblem({
         engagementId,
@@ -507,7 +550,7 @@ export function AutopilotPanel({
     if (step === "problem") return item.id === "confirm-problem";
     if (step === "hypothesis") return item.id === "confirm-hypothesis";
     if (step === "analysis") return item.id === "review-gaps";
-    if (step === "slides") return item.id === "confirm-deck";
+    if (step === "slides") return item.id === "partner-review";
     return item.id === step;
   });
 
@@ -864,6 +907,79 @@ export function AutopilotPanel({
             "Yes — build the deck",
             () => void approveGate("G4", "synthesis"),
           )}
+
+        {step === "partner-review" &&
+          (() => {
+            const review = reviewData?.review;
+            const L = REVIEW_LABELS[review?.language ?? "en"];
+            const ack = () => {
+              setPartnerReviewAck(true);
+              void setState({
+                engagementId,
+                enabled: true,
+                problem:
+                  problem || saved?.problem || engagement.question || undefined,
+                status: "paused",
+                step: "confirm-deck",
+                partnerReviewAck: true,
+              }).catch(() => undefined);
+            };
+            if (busy === "partner-review") {
+              return (
+                <p className="flex items-center gap-2 text-sm">
+                  <Loader2 className="size-4 animate-spin" />
+                  {L.generating}
+                </p>
+              );
+            }
+            if (!review) {
+              return pauseCard(
+                L.title,
+                <p className="text-sm text-muted-foreground">
+                  {error
+                    ? "The partner review could not run. You can continue to deck approval anyway, or retry."
+                    : L.intro}
+                </p>,
+                "export",
+                "Continue anyway \u2014 approve the deck",
+                ack,
+              );
+            }
+            return pauseCard(
+              `${L.title} \u2014 ${L.verdict} : ${L.verdicts[review.verdict]}`,
+              <div className="space-y-3 text-sm">
+                <p>{review.rationale}</p>
+                {reviewStale && <p className="text-amber-700">{L.stale}</p>}
+                <div>
+                  <p className="font-medium">{L.fragileAssumptions}</p>
+                  <ul className="mt-1 space-y-1 text-muted-foreground list-disc pl-5">
+                    {review.fragileAssumptions.slice(0, 3).map((item, i) => (
+                      <li key={i}>
+                        [{L.impact[item.impact]}] {item.assumption}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {review.evidenceGaps.length > 0 && (
+                  <div>
+                    <p className="font-medium">{L.evidenceGaps}</p>
+                    <ul className="mt-1 space-y-1 text-muted-foreground list-disc pl-5">
+                      {review.evidenceGaps.slice(0, 3).map((gap, i) => (
+                        <li key={i}>{gap}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="text-muted-foreground">
+                  {review.fixes.filter(f => f.status === "open").length}{" "}
+                  {L.fixes.toLowerCase()} \u2014 {L.editHint}
+                </p>
+              </div>,
+              "export",
+              "Continue anyway \u2014 approve the deck",
+              ack,
+            );
+          })()}
 
         {step === "confirm-deck" &&
           slides &&

@@ -53,6 +53,9 @@ export const setState = mutation({
     researchFirst: v.optional(v.boolean()),
     researchDone: v.optional(v.boolean()),
     researchNotice: v.optional(v.string()),
+    // Sprint 14: partner-review checkpoint acknowledged (continue
+    // anyway allowed). Undefined preserves previous value.
+    partnerReviewAck: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const access = await requireEngagementAccess(ctx, args.engagementId, [
@@ -80,6 +83,7 @@ export const setState = mutation({
         researchFirst: args.researchFirst ?? prev.researchFirst,
         researchDone: args.researchDone ?? prev.researchDone,
         researchNotice: args.researchNotice ?? prev.researchNotice,
+        partnerReviewAck: args.partnerReviewAck ?? prev.partnerReviewAck,
         updatedAt: Date.now(),
       }),
     });

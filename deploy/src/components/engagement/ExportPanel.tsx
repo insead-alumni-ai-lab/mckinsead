@@ -42,6 +42,7 @@ import {
 } from "./marpDeck";
 import { MarpPreview, renderMermaidDiagrams } from "./MarpPreview";
 import { MemoPanel } from "./MemoPanel";
+import { PartnerReviewPanel } from "./PartnerReviewPanel";
 import { downloadStrategyPptx } from "./strategyPptx";
 import type { EngagementData } from "./types";
 
@@ -564,6 +565,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
 
   return (
     <div className="space-y-6">
+      <PartnerReviewPanel engagement={engagement} engagementId={engagementId} />
       <MemoPanel engagement={engagement} engagementId={engagementId} />
       <Card>
       <CardHeader>
