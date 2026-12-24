@@ -202,6 +202,8 @@ export function buildInterviewPrompt(args: {
   competitors?: string;
   rawInput: string;
   language: ProblemLanguage;
+  /** Sprint 21 decision-template guidance block, if a template was chosen. */
+  templateBlock?: string;
 }): string {
   const fr = args.language === "fr";
   return `You are a strategy consultant in a first meeting with a founder/executive. They described their situation below, in their own words. Most people don't know how to describe a problem: your job is to ask the few questions that unlock a clear framing — Situation / Complications / Key Questions — before any analysis.
@@ -215,7 +217,7 @@ What the user said:
 """
 ${args.rawInput}
 """
-
+${args.templateBlock ? `\n${args.templateBlock}\n` : ""}
 Ask between 3 and ${MAX_INTERVIEW_QUESTIONS} targeted clarifying questions. Choose ONLY what is missing or vague in what they said, from these topics:
 - decision: the decision to make and by when
 - changed: what changed recently / what triggered this now

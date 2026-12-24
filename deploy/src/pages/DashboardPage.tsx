@@ -12,7 +12,11 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  Rocket,
+  Tag,
   Trophy,
+  UserPlus,
+  Wallet,
   Wrench,
   Zap,
 } from "lucide-react";
@@ -34,7 +38,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
-import { useLanguage } from "@/i18n";
+import { type TranslationKey, useLanguage } from "@/i18n";
 import {
   byRecentActivity,
   checkInDue,
@@ -45,61 +49,37 @@ import {
 import { notify } from "@/lib/toast";
 import { api } from "../../convex/_generated/api";
 import {
+  DECISION_TEMPLATES,
+  getDecisionTemplate,
+} from "../../convex/decisionTemplates";
+import {
   nextMilestone,
   parseActionPlanData,
   planProgress,
 } from "../../convex/actionPlan";
 
-const TEMPLATES = [
-  {
-    titleKey: "dashboard.template.marketEntry.title",
-    descKey: "dashboard.template.marketEntry.desc",
-    questionKey: "dashboard.template.marketEntry.question",
-    frameworks: ["PESTEL", "Porter 5", "SWOT", "Ansoff"],
-    icon: Globe,
-    color: "text-info",
-  },
-  {
-    titleKey: "dashboard.template.portfolio.title",
-    descKey: "dashboard.template.portfolio.desc",
-    questionKey: "dashboard.template.portfolio.question",
-    frameworks: ["BCG", "Value Chain", "SWOT"],
-    icon: BarChart3,
-    color: "text-violet-500",
-  },
-  {
-    titleKey: "dashboard.template.turnaround.title",
-    descKey: "dashboard.template.turnaround.desc",
-    questionKey: "dashboard.template.turnaround.question",
-    frameworks: ["Root Cause", "SIPOC", "Value Chain", "SWOT"],
-    icon: Wrench,
-    color: "text-orange-500",
-  },
-  {
-    titleKey: "dashboard.template.digital.title",
-    descKey: "dashboard.template.digital.desc",
-    questionKey: "dashboard.template.digital.question",
-    frameworks: ["SWOT", "Value Chain", "PESTEL"],
-    icon: Zap,
-    color: "text-info",
-  },
-  {
-    titleKey: "dashboard.template.ma.title",
-    descKey: "dashboard.template.ma.desc",
-    questionKey: "dashboard.template.ma.question",
-    frameworks: ["SWOT", "Porter 5", "BCG", "Value Chain"],
-    icon: Building2,
-    color: "text-success",
-  },
-  {
-    titleKey: "dashboard.template.competitive.title",
-    descKey: "dashboard.template.competitive.desc",
-    questionKey: "dashboard.template.competitive.question",
-    frameworks: ["Porter 5", "SWOT", "PESTEL", "Ansoff"],
-    icon: AlertTriangle,
-    color: "text-warning",
-  },
-] as const;
+// Sprint 21: decision templates (shared pure module). Icons are
+// presentation-only; content lives in convex/decisionTemplates.ts.
+const TEMPLATE_ICONS: Record<string, typeof Globe> = {
+  "market-entry": Globe,
+  pricing: Tag,
+  pivot: Columns,
+  fundraising: Wallet,
+  "key-hire": UserPlus,
+  "competitor-response": AlertTriangle,
+  "cost-margin": Wrench,
+  "product-launch": Rocket,
+};
+const FRAMEWORK_LABELS: Record<string, string> = {
+  swot: "SWOT",
+  pestel: "PESTEL",
+  porter5: "Porter 5",
+  bcg: "BCG",
+  ansoff: "Ansoff",
+  sipoc: "SIPOC",
+  value_chain: "Value Chain",
+  root_cause: "Root Cause",
+};
 
 const WORKFLOW_STEPS = [
   {
@@ -192,6 +172,7 @@ export function DashboardPage() {
   const [question, setQuestion] = useState("");
   const [geos, setGeos] = useState("");
   const [competitors, setCompetitors] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState("");
   const [creating, setCreating] = useState(false);
   const [upgrading, setUpgrading] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
@@ -218,6 +199,7 @@ export function DashboardPage() {
         question: question || undefined,
         geographies: geos || undefined,
         competitors: competitors || undefined,
+        template: selectedTemplate || undefined,
       });
 
       if (result.success && result.engagementId) {
@@ -247,6 +229,7 @@ export function DashboardPage() {
         question: autopilotProblem.trim(),
         geographies: geos || undefined,
         competitors: competitors || undefined,
+        template: selectedTemplate || undefined,
       });
       if (result.success && result.engagementId) {
         await setAutopilotState({
@@ -342,6 +325,7 @@ export function DashboardPage() {
     setQuestion("");
     setGeos("");
     setCompetitors("");
+    setSelectedTemplate("");
   };
 
   const stageColor = (stage: string) => {
@@ -356,6 +340,64 @@ export function DashboardPage() {
     };
     return colors[stage] || "bg-muted text-muted-foreground";
   };
+
+  // Sprint 21: decision-template picker shared by create + autopilot.
+  const chosenTemplate = getDecisionTemplate(selectedTemplate);
+  const templatePicker = (
+    <div className="space-y-2">
+      <Label htmlFor="decision-template">{t("dashboard.templateLabel")}</Label>
+      <select
+        id="decision-template"
+        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        value={selectedTemplate}
+        onChange={e => setSelectedTemplate(e.target.value)}
+      >
+        <option value="">{t("dashboard.templateNone")}</option>
+        {DECISION_TEMPLATES.map(tpl => (
+          <option key={tpl.id} value={tpl.id}>
+            {t(tpl.titleKey as TranslationKey)}
+          </option>
+        ))}
+      </select>
+      <p className="text-xs text-muted-foreground">
+        {t("dashboard.templateHint")}
+      </p>
+      {chosenTemplate && (
+        <div className="rounded-lg border bg-muted/40 p-3 space-y-2 text-sm">
+          <p className="text-muted-foreground">
+            {t(chosenTemplate.descKey as TranslationKey)}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {chosenTemplate.frameworks.map(f => (
+              <Badge key={f} variant="secondary" className="text-xs">
+                {FRAMEWORK_LABELS[f] ?? f}
+              </Badge>
+            ))}
+          </div>
+          <p className="font-medium text-xs">
+            {t("dashboard.templateStarterQuestions")}
+          </p>
+          <ul className="list-disc pl-5 text-xs text-muted-foreground space-y-0.5">
+            {chosenTemplate.starterQuestions[lang].map(q => (
+              <li key={q}>{q}</li>
+            ))}
+          </ul>
+          <p className="font-medium text-xs">
+            {t("dashboard.templateEvidence")}
+          </p>
+          <ul className="list-disc pl-5 text-xs text-muted-foreground space-y-0.5">
+            {chosenTemplate.evidenceChecklist[lang].map(e => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+          <p className="text-xs italic text-muted-foreground">
+            {t("dashboard.templateExample")}:{" "}
+            {chosenTemplate.exampleProblem[lang]}
+          </p>
+        </div>
+      )}
+    </div>
+  );
 
   const sessionsUsed = subscription?.sessionsUsed ?? 0;
   const sessionsLimit = subscription?.sessionsLimit ?? 0;
@@ -442,6 +484,7 @@ export function DashboardPage() {
                     rows={3}
                   />
                 </div>
+                {templatePicker}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="autopilot-company">
@@ -551,6 +594,7 @@ export function DashboardPage() {
                     captureOptions={{ language: lang }}
                   />
                 </div>
+                {templatePicker}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="create-geographies">
@@ -1699,48 +1743,63 @@ export function DashboardPage() {
               {t("dashboard.quickStartTemplates")}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {TEMPLATES.map(tpl => (
-                <Card
-                  key={tpl.titleKey}
-                  className="cursor-pointer hover:shadow-md transition-shadow border border-l-4 border border-l-primary"
-                  onClick={() => {
-                    if (isAtLimit) {
-                      setShowLimitModal(true);
-                      setLimitMessage(
-                        t(
-                          isFree
-                            ? "dashboard.templateLimitTrial"
-                            : "dashboard.templateLimitMonth",
-                          { count: formatNumber(sessionsLimit) },
-                        ),
-                      );
-                    } else {
-                      setCompany("");
-                      setQuestion(t(tpl.questionKey) || t(tpl.descKey));
-                      setShowCreate(true);
-                    }
-                  }}
-                >
-                  <CardContent className="pt-5">
-                    <div className="flex items-center gap-2 mb-2">
-                      <tpl.icon className={`size-5 ${tpl.color}`} />
-                      <h3 className="font-semibold text-sm">
-                        {t(tpl.titleKey)}
-                      </h3>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-3">
-                      {t(tpl.descKey)}
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                      {tpl.frameworks.map(f => (
-                        <Badge key={f} variant="secondary" className="text-xs">
-                          {f}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+              {DECISION_TEMPLATES.map(tpl => {
+                const Icon = TEMPLATE_ICONS[tpl.id] ?? Globe;
+                return (
+                  <Card
+                    key={tpl.id}
+                    className="cursor-pointer hover:shadow-md transition-shadow border border-l-4 border border-l-primary"
+                    onClick={() => {
+                      if (isAtLimit) {
+                        setShowLimitModal(true);
+                        setLimitMessage(
+                          t(
+                            isFree
+                              ? "dashboard.templateLimitTrial"
+                              : "dashboard.templateLimitMonth",
+                            { count: formatNumber(sessionsLimit) },
+                          ),
+                        );
+                      } else {
+                        setCompany("");
+                        setSelectedTemplate(tpl.id);
+                        setQuestion(
+                          t(tpl.questionKey as TranslationKey) ||
+                            t(tpl.descKey as TranslationKey),
+                        );
+                        setShowCreate(true);
+                      }
+                    }}
+                  >
+                    <CardContent className="pt-5">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Icon className="size-5 text-primary" />
+                        <h3 className="font-semibold text-sm">
+                          {t(tpl.titleKey as TranslationKey)}
+                        </h3>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-3">
+                        {t(tpl.descKey as TranslationKey)}
+                      </p>
+                      <div className="flex flex-wrap gap-1 mb-3">
+                        {tpl.frameworks.map(f => (
+                          <Badge
+                            key={f}
+                            variant="secondary"
+                            className="text-xs"
+                          >
+                            {FRAMEWORK_LABELS[f] ?? f}
+                          </Badge>
+                        ))}
+                      </div>
+                      <p className="text-xs italic text-muted-foreground">
+                        {t("dashboard.templateExample")}:{" "}
+                        {tpl.exampleProblem[lang]}
+                      </p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           </div>
         </div>

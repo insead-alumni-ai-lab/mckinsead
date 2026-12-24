@@ -7,6 +7,7 @@ import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { getDecisionTemplate } from "../../../convex/decisionTemplates";
 import {
   INTERVIEW_LABELS,
   type InterviewAnswer,
@@ -32,12 +33,15 @@ export function ProblemPanel({
   problemData,
   interviewData,
   initialInput,
+  template,
   onConfirmed,
 }: {
   engagementId: Id<"engagements">;
   problemData?: string | null;
   interviewData?: string | null;
   initialInput?: string;
+  /** Sprint 21 decision template id, if chosen at creation. */
+  template?: string | null;
   onConfirmed?: (clearProblem: string) => void;
 }) {
   const { t, lang } = useLanguage();
@@ -243,6 +247,31 @@ export function ProblemPanel({
         <p className="font-semibold">{labels.title}</p>
         <p className="text-sm text-muted-foreground">{labels.intro}</p>
       </div>
+
+      {getDecisionTemplate(template) && (
+        <div className="rounded-lg border bg-muted/40 p-3 space-y-2 text-sm">
+          <p className="font-medium text-xs">
+            {t("dashboard.templateStarterQuestions")}
+          </p>
+          <ul className="list-disc pl-5 text-xs text-muted-foreground space-y-0.5">
+            {getDecisionTemplate(template)?.starterQuestions[lang].map(q => (
+              <li key={q}>{q}</li>
+            ))}
+          </ul>
+          <p className="font-medium text-xs">
+            {t("dashboard.templateEvidence")}
+          </p>
+          <ul className="list-disc pl-5 text-xs text-muted-foreground space-y-0.5">
+            {getDecisionTemplate(template)?.evidenceChecklist[lang].map(e => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+          <p className="text-xs italic text-muted-foreground">
+            {t("dashboard.templateExample")}:{" "}
+            {getDecisionTemplate(template)?.exampleProblem[lang]}
+          </p>
+        </div>
+      )}
 
       {!draft && !inInterview && (
         <div className="space-y-3">

@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { getEngagementAccess, requireEngagementAccess } from "./access";
 import { recordEvent } from "./analytics";
+import { isDecisionTemplateId } from "./decisionTemplates";
 import { parseProblemData, parseProblemReformulation } from "./problem";
 import {
   SAMPLE_TEMPLATE,
@@ -244,7 +245,8 @@ export const create = mutation({
       competitors: args.competitors,
       stage: "scoping",
       progress: 0,
-      template: args.template,
+      // Sprint 21: only known decision templates are stored.
+      template: isDecisionTemplateId(args.template) ? args.template : undefined,
     });
 
     // ── Increment session counter ──
@@ -292,7 +294,10 @@ export const create = mutation({
       userId,
       event: "engagement_created",
       engagementId: engId,
-      props: { source: "manual", hasTemplate: !!args.template },
+      props: {
+        source: "manual",
+        hasTemplate: isDecisionTemplateId(args.template),
+      },
     });
 
     return {

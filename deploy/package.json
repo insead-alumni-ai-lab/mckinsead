@@ -17,7 +17,7 @@
     "deploy:preview": "npx vercel",
     "logs": "bunx convex logs",
     "logs:fetch": "bun run --bun scripts/logs.ts",
-    "test": "node --test scripts/analysis-report.test.mjs scripts/strategy-analysis-provider.test.mjs scripts/evidence.test.mjs scripts/deck-lint.test.mjs scripts/hardening.test.mjs scripts/collaboration.test.mjs scripts/analytics.test.mjs scripts/sprint9.test.mjs scripts/problem.test.mjs scripts/interview.test.mjs scripts/memo.test.mjs scripts/marp-export.test.mjs scripts/partner-review.test.mjs scripts/action-plan.test.mjs scripts/ux-polish.test.mjs scripts/identity.test.mjs scripts/i18n.test.mjs scripts/cockpit.test.mjs scripts/steering.test.mjs",
+    "test": "node --test scripts/analysis-report.test.mjs scripts/strategy-analysis-provider.test.mjs scripts/evidence.test.mjs scripts/deck-lint.test.mjs scripts/hardening.test.mjs scripts/collaboration.test.mjs scripts/analytics.test.mjs scripts/sprint9.test.mjs scripts/problem.test.mjs scripts/interview.test.mjs scripts/memo.test.mjs scripts/marp-export.test.mjs scripts/partner-review.test.mjs scripts/action-plan.test.mjs scripts/ux-polish.test.mjs scripts/identity.test.mjs scripts/i18n.test.mjs scripts/cockpit.test.mjs scripts/steering.test.mjs scripts/decision-templates.test.mjs",
     "test:manual": "bun run --bun scripts/test.ts",
     "test:auth": "bun run --bun scripts/auth.ts",
     "test:demo": "bun run --bun scripts/demo-test.ts",

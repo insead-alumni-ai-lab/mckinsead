@@ -24,6 +24,7 @@ import {
   resolveAiConfig,
   sanitizeForLLM,
 } from "./llm";
+import { templatePromptBlock } from "./decisionTemplates";
 import { detectProblemLanguage, parseProblemReformulation } from "./problem";
 
 const reformulationValidator = v.object({
@@ -104,7 +105,7 @@ What the user said, in their own words:
 """
 ${sanitizeForLLM(text)}
 """
-${interviewBlock ? `\n${sanitizeForLLM(interviewBlock)}\n` : ""}
+${interviewBlock ? `\n${sanitizeForLLM(interviewBlock)}\n` : ""}${templatePromptBlock(engagement.template, language) ? `\n${templatePromptBlock(engagement.template, language)}\n` : ""}
 Reformulate into this exact structure:
 - clearProblem: the whole problem in ONE clear sentence.
 - situation: where they are today, stable context (2-4 sentences).
@@ -217,6 +218,8 @@ export const generateInterviewQuestions = action({
             : undefined,
           rawInput: sanitizeForLLM(text),
           language,
+          templateBlock:
+            templatePromptBlock(engagement.template, language) || undefined,
         }),
       );
       const questions = parseInterviewQuestions(parseJsonResponse(raw));
