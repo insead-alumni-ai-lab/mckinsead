@@ -229,6 +229,7 @@ export function ScopingPanel({
             engagementId={engagementId}
             problemData={engagement.problemData}
             interviewData={engagement.interviewData}
+            template={engagement.template}
             initialInput={problemDescription || engagement.question || ""}
             onConfirmed={clearProblem => {
               setProblemDescription(clearProblem);

@@ -26,6 +26,7 @@ import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { recommendedFrameworks } from "../../../convex/decisionTemplates";
 import { parseInterviewData } from "../../../convex/interview";
 import {
   fingerprintUpstream,
@@ -240,13 +241,18 @@ export function AutopilotPanel({
       frameworkDataList.find(item => item.framework === id)?.status ?? "empty",
     [frameworkDataList],
   );
-  const doneCount = FRAMEWORKS.filter(
+  // Sprint 21: a decision template pre-selects its recommended
+  // frameworks; autopilot runs those (others stay available manually).
+  const activeFrameworks = FRAMEWORKS.filter(fw =>
+    recommendedFrameworks(engagement.template).includes(fw.id),
+  );
+  const doneCount = activeFrameworks.filter(
     fw => frameworkStatus(fw.id) === "done",
   ).length;
-  const generatingCount = FRAMEWORKS.filter(
+  const generatingCount = activeFrameworks.filter(
     fw => frameworkStatus(fw.id) === "generating",
   ).length;
-  const failedFrameworks = FRAMEWORKS.filter(
+  const failedFrameworks = activeFrameworks.filter(
     fw => frameworkStatus(fw.id) === "error",
   );
 
@@ -262,7 +268,8 @@ export function AutopilotPanel({
     }
     if (!scopingComplete) return "problem";
     if (!gates.has("G1")) return "confirm-scope";
-    if (doneCount < FRAMEWORKS.length && !acceptPartial) return "frameworks";
+    if (doneCount < activeFrameworks.length && !acceptPartial)
+      return "frameworks";
     if (!hypotheses || hypotheses.length === 0) return "hypothesis";
     if (!gates.has("G3")) return "confirm-hypothesis";
     if (!engagement.analysisData) return "analysis";
@@ -430,6 +437,7 @@ export function AutopilotPanel({
           const result = await generateAll({
             engagementId,
             skipCompleted: true,
+            frameworks: activeFrameworks.map(fw => fw.id),
           });
           if (!result.success) {
             const failed = result.results.filter(
@@ -745,6 +753,7 @@ export function AutopilotPanel({
             engagementId={engagementId}
             problemData={engagement.problemData}
             interviewData={engagement.interviewData}
+            template={engagement.template}
             initialInput={problem}
             onConfirmed={() => {
               attemptedRef.current.delete("scoping");
@@ -812,7 +821,7 @@ export function AutopilotPanel({
             </p>
             {researchNoticeBanner}
             <ul className="grid sm:grid-cols-2 gap-2 text-sm">
-              {FRAMEWORKS.map(fw => {
+              {activeFrameworks.map(fw => {
                 const status = frameworkStatus(fw.id);
                 const fwError = frameworkDataList.find(
                   item => item.framework === fw.id,
@@ -879,18 +888,21 @@ export function AutopilotPanel({
                 </Button>
               </div>
             )}
-            {failedFrameworks.length > 0 && doneCount >= 4 && !busy && (
-              <Button
-                variant="outline"
-                onClick={() => setAcceptPartial(true)}
-                className="gap-2"
-              >
-                <ArrowRight className="size-4" />{" "}
-                {t("engagement.autopilot.continueWithAnalyses", {
-                  count: formatNumber(doneCount),
-                })}
-              </Button>
-            )}
+            {failedFrameworks.length > 0 &&
+              doneCount >= Math.min(4, activeFrameworks.length - 1) &&
+              doneCount > 0 &&
+              !busy && (
+                <Button
+                  variant="outline"
+                  onClick={() => setAcceptPartial(true)}
+                  className="gap-2"
+                >
+                  <ArrowRight className="size-4" />{" "}
+                  {t("engagement.autopilot.continueWithAnalyses", {
+                    count: formatNumber(doneCount),
+                  })}
+                </Button>
+              )}
           </div>
         )}
 
