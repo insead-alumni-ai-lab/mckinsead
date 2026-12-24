@@ -41,6 +41,7 @@ import {
   type MarpDeckInput,
 } from "./marpDeck";
 import { MarpPreview, renderMermaidDiagrams } from "./MarpPreview";
+import { ActionPlanPanel } from "./ActionPlanPanel";
 import { MemoPanel } from "./MemoPanel";
 import { PartnerReviewPanel } from "./PartnerReviewPanel";
 import { downloadStrategyPptx } from "./strategyPptx";
@@ -567,6 +568,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
     <div className="space-y-6">
       <PartnerReviewPanel engagement={engagement} engagementId={engagementId} />
       <MemoPanel engagement={engagement} engagementId={engagementId} />
+      <ActionPlanPanel engagement={engagement} engagementId={engagementId} />
       <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
