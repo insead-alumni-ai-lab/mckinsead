@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Product Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: ui-sans-system, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -58,11 +58,11 @@
   --sidebar-primary: var(--color-slate-900);
   --sidebar-primary-foreground: var(--color-slate-50);
 
-  --success: var(--color-emerald-600);
+  --success: var(--color-emerald-700);
   --success-foreground: var(--color-white);
-  --warning: var(--color-amber-500);
+  --warning: var(--color-amber-600);
   --warning-foreground: var(--color-amber-950);
-  --info: var(--color-cyan-500);
+  --info: var(--color-cyan-700);
   --info-foreground: var(--color-white);
 
   --chart-1: var(--color-teal-500);
@@ -81,7 +81,7 @@
   --secondary: oklch(0.96 0.005 260);
   --secondary-foreground: oklch(0.3 0.01 260);
   --muted: oklch(0.96 0.005 260);
-  --muted-foreground: oklch(0.45 0.015 260);
+  --muted-foreground: oklch(0.42 0.015 260);
   --accent: oklch(0.96 0.005 260);
   --accent-foreground: oklch(0.15 0.01 260);
   --destructive: oklch(0.55 0.22 25);
@@ -125,7 +125,7 @@
   --secondary: oklch(0.22 0.01 260);
   --secondary-foreground: oklch(0.9 0.005 260);
   --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.6 0.01 260);
+  --muted-foreground: oklch(0.68 0.01 260);
   --accent: oklch(0.22 0.01 260);
   --accent-foreground: oklch(0.95 0.005 260);
   --destructive: oklch(0.6 0.2 25);
@@ -147,13 +147,31 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
-    font-family: 'Product Sans', 'Helvetica Neue', Arial, sans-serif;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   [type="button"]:not(:disabled),
   [type="submit"]:not(:disabled),
   [type="reset"]:not(:disabled),
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
   a[href],
   select:not(:disabled),
   input[type="checkbox"]:not(:disabled),

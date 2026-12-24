@@ -420,7 +420,7 @@ export function ProblemPanel({
           )}
           {confirmed ? (
             <p className="flex items-center gap-2 text-sm font-medium">
-              <CheckCircle2 className="size-4 text-green-500" />{" "}
+              <CheckCircle2 className="size-4 text-success" />{" "}
               {labels.confirmed}
             </p>
           ) : (

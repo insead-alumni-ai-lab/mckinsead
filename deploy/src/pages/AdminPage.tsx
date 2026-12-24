@@ -255,7 +255,7 @@ export function AdminPage() {
             <CardTitle className="text-base">Plan Distribution</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-6 flex-wrap">
+            <div className="flex gap-6 flex flex-wrap">
               <PlanBadge
                 label="Free trial"
                 count={stats.planBreakdown.free}
@@ -302,7 +302,7 @@ export function AdminPage() {
       {/* ─── Funnel (sprint 8) ───────────────────────────────────── */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center justify-between gap-3 flex flex-wrap">
             <CardTitle className="flex items-center gap-2 text-base">
               <Activity className="size-4 text-muted-foreground" />
               Funnel — last {funnelDays} days
@@ -357,7 +357,7 @@ export function AdminPage() {
                   </div>
                 </div>
               ))}
-              <div className="flex gap-6 flex-wrap pt-2 text-sm text-muted-foreground">
+              <div className="flex gap-6 flex flex-wrap pt-2 text-sm text-muted-foreground">
                 <span>
                   Sample viewed:{" "}
                   <strong className="text-foreground">
@@ -431,7 +431,7 @@ export function AdminPage() {
                         {isConfigured && (
                           <Badge
                             variant="secondary"
-                            className="ml-2 bg-green-500/15 text-green-600 dark:text-green-400 text-[10px]"
+                            className="ml-2 bg-green-500/15 text-green-600 dark:text-green-400 text-xs"
                           >
                             Active
                           </Badge>
@@ -610,7 +610,7 @@ export function AdminPage() {
                         {u.plan ? (
                           <Badge
                             variant="secondary"
-                            className={`text-[10px] capitalize ${
+                            className={`text-xs capitalize ${
                               u.plan === "premium"
                                 ? "bg-amber-500/15 text-amber-600"
                                 : u.plan === "starter"
@@ -636,7 +636,7 @@ export function AdminPage() {
                         {u.status ? (
                           <Badge
                             variant="secondary"
-                            className={`text-[10px] ${
+                            className={`text-xs ${
                               u.status === "active"
                                 ? "bg-green-500/15 text-green-600"
                                 : "bg-yellow-500/15 text-yellow-600"

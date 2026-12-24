@@ -74,7 +74,7 @@ export function MarpPreview({ input }: { input: MarpDeckInput }) {
           style={{ background: colors.bg, color: colors.text }}
         >
           {slide.kind === "cover" ? (
-            <div className="flex h-full flex-col justify-center">
+            <div className="flex h-full flex flex-col justify-center">
               <h3
                 className="text-2xl font-bold leading-tight md:text-4xl"
                 style={{ color: colors.primary }}
@@ -93,7 +93,7 @@ export function MarpPreview({ input }: { input: MarpDeckInput }) {
           ) : (
             <>
               <h3
-                className="border-b-[3px] pb-2 text-lg font-bold leading-snug md:text-2xl"
+                className="border border-b-[3px] pb-2 text-lg font-bold leading-snug md:text-2xl"
                 style={{ color: colors.primary, borderColor: colors.accent }}
               >
                 {slide.title}
@@ -109,7 +109,7 @@ export function MarpPreview({ input }: { input: MarpDeckInput }) {
                   />
                 ) : (
                   <pre
-                    className="mt-3 whitespace-pre-wrap text-[11px]"
+                    className="mt-3 whitespace-pre-wrap text-xs"
                     style={{ color: colors.muted }}
                   >
                     {slide.mermaid}
@@ -124,7 +124,7 @@ export function MarpPreview({ input }: { input: MarpDeckInput }) {
               )}
               {slide.footnotes.length > 0 && (
                 <p
-                  className="mt-3 text-[10px] md:text-xs"
+                  className="mt-3 text-xs md:text-xs"
                   style={{ color: colors.muted }}
                 >
                   {slide.footnotes.join(" · ")}
@@ -133,7 +133,7 @@ export function MarpPreview({ input }: { input: MarpDeckInput }) {
             </>
           )}
           <span
-            className="absolute bottom-2 right-3 text-[10px]"
+            className="absolute bottom-2 right-3 text-xs"
             style={{ color: colors.muted }}
           >
             {index + 1} / {slides.length}

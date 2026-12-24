@@ -105,7 +105,7 @@ export function ChatSidebar({
           </div>
           <div>
             <h3 className="font-semibold text-sm">Strategy Consultant</h3>
-            <p className="text-[10px] text-muted-foreground capitalize">
+            <p className="text-xs text-muted-foreground capitalize">
               Stage: {stage}
             </p>
           </div>
@@ -118,6 +118,7 @@ export function ChatSidebar({
               className="size-7"
               onClick={handleClear}
               title="Clear chat history"
+              aria-label="Clear chat history"
             >
               <Trash2 className="size-3.5" />
             </Button>
@@ -201,9 +202,9 @@ export function ChatSidebar({
           <div className="flex items-center gap-2 mb-2">
             <button
               onClick={() => setResearchMode(!researchMode)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                 researchMode
-                  ? "bg-blue-500/10 text-blue-600 border border-blue-300 dark:border-blue-800"
+                  ? "bg-info/10 text-info border border-info/40"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
               title="Research Mode: labelled estimates from training data. For live web sources, use Research the web in the Sources panel."
@@ -213,7 +214,7 @@ export function ChatSidebar({
             </button>
             <button
               onClick={() => setShowPromptLib(!showPromptLib)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                 showPromptLib
                   ? "bg-violet-500/10 text-violet-600 border border-violet-300 dark:border-violet-800"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -235,16 +236,16 @@ export function ChatSidebar({
                     setShowPromptLib(false);
                     textareaRef.current?.focus();
                   }}
-                  className="w-full text-left text-[11px] px-2.5 py-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                  className="w-full text-left text-xs px-2.5 py-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                 >
                   <span className="font-medium text-foreground">{p.title}</span>
-                  <span className="ml-1.5 text-[9px] opacity-60">
+                  <span className="ml-1.5 text-xs opacity-60">
                     ({p.category})
                   </span>
                 </button>
               ))}
               {promptLibrary.length === 0 && (
-                <p className="text-[10px] text-muted-foreground text-center py-2">
+                <p className="text-xs text-muted-foreground text-center py-2">
                   No prompts available
                 </p>
               )}
@@ -277,6 +278,7 @@ export function ChatSidebar({
             <Button
               size="icon"
               className="size-10 shrink-0 self-end"
+              aria-label="Send message"
               onClick={handleSend}
               disabled={!input.trim() || sending}
             >
@@ -287,7 +289,7 @@ export function ChatSidebar({
               )}
             </Button>
           </div>
-          <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
+          <p className="text-xs text-muted-foreground mt-1.5 text-center">
             Enter to send · Shift+Enter for new line
           </p>
         </div>
@@ -315,7 +317,7 @@ function ChatBubble({
 
   return (
     <div
-      className={`flex items-start gap-2 ${isUser ? "flex-row-reverse" : ""}`}
+      className={`flex items-start gap-2 ${isUser ? "flex flex-row-reverse" : ""}`}
     >
       <div
         className={`size-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
@@ -323,7 +325,7 @@ function ChatBubble({
         }`}
       >
         {isUser ? (
-          <span className="text-[10px] font-bold">Y</span>
+          <span className="text-xs font-bold">Y</span>
         ) : (
           <Sparkles className="size-3 text-primary" />
         )}
@@ -339,7 +341,7 @@ function ChatBubble({
           <MarkdownContent content={content} isUser={isUser} />
         </div>
         <div
-          className={`text-[9px] mt-1 ${
+          className={`text-xs mt-1 ${
             isUser ? "text-primary-foreground/60" : "text-muted-foreground"
           }`}
         >
@@ -369,7 +371,7 @@ function MarkdownContent({
         if (line.match(/^[-•]\s/)) {
           return (
             <div key={i} className="flex items-start gap-1.5 ml-1 my-0.5">
-              <span className="text-[8px] mt-1">•</span>
+              <span className="text-xs mt-1">•</span>
               <span>{renderInline(line.replace(/^[-•]\s/, ""), isUser)}</span>
             </div>
           );
@@ -379,7 +381,7 @@ function MarkdownContent({
         if (numMatch) {
           return (
             <div key={i} className="flex items-start gap-1.5 ml-1 my-0.5">
-              <span className="text-[10px] font-semibold w-3 shrink-0">
+              <span className="text-xs font-semibold w-3 shrink-0">
                 {numMatch[1]}.
               </span>
               <span>{renderInline(line.replace(/^\d+\.\s/, ""), isUser)}</span>

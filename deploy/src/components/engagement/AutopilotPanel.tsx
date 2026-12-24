@@ -615,7 +615,7 @@ export function AutopilotPanel({
   );
 
   return (
-    <Card className="border-primary/40">
+    <Card className="border border-primary/40">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -630,6 +630,7 @@ export function AutopilotPanel({
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Close autopilot"
             onClick={() => {
               void setState({
                 engagementId,
@@ -771,7 +772,7 @@ export function AutopilotPanel({
                     className="flex items-center gap-2 rounded-lg border p-2.5"
                   >
                     {status === "done" ? (
-                      <CheckCircle2 className="size-4 text-green-500 shrink-0" />
+                      <CheckCircle2 className="size-4 text-success shrink-0" />
                     ) : status === "generating" ? (
                       <Loader2 className="size-4 animate-spin shrink-0" />
                     ) : status === "error" ? (
@@ -949,7 +950,7 @@ export function AutopilotPanel({
               `${L.title} \u2014 ${L.verdict} : ${L.verdicts[review.verdict]}`,
               <div className="space-y-3 text-sm">
                 <p>{review.rationale}</p>
-                {reviewStale && <p className="text-amber-700">{L.stale}</p>}
+                {reviewStale && <p className="text-warning">{L.stale}</p>}
                 <div>
                   <p className="font-medium">{L.fragileAssumptions}</p>
                   <ul className="mt-1 space-y-1 text-muted-foreground list-disc pl-5">
@@ -998,7 +999,7 @@ export function AutopilotPanel({
         {step === "complete" && (
           <div className="space-y-3">
             <p className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="size-5 text-green-500" /> Your deck is
+              <CheckCircle2 className="size-5 text-success" /> Your deck is
               ready
             </p>
             {synthesis?.governingThought && (

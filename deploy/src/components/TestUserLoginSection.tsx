@@ -47,7 +47,7 @@ export function TestUserLoginSection() {
 
   return (
     <>
-      <div className="rounded-xl border-2 border-dashed border-warning/30 bg-warning/5 p-4">
+      <div className="rounded-xl border-2 border-dashed border border-warning/30 bg-warning/5 p-4">
         <div className="flex items-start gap-3">
           <div className="size-9 rounded-lg bg-warning flex items-center justify-center shrink-0">
             <FlaskConical className="size-4 text-warning-foreground" />

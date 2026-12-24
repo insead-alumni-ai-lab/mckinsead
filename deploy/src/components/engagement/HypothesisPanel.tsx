@@ -168,25 +168,25 @@ export function HypothesisPanel({
   > = {
     open: {
       bg: "bg-slate-50 dark:bg-slate-900/50",
-      border: "border-slate-300 dark:border-slate-700",
+      border: "border border-slate-300 dark:border-slate-700",
       dot: "bg-slate-400",
       label: "Open",
     },
     testing: {
       bg: "bg-blue-50 dark:bg-blue-950/50",
-      border: "border-blue-300 dark:border-blue-800",
+      border: "border border-blue-300 dark:border-blue-800",
       dot: "bg-blue-500",
       label: "Testing",
     },
     confirmed: {
       bg: "bg-emerald-50 dark:bg-emerald-950/50",
-      border: "border-emerald-300 dark:border-emerald-800",
+      border: "border border-emerald-300 dark:border-emerald-800",
       dot: "bg-emerald-500",
       label: "Confirmed",
     },
     rejected: {
       bg: "bg-red-50 dark:bg-red-950/50",
-      border: "border-red-300 dark:border-red-800",
+      border: "border border-red-300 dark:border-red-800",
       dot: "bg-red-500",
       label: "Rejected",
     },
@@ -346,7 +346,7 @@ export function HypothesisPanel({
             {Object.entries(statusConfig).map(([key, cfg]) => (
               <span
                 key={key}
-                className="flex items-center gap-1 text-[10px] text-muted-foreground"
+                className="flex items-center gap-1 text-xs text-muted-foreground"
               >
                 <span className={`size-2 rounded-full ${cfg.dot}`} />
                 {cfg.label}
@@ -375,14 +375,14 @@ export function HypothesisPanel({
             <div className="flex justify-center">
               {hypotheses.length > 1 && (
                 <div
-                  className="border-t-2 border-border"
+                  className="border border-t-2 border border-border"
                   style={{ width: `${Math.min(90, hypotheses.length * 25)}%` }}
                 />
               )}
             </div>
             {/* Hypothesis branches */}
             <div
-              className={`grid gap-4 ${hypotheses.length === 1 ? "grid-cols-1 max-w-md mx-auto" : hypotheses.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}
+              className={`grid gap-4 ${hypotheses.length === 1 ? "grid-cols-1 max-w-md mx-auto" : hypotheses.length === 2 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"}`}
             >
               {hypotheses.map((h, hi) => {
                 const st = statusConfig[h.status];
@@ -413,7 +413,7 @@ export function HypothesisPanel({
                             saveHypothesesImmediately(next);
                           }}
                         >
-                          <SelectTrigger className="h-5 w-20 text-[10px] ml-auto">
+                          <SelectTrigger className="h-5 w-20 text-xs ml-auto">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -437,7 +437,7 @@ export function HypothesisPanel({
                           setHypotheses(next);
                         }}
                         placeholder="Enter hypothesis..."
-                        className="text-sm min-h-[60px] resize-none bg-transparent border-dashed"
+                        className="text-sm min-h-[60px] resize-none bg-transparent border border-dashed"
                         rows={2}
                       />
                       {/* Priority & Evidence */}
@@ -450,7 +450,7 @@ export function HypothesisPanel({
                             setHypotheses(next);
                           }}
                         >
-                          <SelectTrigger className="h-5 w-20 text-[10px]">
+                          <SelectTrigger className="h-5 w-20 text-xs">
                             <SelectValue placeholder="Priority" />
                           </SelectTrigger>
                           <SelectContent>
@@ -469,7 +469,7 @@ export function HypothesisPanel({
                             };
                             setHypotheses(next);
                           }}
-                          className="h-5 text-[10px] bg-transparent border-dashed flex-1"
+                          className="h-5 text-xs bg-transparent border border-dashed flex-1"
                           placeholder="Evidence / notes..."
                         />
                       </div>
@@ -485,7 +485,7 @@ export function HypothesisPanel({
                                 className={`border ${cst.border} ${cst.bg} rounded-lg p-2 relative group/child ml-2`}
                               >
                                 <button
-                                  className="absolute -top-1.5 -right-1.5 opacity-0 group-hover/child:opacity-100 bg-destructive text-destructive-foreground rounded-full size-4 flex items-center justify-center text-[10px] transition-opacity"
+                                  className="absolute -top-1.5 -right-1.5 opacity-0 group-hover/child:opacity-100 bg-destructive text-destructive-foreground rounded-full size-4 flex items-center justify-center text-xs transition-opacity"
                                   onClick={() => removeChild(hi, ci)}
                                 >
                                   <Trash2 className="size-2.5" />
@@ -494,7 +494,7 @@ export function HypothesisPanel({
                                   <span
                                     className={`size-2 rounded-full ${cst.dot}`}
                                   />
-                                  <span className="font-mono text-[10px] font-bold">
+                                  <span className="font-mono text-xs font-bold">
                                     {child.id}
                                   </span>
                                   <Select
@@ -512,7 +512,7 @@ export function HypothesisPanel({
                                       saveHypothesesImmediately(next);
                                     }}
                                   >
-                                    <SelectTrigger className="h-4 w-16 text-[9px] ml-auto">
+                                    <SelectTrigger className="h-4 w-16 text-xs ml-auto">
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -543,7 +543,7 @@ export function HypothesisPanel({
                                     };
                                     setHypotheses(next);
                                   }}
-                                  className="h-7 text-xs bg-transparent border-dashed"
+                                  className="h-7 text-xs bg-transparent border border-dashed"
                                   placeholder="Sub-hypothesis..."
                                 />
                               </div>
@@ -554,7 +554,7 @@ export function HypothesisPanel({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="mt-2 text-[10px] gap-1 h-6 w-full"
+                        className="mt-2 text-xs gap-1 h-6 w-full"
                         onClick={() => {
                           const next = [...hypotheses];
                           const childId = `${h.id}.${h.children.length + 1}`;
@@ -597,7 +597,7 @@ export function HypothesisPanel({
                         saveHypothesesImmediately(next);
                       }}
                     >
-                      <SelectTrigger className="h-5 w-24 text-[10px]">
+                      <SelectTrigger className="h-5 w-24 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -625,15 +625,13 @@ export function HypothesisPanel({
                     className="mb-2"
                   />
                   {h.children.length > 0 && (
-                    <div className="ml-6 border-l-2 border-muted pl-3 space-y-1.5">
+                    <div className="ml-6 border border-l-2 border border-muted pl-3 space-y-1.5">
                       {h.children.map((child, ci) => (
                         <div key={child.id} className="flex items-center gap-2">
                           <span
                             className={`size-2 rounded-full ${statusConfig[child.status].dot}`}
                           />
-                          <span className="font-mono text-[10px]">
-                            {child.id}
-                          </span>
+                          <span className="font-mono text-xs">{child.id}</span>
                           <Input
                             value={child.text}
                             className="h-7 text-xs flex-1"
@@ -666,7 +664,7 @@ export function HypothesisPanel({
                               saveHypothesesImmediately(next);
                             }}
                           >
-                            <SelectTrigger className="h-5 w-16 text-[9px]">
+                            <SelectTrigger className="h-5 w-16 text-xs">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

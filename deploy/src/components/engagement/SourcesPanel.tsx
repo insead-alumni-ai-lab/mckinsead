@@ -146,7 +146,7 @@ export function SourcesPanel({
             {count > 0 ? ` (${count} attached)` : ""}
           </CardTitle>
           {count === 0 && (
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-xs">
               figures will be labelled estimates
             </Badge>
           )}
@@ -168,7 +168,7 @@ export function SourcesPanel({
                   key={source._id}
                   className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5 text-xs"
                 >
-                  <Badge variant="secondary" className="shrink-0 text-[10px]">
+                  <Badge variant="secondary" className="shrink-0 text-xs">
                     S{index + 1}
                   </Badge>
                   <FileText className="size-3.5 shrink-0 text-muted-foreground" />
@@ -176,7 +176,7 @@ export function SourcesPanel({
                     {source.name}
                   </span>
                   {source.kind === "web" && (
-                    <Badge variant="outline" className="shrink-0 text-[9px]">
+                    <Badge variant="outline" className="shrink-0 text-xs">
                       web
                     </Badge>
                   )}
@@ -190,6 +190,7 @@ export function SourcesPanel({
                       size="icon"
                       className="size-6 shrink-0"
                       title={`Remove ${source.name}`}
+                      aria-label={`Remove source ${source.name}`}
                       onClick={() =>
                         void removeSource({ sourceId: source._id }).catch(err =>
                           setError(
@@ -233,7 +234,7 @@ export function SourcesPanel({
                   )}
                   Upload text files
                 </Button>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Re-run generation after adding sources to get citations.
                 </span>
               </div>
@@ -290,12 +291,12 @@ export function SourcesPanel({
                   Research the web
                 </Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Results attach as citable sources above. Only runs when you
                 click — no automatic searches.
               </p>
               {researchNote && (
-                <p className="text-[11px] text-muted-foreground" role="status">
+                <p className="text-xs text-muted-foreground" role="status">
                   {researchNote}
                 </p>
               )}
@@ -311,9 +312,7 @@ export function SourcesPanel({
             </p>
           )}
           {research && (
-            <p className="text-[11px] text-muted-foreground">
-              {research.message}
-            </p>
+            <p className="text-xs text-muted-foreground">{research.message}</p>
           )}
         </CardContent>
       )}
@@ -383,16 +382,13 @@ export function FrameworkEvidence({
         {estimates.length > 0 && (
           <div>
             <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
-              <TriangleAlert className="size-3.5 text-amber-500" /> Estimates —
-              no source attached
+              <TriangleAlert className="size-3.5 text-warning" /> Estimates — no
+              source attached
             </p>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {estimates.map((estimate, index) => (
                 <li key={index} className="flex items-start gap-1.5">
-                  <Badge
-                    variant="outline"
-                    className="mt-px shrink-0 text-[9px]"
-                  >
+                  <Badge variant="outline" className="mt-px shrink-0 text-xs">
                     estimate
                   </Badge>
                   <span>{estimate}</span>

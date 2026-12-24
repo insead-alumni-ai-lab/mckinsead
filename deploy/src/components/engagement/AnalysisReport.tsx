@@ -102,7 +102,7 @@ function InfoBlock({
 }) {
   return (
     <div className="rounded-lg border bg-background/70 p-3.5">
-      <div className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <Icon className="size-3.5" />
         {label}
       </div>
@@ -141,7 +141,7 @@ function TestCard({
             {String(index + 1).padStart(2, "0")}
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               <span>{test.id}</span>
               {test.group && <span className="truncate">· {test.group}</span>}
             </div>
@@ -192,7 +192,7 @@ function TestCard({
             <ol className="space-y-2.5">
               {test.steps.map((step, stepIndex) => (
                 <li key={`${test.id}-${stepIndex}`} className="flex gap-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[11px] font-semibold text-muted-foreground">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-xs font-semibold text-muted-foreground">
                     {stepIndex + 1}
                   </span>
                   <span className="pt-0.5 text-sm leading-6">
@@ -234,7 +234,7 @@ function TestCard({
         <div
           className={`flex gap-3 rounded-lg border p-3.5 ${
             test.dataGaps
-              ? "border-amber-700/20 bg-amber-50/70 dark:bg-amber-950/20"
+              ? "border border-amber-700/20 bg-amber-50/70 dark:bg-amber-950/20"
               : "bg-muted/30"
           }`}
         >
@@ -349,7 +349,7 @@ export function AnalysisReportView({
 
   if (report.tests.length === 0) {
     return (
-      <div className="rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+      <div className="rounded-xl border bg-card p-5 shadow-sm:p-6">
         <div className="mb-4 flex items-center gap-2">
           <Sparkles className="size-4 text-primary" />
           <h3 className="font-semibold">Strategic analysis</h3>
@@ -361,12 +361,12 @@ export function AnalysisReportView({
 
   return (
     <div className="space-y-4">
-      <header className="relative isolate overflow-hidden rounded-xl border border-slate-800 bg-slate-950 px-5 py-6 text-white shadow-sm sm:px-7">
+      <header className="relative isolate overflow-hidden rounded-xl border border-slate-800 bg-slate-950 px-5 py-6 text-white shadow-sm:px-7">
         <div className="absolute -right-16 -top-24 -z-10 size-64 rounded-full border border-white/10" />
         <div className="absolute -right-5 -top-12 -z-10 size-40 rounded-full border border-amber-300/20" />
         <div className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
               <Sparkles className="size-3.5" />
               G4 · Decision-ready analysis
             </div>
@@ -383,7 +383,7 @@ export function AnalysisReportView({
               <div className="font-mono text-xl font-semibold tabular-nums">
                 {String(report.tests.length).padStart(2, "0")}
               </div>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-slate-300">
+              <div className="text-xs uppercase tracking-[0.14em] text-slate-300">
                 tests
               </div>
             </div>
@@ -391,7 +391,7 @@ export function AnalysisReportView({
               <div className="font-mono text-xl font-semibold tabular-nums">
                 {decisionReadyCount}/{report.tests.length}
               </div>
-              <div className="text-[10px] uppercase tracking-[0.14em] text-slate-300">
+              <div className="text-xs uppercase tracking-[0.14em] text-slate-300">
                 decision-ready
               </div>
             </div>

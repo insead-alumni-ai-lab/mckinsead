@@ -412,7 +412,7 @@ function ScqaFields({
     <div className="grid md:grid-cols-2 gap-4">
       <div className="space-y-2">
         <Label className="text-sm font-semibold flex items-center gap-2">
-          <span className="size-5 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center text-[10px] font-bold">
+          <span className="size-5 rounded-full bg-info/10 text-info flex items-center justify-center text-xs font-bold">
             S
           </span>
           Situation
@@ -427,7 +427,7 @@ function ScqaFields({
       </div>
       <div className="space-y-2">
         <Label className="text-sm font-semibold flex items-center gap-2">
-          <span className="size-5 rounded-full bg-orange-500/10 text-orange-600 flex items-center justify-center text-[10px] font-bold">
+          <span className="size-5 rounded-full bg-orange-500/10 text-orange-600 flex items-center justify-center text-xs font-bold">
             C
           </span>
           Complication
@@ -442,7 +442,7 @@ function ScqaFields({
       </div>
       <div className="space-y-2">
         <Label className="text-sm font-semibold flex items-center gap-2">
-          <span className="size-5 rounded-full bg-violet-500/10 text-violet-600 flex items-center justify-center text-[10px] font-bold">
+          <span className="size-5 rounded-full bg-violet-500/10 text-violet-600 flex items-center justify-center text-xs font-bold">
             Q
           </span>
           Question
@@ -457,7 +457,7 @@ function ScqaFields({
       </div>
       <div className="space-y-2">
         <Label className="text-sm font-semibold flex items-center gap-2">
-          <span className="size-5 rounded-full bg-green-500/10 text-green-600 flex items-center justify-center text-[10px] font-bold">
+          <span className="size-5 rounded-full bg-success/10 text-success flex items-center justify-center text-xs font-bold">
             A
           </span>
           Answer (Hypothesis)

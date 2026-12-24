@@ -59,8 +59,8 @@ const escapeHtml = (text: string) =>
 
 const STATUS_STYLE: Record<InitiativeStatus, string> = {
   not_started: "bg-muted text-muted-foreground",
-  in_progress: "bg-blue-600/10 text-blue-700",
-  done: "bg-green-600/10 text-green-700",
+  in_progress: "bg-info/10 text-info",
+  done: "bg-success/10 text-success",
   blocked: "bg-destructive/10 text-destructive",
 };
 
@@ -274,10 +274,10 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
       </CardHeader>
       <CardContent className="space-y-4">
         {!hasRecommendation && !plan && (
-          <p className="text-sm text-amber-600">{L.needWork}</p>
+          <p className="text-sm text-warning">{L.needWork}</p>
         )}
         {plan && stale && (
-          <p className="flex items-center gap-2 rounded-lg border border-amber-600/40 bg-amber-600/5 p-3 text-sm text-amber-700">
+          <p className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-warning">
             <AlertTriangle className="size-4 shrink-0" /> {L.stale}
           </p>
         )}

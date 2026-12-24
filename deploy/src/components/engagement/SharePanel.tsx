@@ -152,7 +152,7 @@ export function SharePanel({
                   <span className="flex-1 truncate font-medium">
                     {share.sharedWithEmail ?? "Link share"}
                   </span>
-                  <Badge variant="secondary" className="text-[10px]">
+                  <Badge variant="secondary" className="text-xs">
                     {share.role}
                   </Badge>
                   <select
@@ -183,6 +183,7 @@ export function SharePanel({
                     size="icon"
                     className="size-6 shrink-0"
                     title="Revoke access"
+                    aria-label="Revoke access"
                     onClick={() =>
                       void revokeShare({ id: share._id }).catch(err =>
                         setError(
