@@ -146,14 +146,14 @@ export function AnalysisPanel({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           {methods.map(m => (
             <div key={m.name} className="text-center border rounded-lg p-3">
               <div className="text-xl mb-1">
                 <FaIcon icon={m.icon} />
               </div>
               <div className="text-xs font-semibold">{m.name}</div>
-              <div className="text-[10px] text-muted-foreground">{m.desc}</div>
+              <div className="text-xs text-muted-foreground">{m.desc}</div>
             </div>
           ))}
         </div>
@@ -348,7 +348,7 @@ export function SynthesisPanel({
           {keyLines.map((line, i) => (
             <div key={i} className="border rounded-lg p-4">
               <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                <span className="size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
+                <span className="size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
                   {i + 1}
                 </span>
                 Key Line {i + 1}
