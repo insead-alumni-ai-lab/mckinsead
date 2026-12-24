@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -97,8 +98,10 @@ export function MemoPanel({
       const result = await generateMemo({ engagementId });
       if (!result.success || !result.memo) {
         setError(result.error ?? t("panels.memoFailed"));
+        notify.error(t("common.toast.generateFailed"));
       } else {
         setMemo(result.memo as DecisionMemo);
+        notify.success(t("common.toast.generated"));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -122,8 +125,10 @@ export function MemoPanel({
       });
       setMemo(validated);
       setSaved(true);
+      notify.success(t("common.toast.saved"));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      notify.error(t("common.toast.saveFailed"));
     }
   };
 
@@ -137,9 +142,14 @@ export function MemoPanel({
     : "";
 
   const copy = async () => {
-    await navigator.clipboard.writeText(markdown);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setCopied(true);
+      notify.success(t("common.toast.copied"));
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      notify.error(t("common.toast.copyFailed"));
+    }
   };
 
   const print = () => {

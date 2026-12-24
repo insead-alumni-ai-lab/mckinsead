@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -108,8 +109,10 @@ export function PartnerReviewPanel({
       const result = await generateReview({ engagementId });
       if (!result.success || !result.review) {
         setError(result.error ?? t("panels.reviewFailed"));
+        notify.error(t("common.toast.generateFailed"));
       } else {
         setReview(result.review as PartnerReview);
+        notify.success(t("common.toast.generated"));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -138,8 +141,10 @@ export function PartnerReviewPanel({
     setError("");
     try {
       await persist(review);
+      notify.success(t("common.toast.saved"));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      notify.error(t("common.toast.saveFailed"));
     }
   };
 
