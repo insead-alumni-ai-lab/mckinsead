@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
@@ -85,7 +86,9 @@ export function SourcesPanel({
           text,
         });
       }
+      notify.success(t("common.toast.saved"));
     } catch (err) {
+      notify.error(t("common.toast.error"));
       setError(err instanceof Error ? err.message : t("panels.uploadFailed"));
     } finally {
       setBusy(false);
@@ -104,8 +107,10 @@ export function SourcesPanel({
       });
       if (result.success) {
         setResearchNote(result.message);
+        notify.success(t("common.toast.generated"));
       } else {
         setError(result.message);
+        notify.error(t("common.toast.generateFailed"));
       }
     } catch (err) {
       setError(
@@ -128,6 +133,7 @@ export function SourcesPanel({
       });
       setPasteName("");
       setPasteText("");
+      notify.success(t("common.toast.saved"));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : t("panels.addSourceFailed"),

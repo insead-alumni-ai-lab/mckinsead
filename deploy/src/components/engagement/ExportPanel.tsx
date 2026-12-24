@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ActionPlanPanel } from "./ActionPlanPanel";
@@ -569,13 +570,14 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
       }
       // Funnel measurement (sprint 8): format only, no content.
       // Fire-and-forget — analytics must never break an export.
+      notify.success(t("common.toast.exported"));
       void trackEvent({
         event: "deck_exported",
         engagementId,
         props: { format },
       }).catch(() => {});
     } catch (err) {
-      console.error("Export failed:", err);
+      notify.error(t("common.toast.exportFailed"));
       setExportError(
         err instanceof Error ? err.message : t("panels.exportFailed"),
       );

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
@@ -75,7 +76,9 @@ export function SharePanel({
         }),
       );
       setEmail("");
+      notify.success(t("common.toast.shared"));
     } catch (err) {
+      notify.error(t("common.toast.shareFailed"));
       setError(
         err instanceof Error
           ? err.message
@@ -90,8 +93,10 @@ export function SharePanel({
     try {
       await navigator.clipboard.writeText(inviteLink);
       setNote(t("engagement.share.linkCopied"));
+      notify.success(t("common.toast.copied"));
     } catch {
       setError(t("engagement.share.couldNotCopy"));
+      notify.error(t("common.toast.copyFailed"));
     }
   }
 
