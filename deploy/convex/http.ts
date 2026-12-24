@@ -2,6 +2,7 @@ import { httpRouter } from "convex/server";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { auth } from "./auth";
+import { mapStripeStatus } from "./billing";
 
 const http = httpRouter();
 auth.addHttpRoutes(http);
@@ -112,11 +113,13 @@ http.route({
         plan &&
         (plan === "starter" || plan === "premium")
       ) {
-        // Map Stripe status to our status
-        let status: "active" | "past_due" | "canceled" | "trialing" = "active";
-        if (obj.status === "past_due") status = "past_due";
-        if (obj.status === "canceled") status = "canceled";
-        if (obj.status === "trialing") status = "trialing";
+        // Map Stripe status to ours; incomplete/unpaid never grants
+        // access. A checkout session has no subscription status, but
+        // checkoutPaid above already proved payment succeeded.
+        const status =
+          event.type === "checkout.session.completed"
+            ? "active"
+            : mapStripeStatus(obj.status);
 
         await ctx.runMutation(internal.stripe.upsertSubscription, {
           userId: userId as never, // Convex ID type

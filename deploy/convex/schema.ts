@@ -21,6 +21,8 @@ const schema = defineSchema({
       v.literal("past_due"),
       v.literal("canceled"),
       v.literal("trialing"),
+      // Stripe checkout started but first payment not completed.
+      v.literal("incomplete"),
     ),
     sessionsUsed: v.number(),
     sessionsLimit: v.number(),

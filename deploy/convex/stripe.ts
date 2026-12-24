@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalMutation } from "./_generated/server";
 import { recordEvent } from "./analytics";
+import { isPaidStatus, resolveSiteUrl } from "./billing";
 import { PLAN_LIMITS } from "./subscriptions";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -64,6 +65,17 @@ export const createCheckout = action({
       internal.stripe.internalGetSubscription,
       { userId },
     );
+    // Already paying: sending them through Checkout again would
+    // create a second subscription. Direct them to the portal.
+    if (
+      existingSub &&
+      existingSub.plan !== "free" &&
+      isPaidStatus(existingSub.status)
+    ) {
+      throw new Error(
+        "ALREADY_SUBSCRIBED: manage your subscription from Settings",
+      );
+    }
     let customerId = existingSub?.stripeCustomerId;
 
     if (!customerId) {
@@ -74,7 +86,7 @@ export const createCheckout = action({
       customerId = customer.id;
     }
 
-    const siteUrl = process.env.SITE_URL ?? "http://localhost:5173";
+    const siteUrl = resolveSiteUrl(process.env);
     // One paid plan: Founder at €49/month. "premium" is a legacy alias
     // and is normalised to the same Founder checkout. The amount is
     // set inline via price_data, so no Stripe Price ID/env var is
@@ -94,7 +106,12 @@ export const createCheckout = action({
         "Cloud AI included, effectively unlimited strategy engagements, all 8 frameworks, board-ready deck export",
       "line_items[0][quantity]": "1",
       success_url: `${siteUrl}/dashboard?checkout=success`,
-      cancel_url: `${siteUrl}/onboarding?checkout=canceled`,
+      client_reference_id: userId,
+      allow_promotion_codes: "true",
+      billing_address_collection: "auto",
+      "customer_update[address]": "auto",
+      "customer_update[name]": "auto",
+      cancel_url: `${siteUrl}/dashboard?checkout=canceled`,
       "metadata[convex_user_id]": userId,
       "metadata[plan]": founderPlan,
       "subscription_data[metadata][convex_user_id]": userId,
@@ -131,7 +148,7 @@ export const createPortal = action({
     });
     if (!sub?.stripeCustomerId) return null;
 
-    const siteUrl = process.env.SITE_URL ?? "http://localhost:5173";
+    const siteUrl = resolveSiteUrl(process.env);
     const session = (await stripeFetch("/billing_portal/sessions", {
       customer: sub.stripeCustomerId,
       return_url: `${siteUrl}/settings`,
@@ -149,7 +166,7 @@ export const internalGetSubscription = internalQuery({
     return await ctx.db
       .query("subscriptions")
       .withIndex("by_userId", q => q.eq("userId", userId))
-      .unique();
+      .first();
   },
 });
 
@@ -167,7 +184,7 @@ export const recordStripeCustomer = internalMutation({
     const existing = await ctx.db
       .query("subscriptions")
       .withIndex("by_userId", q => q.eq("userId", args.userId))
-      .unique();
+      .first();
     if (existing) {
       await ctx.db.patch(existing._id, {
         stripeCustomerId: args.stripeCustomerId,
@@ -202,13 +219,14 @@ export const upsertSubscription = internalMutation({
       v.literal("past_due"),
       v.literal("canceled"),
       v.literal("trialing"),
+      v.literal("incomplete"),
     ),
   },
   handler: async (ctx, args) => {
     const existing = await ctx.db
       .query("subscriptions")
       .withIndex("by_userId", q => q.eq("userId", args.userId))
-      .unique();
+      .first();
 
     const limits = PLAN_LIMITS[args.plan];
     const wasPaid =
@@ -261,7 +279,7 @@ export const upsertProfile = internalMutation({
     const existing = await ctx.db
       .query("userProfiles")
       .withIndex("by_userId", q => q.eq("userId", args.userId))
-      .unique();
+      .first();
 
     if (existing) {
       await ctx.db.patch(existing._id, {

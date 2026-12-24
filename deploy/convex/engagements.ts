@@ -192,7 +192,7 @@ export const create = mutation({
         reason: "No subscription. Please complete onboarding.",
       };
     }
-    if (sub.status !== "active") {
+    if (sub.status !== "active" && sub.status !== "trialing") {
       return { success: false, reason: "Subscription not active." };
     }
 
@@ -610,7 +610,7 @@ export const clone = mutation({
       .query("subscriptions")
       .withIndex("by_userId", q => q.eq("userId", userId))
       .unique();
-    if (!sub || sub.status !== "active")
+    if (!sub || (sub.status !== "active" && sub.status !== "trialing"))
       throw new Error("No active subscription");
     if (sub.sessionsUsed >= sub.sessionsLimit) {
       return {
