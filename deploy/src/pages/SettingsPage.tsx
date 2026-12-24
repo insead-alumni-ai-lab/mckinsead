@@ -684,7 +684,7 @@ export function SettingsPage() {
               <Label>Accent Color</Label>
               <Input
                 type="color"
-                value={getPref("brand_color", "#1a237e")}
+                value={getPref("brand_color", "#0c3b3c")}
                 onChange={e =>
                   setPref({ key: "brand_color", value: e.target.value })
                 }
