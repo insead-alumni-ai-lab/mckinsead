@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { visualForFramework } from "./chartData";
@@ -54,7 +55,7 @@ export function GenerateAllButton({
     try {
       await generateAll({ engagementId });
     } catch (err) {
-      console.error("Generate all failed:", err);
+      notify.error(t("common.toast.generateFailed"));
     } finally {
       setGenerating(false);
     }
@@ -72,7 +73,7 @@ export function GenerateAllButton({
         stage: "frameworks",
       });
     } catch (err) {
-      console.error("Auto-pilot failed:", err);
+      notify.error(t("common.toast.generateFailed"));
     } finally {
       setAutoPilot(false);
     }
@@ -138,10 +139,10 @@ export function AiGenerateButton({
     try {
       const result = await generateFramework({ engagementId, framework });
       if (!result.success) {
-        console.error("Generation failed:", result.error);
+        notify.error(t("common.toast.generateFailed"));
       }
     } catch (err) {
-      console.error("Generate failed:", err);
+      notify.error(t("common.toast.generateFailed"));
     } finally {
       setGenerating(false);
     }
