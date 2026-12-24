@@ -54,7 +54,17 @@ const PROP_RULES: Record<
   autopilot_started: { source: ["dashboard", "engagement"] },
   gate_confirmed: { gate: ["G1", "G3", "G4", "G5"] },
   research_run: { added: "number", success: "boolean" },
-  deck_exported: { format: ["pptx", "pdf", "html", "json"] },
+  deck_exported: {
+    format: [
+      "pptx",
+      "pdf",
+      "html",
+      "json",
+      "marp",
+      "slides-html",
+      "slides-pdf",
+    ],
+  },
   checkout_started: { plan: ["starter", "premium"] },
   subscription_activated: { plan: ["starter", "premium"] },
 };
