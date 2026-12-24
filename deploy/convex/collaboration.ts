@@ -2,9 +2,9 @@
  * Team Collaboration & Sharing (sprint 7).
  *
  * The owner invites people by email with a role (viewer /
- * commenter / editor). There is no email-sending infrastructure,
- * so no invite email is sent: the owner copies the engagement
- * link and sends it themselves, and access activates when the
+ * commenter / editor). Invite emails are sent via emailActions
+ * when a provider is configured; otherwise the owner copies the
+ * engagement link and sends it themselves. Access activates when the
  * recipient signs in with the invited email address (matched
  * case-insensitively in access.ts). Share tokens stay owner-only.
  */

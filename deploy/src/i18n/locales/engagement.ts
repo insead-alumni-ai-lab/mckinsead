@@ -184,7 +184,7 @@ export const engagement = {
       "Could not copy — copy the link manually below.",
     "engagement.share.title": "Share this engagement",
     "engagement.share.desc":
-      "Invite your co-founder, board member or adviser. We don't send invite emails yet — copy the link and send it yourself. Access starts when they sign in with the invited email address.",
+      "Invite your co-founder, board member or adviser. Access starts when they sign in with the invited email address.",
     "engagement.share.emailPlaceholder": "name@company.com",
     "engagement.share.invite": "Invite",
     "engagement.share.copyLink": "Copy link",
@@ -195,6 +195,14 @@ export const engagement = {
     "engagement.share.revoke": "Revoke access",
     "engagement.share.couldNotRevoke": "Could not revoke access.",
     "engagement.share.nobodyElse": "Nobody else has access yet.",
+    "engagement.share.emailNotConfigured":
+      "Invite emails are not configured yet — copy the link and send it yourself.",
+    "engagement.share.emailSent": "Invite email sent to {email}.",
+    "engagement.share.emailFailed":
+      "Invite saved, but the email could not be sent — copy the link instead.",
+    "engagement.share.resend": "Resend invite email",
+    "engagement.share.statusSent": "Email sent",
+    "engagement.share.statusFailed": "Email failed",
     "engagement.hypothesis.statusOpen": "Open",
     "engagement.hypothesis.statusTesting": "Testing",
     "engagement.hypothesis.statusConfirmed": "Confirmed",
@@ -646,7 +654,7 @@ export const engagement = {
       "Impossible de copier — copiez le lien manuellement ci-dessous.",
     "engagement.share.title": "Partager cette mission",
     "engagement.share.desc":
-      "Invitez votre cofondateur, un membre du conseil ou un conseiller. Nous n'envoyons pas encore d'e-mails d'invitation — copiez le lien et envoyez-le vous-même. L'accès commence lorsque la personne se connecte avec l'adresse e-mail invitée.",
+      "Invitez votre cofondateur, un membre du conseil ou un conseiller. L'accès commence lorsque la personne se connecte avec l'adresse e-mail invitée.",
     "engagement.share.emailPlaceholder": "nom@entreprise.com",
     "engagement.share.invite": "Inviter",
     "engagement.share.copyLink": "Copier le lien",
@@ -657,6 +665,14 @@ export const engagement = {
     "engagement.share.revoke": "Révoquer l'accès",
     "engagement.share.couldNotRevoke": "Impossible de révoquer l'accès.",
     "engagement.share.nobodyElse": "Personne d'autre n'a encore accès.",
+    "engagement.share.emailNotConfigured":
+      "Les e-mails d'invitation ne sont pas encore configurés — copiez le lien et envoyez-le vous-même.",
+    "engagement.share.emailSent": "E-mail d'invitation envoyé à {email}.",
+    "engagement.share.emailFailed":
+      "Invitation enregistrée, mais l'e-mail n'a pas pu être envoyé — copiez le lien.",
+    "engagement.share.resend": "Renvoyer l'e-mail d'invitation",
+    "engagement.share.statusSent": "E-mail envoyé",
+    "engagement.share.statusFailed": "Échec e-mail",
     "engagement.hypothesis.statusOpen": "Ouverte",
     "engagement.hypothesis.statusTesting": "En test",
     "engagement.hypothesis.statusConfirmed": "Confirmée",

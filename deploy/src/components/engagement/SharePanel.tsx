@@ -1,11 +1,12 @@
 /**
- * Share dialog (sprint 7) — owner invites people by email with a
- * role. No invite email is sent (no email infra): the owner
- * copies the engagement link and sends it themselves; access
- * activates when the recipient signs in with the invited email.
+ * Share dialog (sprint 7, email sprint 22) — owner invites
+ * people by email with a role. When email is configured the
+ * invite is emailed; otherwise the owner copies the link and
+ * sends it themselves. Access activates when the recipient
+ * signs in with the invited email.
  */
-import { useMutation, useQuery } from "convex/react";
-import { Copy, Loader2, Share2, Trash2 } from "lucide-react";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { Copy, Loader2, Mail, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,8 @@ export function SharePanel({
     api.collaboration.listShares,
     open ? { engagementId } : "skip",
   );
+  const emailStatus = useQuery(api.emailActions.status, open ? {} : "skip");
+  const sendInvite = useAction(api.emailActions.sendInvite);
   const createShare = useMutation(api.collaboration.createShare);
   const updateShareRole = useMutation(api.collaboration.updateShareRole);
   const revokeShare = useMutation(api.collaboration.revokeShare);
@@ -68,13 +71,26 @@ export function SharePanel({
     setError("");
     setNote("");
     try {
-      await createShare({ engagementId, email: email.trim(), role });
-      setNote(
-        t("engagement.share.invited", {
-          email: email.trim(),
-          role: t(ROLE_NAME_KEYS[role]),
-        }),
-      );
+      const shareId = await createShare({
+        engagementId,
+        email: email.trim(),
+        role,
+      });
+      if (emailStatus?.configured) {
+        const { status } = await sendInvite({ shareId });
+        setNote(
+          status === "sent"
+            ? t("engagement.share.emailSent", { email: email.trim() })
+            : t("engagement.share.emailFailed"),
+        );
+      } else {
+        setNote(
+          t("engagement.share.invited", {
+            email: email.trim(),
+            role: t(ROLE_NAME_KEYS[role]),
+          }),
+        );
+      }
       setEmail("");
       notify.success(t("common.toast.shared"));
     } catch (err) {
@@ -158,6 +174,11 @@ export function SharePanel({
             </Button>
           </div>
 
+          {emailStatus && !emailStatus.configured && (
+            <p className="text-xs text-muted-foreground" role="status">
+              {t("engagement.share.emailNotConfigured")}
+            </p>
+          )}
           {shares && shares.length > 0 && (
             <ul className="space-y-1.5">
               {shares.map(share => (
@@ -203,6 +224,42 @@ export function SharePanel({
                       ),
                     )}
                   </select>
+                  {share.inviteEmailStatus === "sent" && (
+                    <Badge variant="outline" className="text-xs">
+                      {t("engagement.share.statusSent")}
+                    </Badge>
+                  )}
+                  {share.inviteEmailStatus === "failed" && (
+                    <Badge variant="outline" className="text-xs">
+                      {t("engagement.share.statusFailed")}
+                    </Badge>
+                  )}
+                  {emailStatus?.configured && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-6 shrink-0"
+                      title={t("engagement.share.resend")}
+                      aria-label={t("engagement.share.resend")}
+                      onClick={() =>
+                        void sendInvite({ shareId: share._id })
+                          .then(({ status }) =>
+                            setNote(
+                              status === "sent"
+                                ? t("engagement.share.emailSent", {
+                                    email: share.sharedWithEmail ?? "",
+                                  })
+                                : t("engagement.share.emailFailed"),
+                            ),
+                          )
+                          .catch(() =>
+                            setError(t("engagement.share.emailFailed")),
+                          )
+                      }
+                    >
+                      <Mail className="size-3.5" />
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon"
