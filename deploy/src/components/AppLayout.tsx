@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { AppSidebar } from "./AppSidebar";
 import { CommandPalette } from "./CommandPalette";
+import { LanguageToggle } from "./LanguageToggle";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "./ui/sidebar";
 
 export function AppLayout() {
@@ -9,8 +10,9 @@ export function AppLayout() {
       <AppSidebar />
       <CommandPalette />
       <SidebarInset>
-        <header className="flex h-12 items-center px-4 md:hidden">
+        <header className="flex h-12 items-center justify-between px-4 md:hidden">
           <SidebarTrigger />
+          <LanguageToggle />
         </header>
         <main className="flex-1 p-4 lg:p-6">
           <Outlet />
