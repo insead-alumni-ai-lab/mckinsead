@@ -35,6 +35,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { useLanguage } from "@/i18n";
+import {
+  byRecentActivity,
+  checkInDue,
+  decisionReasons,
+  lastActivityAt,
+} from "@/lib/cockpit";
+import { notify } from "@/lib/toast";
 import { api } from "../../convex/_generated/api";
 import {
   nextMilestone,
@@ -223,7 +230,7 @@ export function DashboardPage() {
         setShowLimitModal(true);
       }
     } catch (err) {
-      console.error("Failed to create engagement:", err);
+      notify.error(t("common.toast.error"));
     } finally {
       setCreating(false);
     }
@@ -258,7 +265,7 @@ export function DashboardPage() {
         setShowLimitModal(true);
       }
     } catch (err) {
-      console.error("Failed to start autopilot:", err);
+      notify.error(t("common.toast.error"));
     } finally {
       setCreating(false);
     }
@@ -272,7 +279,7 @@ export function DashboardPage() {
         window.location.href = result.url;
       }
     } catch (err) {
-      console.error("Checkout error:", err);
+      notify.error(t("common.toast.error"));
     } finally {
       setUpgrading(null);
     }
@@ -286,7 +293,7 @@ export function DashboardPage() {
       const result = await createSample({});
       if (result.engagementId) navigate(`/engagement/${result.engagementId}`);
     } catch (err) {
-      console.error("Failed to open sample engagement:", err);
+      notify.error(t("common.toast.error"));
     } finally {
       setOpeningSample(false);
     }
@@ -295,8 +302,9 @@ export function DashboardPage() {
   const handleDelete = async (id: string) => {
     try {
       await removeEngagement({ id: id as never });
-    } catch (err) {
-      console.error("Failed to delete:", err);
+      notify.success(t("common.toast.deleted"));
+    } catch {
+      notify.error(t("common.toast.error"));
     }
     setDeleteConfirm(null);
   };
@@ -311,15 +319,19 @@ export function DashboardPage() {
         setShowLimitModal(true);
       }
     } catch (err) {
-      console.error("Clone failed:", err);
+      notify.error(t("common.toast.error"));
     }
   };
 
   const handleArchive = async (id: string) => {
+    const wasArchived = engagements.find(e => e._id === id)?.archived;
     try {
       await toggleArchive({ id: id as never });
-    } catch (err) {
-      console.error("Archive failed:", err);
+      notify.success(
+        t(wasArchived ? "common.toast.unarchived" : "common.toast.archived"),
+      );
+    } catch {
+      notify.error(t("common.toast.error"));
     }
   };
 
@@ -861,6 +873,155 @@ export function DashboardPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Cockpit (sprint 19): decisions + plans due first */}
+      {engagements.some(e => !e.archived) && (
+        <section aria-label={t("dashboard.cockpitTitle")} className="space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold">
+              {t("dashboard.cockpitTitle")}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {t("dashboard.cockpitDesc")}
+            </p>
+          </div>
+          {(() => {
+            const decisions = engagements
+              .filter(e => !e.archived)
+              .map(eng => ({ eng, reasons: decisionReasons(eng) }))
+              .filter(item => item.reasons.length > 0);
+            const plans = engagements
+              .filter(e => !e.archived)
+              .map(eng => ({ eng, data: parseActionPlanData(eng.planData) }))
+              .filter(
+                (
+                  item,
+                ): item is typeof item & {
+                  data: NonNullable<typeof item.data>;
+                } =>
+                  item.data !== null &&
+                  item.data.plan.initiatives.some(i => i.status !== "done"),
+              );
+            const now = Date.now();
+            return (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">
+                      {t("dashboard.needsDecision")}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {decisions.length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        {t("dashboard.noDecisions")}
+                      </p>
+                    )}
+                    {decisions.slice(0, 5).map(({ eng, reasons }) => (
+                      <button
+                        key={eng._id}
+                        onClick={() => navigate(`/engagement/${eng._id}`)}
+                        className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted/50 transition-colors"
+                      >
+                        <AlertTriangle className="size-4 shrink-0 text-warning" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">
+                            {eng.company}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {reasons
+                              .map(r => t(`dashboard.reason.${r}`))
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <ArrowRight className="size-4 text-muted-foreground" />
+                      </button>
+                    ))}
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">
+                      {t("dashboard.activePlans")}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {plans.length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        {t("dashboard.noDecisions")}
+                      </p>
+                    )}
+                    {plans.map(({ eng, data }) => {
+                      const next = nextMilestone(data.plan);
+                      const progress = planProgress(data.plan);
+                      const due = checkInDue(data, now);
+                      return (
+                        <button
+                          key={eng._id}
+                          onClick={() => navigate(`/engagement/${eng._id}`)}
+                          className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted/50 transition-colors"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">
+                              {eng.company}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {next
+                                ? t("dashboard.nextMilestone", {
+                                    days: formatNumber(next.milestone.horizon),
+                                    text: next.milestone.text,
+                                    title: next.initiative.title,
+                                  })
+                                : data.plan.objective}
+                            </span>
+                            <span className="mt-1 flex flex-wrap gap-1.5">
+                              <Badge variant="secondary">
+                                {t("dashboard.milestones", {
+                                  done: formatNumber(progress.milestonesDone),
+                                  total: formatNumber(progress.milestonesTotal),
+                                })}
+                              </Badge>
+                              {due.dueCount > 0 ? (
+                                <Badge
+                                  variant="outline"
+                                  className="border-warning/40 text-warning"
+                                >
+                                  {t("dashboard.checkInDue", {
+                                    count: formatNumber(due.dueCount),
+                                  })}
+                                  {" · "}
+                                  {t("dashboard.checkInDueDays", {
+                                    days: formatNumber(due.oldestDays),
+                                  })}
+                                </Badge>
+                              ) : due.nextDueAt ? (
+                                <Badge variant="outline">
+                                  {t("dashboard.checkInNext", {
+                                    date: formatDate(due.nextDueAt, {
+                                      month: "short",
+                                      day: "numeric",
+                                    }),
+                                  })}
+                                </Badge>
+                              ) : null}
+                            </span>
+                          </span>
+                          {due.dueCount > 0 && (
+                            <span className="shrink-0 text-xs font-medium text-primary">
+                              {t("dashboard.checkInNow")}
+                            </span>
+                          )}
+                          <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+                        </button>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              </div>
+            );
+          })()}
+        </section>
+      )}
+
       {/* Engagements */}
       <div>
         <div className="flex items-center justify-between mb-4">
@@ -1088,65 +1249,6 @@ export function DashboardPage() {
         )}
       </div>
 
-      {/* Active 90-day plans (sprint 15) */}
-      {(() => {
-        const activePlans = engagements
-          .filter(e => !e.archived)
-          .map(eng => ({ eng, data: parseActionPlanData(eng.planData) }))
-          .filter(
-            (
-              item,
-            ): item is typeof item & { data: NonNullable<typeof item.data> } =>
-              item.data !== null &&
-              item.data.plan.initiatives.some(i => i.status !== "done"),
-          );
-        if (activePlans.length === 0) return null;
-        return (
-          <div>
-            <h2 className="text-lg font-semibold mb-4">
-              {t("dashboard.activePlans")}
-            </h2>
-            <div className="grid gap-4">
-              {activePlans.map(({ eng, data }) => {
-                const next = nextMilestone(data.plan);
-                const progress = planProgress(data.plan);
-                return (
-                  <Card
-                    key={eng._id}
-                    className="cursor-pointer hover:shadow-md transition-shadow"
-                    onClick={() => navigate(`/engagement/${eng._id}`)}
-                  >
-                    <CardContent className="flex items-center gap-6 py-4">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold truncate">
-                          {eng.company}
-                        </h3>
-                        <p className="text-sm text-muted-foreground truncate">
-                          {next
-                            ? t("dashboard.nextMilestone", {
-                                days: formatNumber(next.milestone.horizon),
-                                text: next.milestone.text,
-                                title: next.initiative.title,
-                              })
-                            : data.plan.objective}
-                        </p>
-                      </div>
-                      <Badge variant="secondary">
-                        {t("dashboard.milestones", {
-                          done: formatNumber(progress.milestonesDone),
-                          total: formatNumber(progress.milestonesTotal),
-                        })}
-                      </Badge>
-                      <ArrowRight className="size-4 text-muted-foreground" />
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
-
       {/* Shared with you (sprint 7) */}
       {sharedEngagements.length > 0 && (
         <div>
@@ -1195,406 +1297,428 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Gamification Widget (#16) */}
-      {gamificationProfile && (
-        <Card className="border border-l-4 border border-l-amber-500">
-          <CardContent className="pt-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-full bg-warning/10 bg-warning flex items-center justify-center">
-                  <Trophy className="size-5 text-warning" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold">
-                    {t("dashboard.levelStrategist", {
-                      level: formatNumber(gamificationProfile.level),
-                    })}
+      {/* Secondary insights, collapsed (sprint 19) */}
+      <details className="group rounded-xl border border-border">
+        <summary className="cursor-pointer list-none px-5 py-4">
+          <span className="font-semibold">{t("dashboard.moreInsights")}</span>
+          <span className="block text-sm text-muted-foreground">
+            {t("dashboard.moreInsightsDesc")}
+          </span>
+        </summary>
+        <div className="space-y-8 px-5 pb-5">
+          {/* Gamification Widget (#16) */}
+          {gamificationProfile && (
+            <Card className="border border-l-4 border border-l-amber-500">
+              <CardContent className="pt-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="size-10 rounded-full bg-warning/10 bg-warning flex items-center justify-center">
+                      <Trophy className="size-5 text-warning" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold">
+                        {t("dashboard.levelStrategist", {
+                          level: formatNumber(gamificationProfile.level),
+                        })}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {t("dashboard.xpEarned", {
+                          xp: formatNumber(gamificationProfile.xp),
+                        })}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {t("dashboard.xpEarned", {
-                      xp: formatNumber(gamificationProfile.xp),
-                    })}
+                  <div className="flex items-center gap-1.5">
+                    {gamificationProfile.allBadges.slice(0, 6).map(badge => (
+                      <span
+                        key={badge.id}
+                        className={`text-lg cursor-default transition-opacity ${gamificationProfile.badges.includes(badge.id) ? "opacity-100" : "opacity-20 grayscale"}`}
+                        title={`${badge.name}: ${badge.description}`}
+                      >
+                        {badge.icon}
+                      </span>
+                    ))}
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {gamificationProfile.allBadges.slice(0, 6).map(badge => (
-                  <span
-                    key={badge.id}
-                    className={`text-lg cursor-default transition-opacity ${gamificationProfile.badges.includes(badge.id) ? "opacity-100" : "opacity-20 grayscale"}`}
-                    title={`${badge.name}: ${badge.description}`}
-                  >
-                    {badge.icon}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div className="mt-3 bg-muted rounded-full h-2">
-              <div
-                className="bg-warning rounded-full h-2 transition-all"
-                style={{
-                  width: `${Math.min(100, gamificationProfile.xp % 100)}%`,
-                }}
-              />
-            </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              {t("dashboard.xpToNext", {
-                xp: formatNumber(100 - (gamificationProfile.xp % 100)),
-                level: formatNumber(gamificationProfile.level + 1),
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+                <div className="mt-3 bg-muted rounded-full h-2">
+                  <div
+                    className="bg-warning rounded-full h-2 transition-all"
+                    style={{
+                      width: `${Math.min(100, gamificationProfile.xp % 100)}%`,
+                    }}
+                  />
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {t("dashboard.xpToNext", {
+                    xp: formatNumber(100 - (gamificationProfile.xp % 100)),
+                    level: formatNumber(gamificationProfile.level + 1),
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-      {/* Engagement Comparison (#5) */}
-      {showCompare && engagements.filter(e => !e.archived).length >= 2 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Columns className="size-4" />
-              {t("dashboard.compareEngagements")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2 mb-4">
-              {engagements
-                .filter(e => !e.archived)
-                .map(eng => (
-                  <label
-                    key={eng._id}
-                    className="flex items-center gap-2 text-sm cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={compareIds.includes(eng._id)}
-                      onChange={e => {
-                        if (e.target.checked && compareIds.length < 3) {
-                          setCompareIds([...compareIds, eng._id]);
-                        } else {
-                          setCompareIds(
-                            compareIds.filter(id => id !== eng._id),
-                          );
-                        }
-                      }}
-                      className="rounded"
-                    />
-                    {eng.company} ({eng.industry})
-                  </label>
-                ))}
-            </div>
-            {compareIds.length >= 2 && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border border-collapse">
-                  <thead>
-                    <tr>
-                      <th className="text-left p-2 border-b font-medium text-muted-foreground">
-                        {t("dashboard.metric")}
-                      </th>
-                      {compareIds.map(id => {
-                        const eng = engagements.find(e => e._id === id);
-                        return (
-                          <th
-                            key={id}
-                            className="text-left p-2 border-b font-medium"
-                          >
-                            {eng?.company ?? id}
+          {/* Engagement Comparison (#5) */}
+          {showCompare && engagements.filter(e => !e.archived).length >= 2 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Columns className="size-4" />
+                  {t("dashboard.compareEngagements")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 mb-4">
+                  {engagements
+                    .filter(e => !e.archived)
+                    .map(eng => (
+                      <label
+                        key={eng._id}
+                        className="flex items-center gap-2 text-sm cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={compareIds.includes(eng._id)}
+                          onChange={e => {
+                            if (e.target.checked && compareIds.length < 3) {
+                              setCompareIds([...compareIds, eng._id]);
+                            } else {
+                              setCompareIds(
+                                compareIds.filter(id => id !== eng._id),
+                              );
+                            }
+                          }}
+                          className="rounded"
+                        />
+                        {eng.company} ({eng.industry})
+                      </label>
+                    ))}
+                </div>
+                {compareIds.length >= 2 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border border-collapse">
+                      <thead>
+                        <tr>
+                          <th className="text-left p-2 border-b font-medium text-muted-foreground">
+                            {t("dashboard.metric")}
                           </th>
-                        );
-                      })}
-                    </tr>
-                  </thead>
-                  <tbody>
+                          {compareIds.map(id => {
+                            const eng = engagements.find(e => e._id === id);
+                            return (
+                              <th
+                                key={id}
+                                className="text-left p-2 border-b font-medium"
+                              >
+                                {eng?.company ?? id}
+                              </th>
+                            );
+                          })}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(
+                          [
+                            { id: "stage", label: t("dashboard.metricStage") },
+                            { id: "progress", label: t("dashboard.progress") },
+                            { id: "industry", label: t("common.industry") },
+                          ] as const
+                        ).map(metric => (
+                          <tr key={metric.id}>
+                            <td className="p-2 border-b text-muted-foreground">
+                              {metric.label}
+                            </td>
+                            {compareIds.map(id => {
+                              const eng = engagements.find(e => e._id === id);
+                              const val =
+                                metric.id === "stage"
+                                  ? eng
+                                    ? (stageLabels[eng.stage] ?? eng.stage)
+                                    : undefined
+                                  : metric.id === "progress"
+                                    ? eng
+                                      ? pct(eng.progress)
+                                      : undefined
+                                    : eng?.industry;
+                              return (
+                                <td key={id} className="p-2 border-b">
+                                  {val ?? "—"}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Workflow Overview */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">
+                {t("dashboard.workflowTitle")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-1 overflow-x-auto pb-1">
+                {WORKFLOW_STEPS.map((step, i) => (
+                  <div key={step.stageKey} className="flex items-center">
+                    {i > 0 && (
+                      <span className="text-muted-foreground mx-1 text-xs">
+                        →
+                      </span>
+                    )}
+                    <div className="flex-shrink-0 bg-muted/60 rounded-lg px-3 py-2 text-center min-w-[90px]">
+                      <div className="text-xl mb-0.5">
+                        <AppIcon icon={step.icon} />
+                      </div>
+                      <div className="text-xs font-semibold">
+                        {t(step.stageKey)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {t(step.descKey)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Analytics Summary */}
+          {engagements.length > 0 && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                {
+                  label: t("dashboard.totalEngagements"),
+                  value: engagements.filter(e => !e.archived).length,
+                  icon: Building2,
+                  color: "text-primary",
+                },
+                {
+                  label: t("dashboard.inProgress"),
+                  value: engagements.filter(
+                    e => e.progress < 100 && !e.archived,
+                  ).length,
+                  icon: Loader2,
+                  color: "text-info",
+                },
+                {
+                  label: t("dashboard.avgProgress"),
+                  value: pct(
+                    Math.round(
+                      engagements
+                        .filter(e => !e.archived)
+                        .reduce((sum, e) => sum + (e.progress || 0), 0) /
+                        Math.max(
+                          1,
+                          engagements.filter(e => !e.archived).length,
+                        ),
+                    ),
+                  ),
+                  icon: BarChart3,
+                  color: "text-violet-500",
+                },
+                {
+                  label: t("dashboard.completed"),
+                  value: engagements.filter(
+                    e =>
+                      (e.progress >= 100 || e.stage === "export") &&
+                      !e.archived,
+                  ).length,
+                  icon: Zap,
+                  color: "text-success",
+                },
+              ].map(stat => (
+                <Card key={stat.label}>
+                  <CardContent className="py-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">
+                          {stat.label}
+                        </p>
+                        <p className="text-2xl font-bold">
+                          {typeof stat.value === "number"
+                            ? formatNumber(stat.value)
+                            : stat.value}
+                        </p>
+                      </div>
+                      <stat.icon
+                        className={`size-8 ${stat.color} opacity-20`}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {/* Stage Distribution & Activity */}
+          {engagements.filter(e => !e.archived).length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Stage Distribution */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">
+                    {t("dashboard.stageDistribution")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
                     {(
                       [
-                        { id: "stage", label: t("dashboard.metricStage") },
-                        { id: "progress", label: t("dashboard.progress") },
-                        { id: "industry", label: t("common.industry") },
+                        "scoping",
+                        "frameworks",
+                        "hypothesis",
+                        "analysis",
+                        "synthesis",
+                        "communication",
+                        "export",
                       ] as const
-                    ).map(metric => (
-                      <tr key={metric.id}>
-                        <td className="p-2 border-b text-muted-foreground">
-                          {metric.label}
-                        </td>
-                        {compareIds.map(id => {
-                          const eng = engagements.find(e => e._id === id);
-                          const val =
-                            metric.id === "stage"
-                              ? eng
-                                ? (stageLabels[eng.stage] ?? eng.stage)
-                                : undefined
-                              : metric.id === "progress"
-                                ? eng
-                                  ? pct(eng.progress)
-                                  : undefined
-                                : eng?.industry;
-                          return (
-                            <td key={id} className="p-2 border-b">
-                              {val ?? "—"}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+                    ).map(stage => {
+                      const count = engagements.filter(
+                        e => !e.archived && e.stage === stage,
+                      ).length;
+                      const total = engagements.filter(e => !e.archived).length;
+                      const pct =
+                        total > 0 ? Math.round((count / total) * 100) : 0;
+                      const colors: Record<string, string> = {
+                        scoping: "bg-info",
+                        frameworks: "bg-indigo-500",
+                        hypothesis: "bg-violet-500",
+                        analysis: "bg-purple-500",
+                        synthesis: "bg-fuchsia-500",
+                        communication: "bg-pink-500",
+                        export: "bg-success",
+                      };
+                      return (
+                        <div key={stage} className="flex items-center gap-3">
+                          <span className="text-xs w-24 text-muted-foreground">
+                            {stageLabels[stage] ?? stage}
+                          </span>
+                          <div className="flex-1 bg-muted rounded-full h-2.5">
+                            <div
+                              className={`${colors[stage]} rounded-full h-2.5 transition-all`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-medium w-6 text-right">
+                            {formatNumber(count)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
 
-      {/* Workflow Overview */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">
-            {t("dashboard.workflowTitle")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-1 overflow-x-auto pb-1">
-            {WORKFLOW_STEPS.map((step, i) => (
-              <div key={step.stageKey} className="flex items-center">
-                {i > 0 && (
-                  <span className="text-muted-foreground mx-1 text-xs">→</span>
-                )}
-                <div className="flex-shrink-0 bg-muted/60 rounded-lg px-3 py-2 text-center min-w-[90px]">
-                  <div className="text-xl mb-0.5">
-                    <AppIcon icon={step.icon} />
+              {/* Recent Activity Feed */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">
+                    {t("dashboard.recentActivity")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3 max-h-[200px] overflow-y-auto">
+                    {byRecentActivity(engagements.filter(e => !e.archived))
+                      .slice(0, 5)
+                      .map(eng => (
+                        <div
+                          key={eng._id}
+                          className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 rounded-lg p-1.5 -mx-1.5 transition-colors"
+                          onClick={() => navigate(`/engagement/${eng._id}`)}
+                        >
+                          <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                            <Building2 className="size-3.5 text-primary" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium truncate">
+                              {eng.company}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {stageLabels[eng.stage] ?? eng.stage} ·{" "}
+                              {pct(eng.progress)} ·{" "}
+                              {formatDate(lastActivityAt(eng), {
+                                month: "short",
+                                day: "numeric",
+                              })}
+                            </div>
+                          </div>
+                          <div className="w-12 bg-muted rounded-full h-1.5 shrink-0">
+                            <div
+                              className="bg-primary rounded-full h-1.5 transition-all"
+                              style={{ width: `${eng.progress}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    {engagements.filter(e => !e.archived).length === 0 && (
+                      <p className="text-xs text-muted-foreground text-center py-4">
+                        {t("dashboard.noRecentActivity")}
+                      </p>
+                    )}
                   </div>
-                  <div className="text-xs font-semibold">
-                    {t(step.stageKey)}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {t(step.descKey)}
-                  </div>
-                </div>
-              </div>
-            ))}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Quick Start Templates */}
+          <div>
+            <h2 className="text-lg font-semibold mb-4">
+              {t("dashboard.quickStartTemplates")}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {TEMPLATES.map(tpl => (
+                <Card
+                  key={tpl.titleKey}
+                  className="cursor-pointer hover:shadow-md transition-shadow border border-l-4 border border-l-primary"
+                  onClick={() => {
+                    if (isAtLimit) {
+                      setShowLimitModal(true);
+                      setLimitMessage(
+                        t(
+                          isFree
+                            ? "dashboard.templateLimitTrial"
+                            : "dashboard.templateLimitMonth",
+                          { count: formatNumber(sessionsLimit) },
+                        ),
+                      );
+                    } else {
+                      setCompany("");
+                      setQuestion(t(tpl.questionKey) || t(tpl.descKey));
+                      setShowCreate(true);
+                    }
+                  }}
+                >
+                  <CardContent className="pt-5">
+                    <div className="flex items-center gap-2 mb-2">
+                      <tpl.icon className={`size-5 ${tpl.color}`} />
+                      <h3 className="font-semibold text-sm">
+                        {t(tpl.titleKey)}
+                      </h3>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-3">
+                      {t(tpl.descKey)}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      {tpl.frameworks.map(f => (
+                        <Badge key={f} variant="secondary" className="text-xs">
+                          {f}
+                        </Badge>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Analytics Summary */}
-      {engagements.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            {
-              label: t("dashboard.totalEngagements"),
-              value: engagements.filter(e => !e.archived).length,
-              icon: Building2,
-              color: "text-primary",
-            },
-            {
-              label: t("dashboard.inProgress"),
-              value: engagements.filter(e => e.progress < 100 && !e.archived)
-                .length,
-              icon: Loader2,
-              color: "text-info",
-            },
-            {
-              label: t("dashboard.avgProgress"),
-              value: pct(
-                Math.round(
-                  engagements
-                    .filter(e => !e.archived)
-                    .reduce((sum, e) => sum + (e.progress || 0), 0) /
-                    Math.max(1, engagements.filter(e => !e.archived).length),
-                ),
-              ),
-              icon: BarChart3,
-              color: "text-violet-500",
-            },
-            {
-              label: t("dashboard.completed"),
-              value: engagements.filter(
-                e => (e.progress >= 100 || e.stage === "export") && !e.archived,
-              ).length,
-              icon: Zap,
-              color: "text-success",
-            },
-          ].map(stat => (
-            <Card key={stat.label}>
-              <CardContent className="py-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs text-muted-foreground">
-                      {stat.label}
-                    </p>
-                    <p className="text-2xl font-bold">
-                      {typeof stat.value === "number"
-                        ? formatNumber(stat.value)
-                        : stat.value}
-                    </p>
-                  </div>
-                  <stat.icon className={`size-8 ${stat.color} opacity-20`} />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
         </div>
-      )}
-
-      {/* Stage Distribution & Activity */}
-      {engagements.filter(e => !e.archived).length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Stage Distribution */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">
-                {t("dashboard.stageDistribution")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {(
-                  [
-                    "scoping",
-                    "frameworks",
-                    "hypothesis",
-                    "analysis",
-                    "synthesis",
-                    "communication",
-                    "export",
-                  ] as const
-                ).map(stage => {
-                  const count = engagements.filter(
-                    e => !e.archived && e.stage === stage,
-                  ).length;
-                  const total = engagements.filter(e => !e.archived).length;
-                  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                  const colors: Record<string, string> = {
-                    scoping: "bg-info",
-                    frameworks: "bg-indigo-500",
-                    hypothesis: "bg-violet-500",
-                    analysis: "bg-purple-500",
-                    synthesis: "bg-fuchsia-500",
-                    communication: "bg-pink-500",
-                    export: "bg-success",
-                  };
-                  return (
-                    <div key={stage} className="flex items-center gap-3">
-                      <span className="text-xs w-24 text-muted-foreground">
-                        {stageLabels[stage] ?? stage}
-                      </span>
-                      <div className="flex-1 bg-muted rounded-full h-2.5">
-                        <div
-                          className={`${colors[stage]} rounded-full h-2.5 transition-all`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-medium w-6 text-right">
-                        {formatNumber(count)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Recent Activity Feed */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">
-                {t("dashboard.recentActivity")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3 max-h-[200px] overflow-y-auto">
-                {engagements
-                  .filter(e => !e.archived)
-                  .sort((a, b) => b._creationTime - a._creationTime)
-                  .slice(0, 5)
-                  .map(eng => (
-                    <div
-                      key={eng._id}
-                      className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 rounded-lg p-1.5 -mx-1.5 transition-colors"
-                      onClick={() => navigate(`/engagement/${eng._id}`)}
-                    >
-                      <div className="size-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                        <Building2 className="size-3.5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate">
-                          {eng.company}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {stageLabels[eng.stage] ?? eng.stage} ·{" "}
-                          {pct(eng.progress)} ·{" "}
-                          {formatDate(eng._creationTime, {
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </div>
-                      </div>
-                      <div className="w-12 bg-muted rounded-full h-1.5 shrink-0">
-                        <div
-                          className="bg-primary rounded-full h-1.5 transition-all"
-                          style={{ width: `${eng.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                {engagements.filter(e => !e.archived).length === 0 && (
-                  <p className="text-xs text-muted-foreground text-center py-4">
-                    {t("dashboard.noRecentActivity")}
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Quick Start Templates */}
-      <div>
-        <h2 className="text-lg font-semibold mb-4">
-          {t("dashboard.quickStartTemplates")}
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {TEMPLATES.map(tpl => (
-            <Card
-              key={tpl.titleKey}
-              className="cursor-pointer hover:shadow-md transition-shadow border border-l-4 border border-l-primary"
-              onClick={() => {
-                if (isAtLimit) {
-                  setShowLimitModal(true);
-                  setLimitMessage(
-                    t(
-                      isFree
-                        ? "dashboard.templateLimitTrial"
-                        : "dashboard.templateLimitMonth",
-                      { count: formatNumber(sessionsLimit) },
-                    ),
-                  );
-                } else {
-                  setCompany("");
-                  setQuestion(t(tpl.questionKey) || t(tpl.descKey));
-                  setShowCreate(true);
-                }
-              }}
-            >
-              <CardContent className="pt-5">
-                <div className="flex items-center gap-2 mb-2">
-                  <tpl.icon className={`size-5 ${tpl.color}`} />
-                  <h3 className="font-semibold text-sm">{t(tpl.titleKey)}</h3>
-                </div>
-                <p className="text-sm text-muted-foreground mb-3">
-                  {t(tpl.descKey)}
-                </p>
-                <div className="flex flex-wrap gap-1">
-                  {tpl.frameworks.map(f => (
-                    <Badge key={f} variant="secondary" className="text-xs">
-                      {f}
-                    </Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
+      </details>
     </div>
   );
 }
