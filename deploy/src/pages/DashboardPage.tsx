@@ -35,6 +35,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { api } from "../../convex/_generated/api";
+import {
+  nextMilestone,
+  parseActionPlanData,
+  planProgress,
+} from "../../convex/actionPlan";
 
 const TEMPLATES = [
   {
@@ -1151,6 +1156,57 @@ export function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* Active 90-day plans (sprint 15) */}
+      {(() => {
+        const activePlans = engagements
+          .filter(e => !e.archived)
+          .map(eng => ({ eng, data: parseActionPlanData(eng.planData) }))
+          .filter(
+            (item): item is typeof item & { data: NonNullable<typeof item.data> } =>
+              item.data !== null &&
+              item.data.plan.initiatives.some(i => i.status !== "done"),
+          );
+        if (activePlans.length === 0) return null;
+        return (
+          <div>
+            <h2 className="text-lg font-semibold mb-4">
+              Active 90-day plans
+            </h2>
+            <div className="grid gap-4">
+              {activePlans.map(({ eng, data }) => {
+                const next = nextMilestone(data.plan);
+                const progress = planProgress(data.plan);
+                return (
+                  <Card
+                    key={eng._id}
+                    className="cursor-pointer hover:shadow-md transition-shadow"
+                    onClick={() => navigate(`/engagement/${eng._id}`)}
+                  >
+                    <CardContent className="flex items-center gap-6 py-4">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold truncate">
+                          {eng.company}
+                        </h3>
+                        <p className="text-sm text-muted-foreground truncate">
+                          {next
+                            ? `Next milestone (${next.milestone.horizon}d): ${next.milestone.text} — ${next.initiative.title}`
+                            : data.plan.objective}
+                        </p>
+                      </div>
+                      <Badge variant="secondary">
+                        {progress.milestonesDone}/{progress.milestonesTotal}{" "}
+                        milestones
+                      </Badge>
+                      <ArrowRight className="size-4 text-muted-foreground" />
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Shared with you (sprint 7) */}
       {sharedEngagements.length > 0 && (

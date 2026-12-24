@@ -83,6 +83,7 @@ const schema = defineSchema({
     interviewData: v.optional(v.string()), // JSON guided interview Q&A (sprint 11)
     memoData: v.optional(v.string()), // JSON one-page decision memo (sprint 12)
     reviewData: v.optional(v.string()), // JSON partner review / red team (sprint 14)
+    planData: v.optional(v.string()), // JSON 90-day action plan + KPI check-ins (sprint 15)
   }).index("by_userId", ["userId"]),
 
   // AI-generated framework data per engagement
