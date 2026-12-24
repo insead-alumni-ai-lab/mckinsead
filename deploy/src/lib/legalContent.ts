@@ -20,9 +20,9 @@ export interface LegalPageContent {
 }
 
 const COMPANY_FR =
-  "[À COMPLÉTER : raison sociale, forme juridique, capital, SIRET, adresse du siège, n° TVA intracommunautaire]";
+  "Hotep Conseil, EURL, SIRET 85061083300020. 66 avenue des champs élysées, 75008, Paris. TVA EU FR64850610833";
 const COMPANY_EN =
-  "[TO COMPLETE: legal name, legal form, share capital, registration number (SIRET), registered address, EU VAT number]";
+  "Hotep Conseil, EURL, SIRET 85061083300020. 66 avenue des champs élysées, 75008, Paris. EU VAT FR64850610833";
 
 export const LEGAL_CONTENT: Record<
   "fr" | "en",
@@ -111,7 +111,7 @@ export const LEGAL_CONTENT: Record<
         {
           heading: "Sous-traitants",
           body: [
-            "Convex (base de données et backend), Vercel (hébergement web) [À CONFIRMER selon l'hébergement de production], Stripe (paiement), Resend (email), Tavily (recherche web, sur demande), Anthropic et/ou OpenAI (génération IA). Certains peuvent traiter des données hors UE avec les garanties prévues par le RGPD (clauses contractuelles types).",
+            "Convex (base de données et backend), Vercel (hébergement web), Stripe (paiement), Resend (email), Tavily (recherche web, sur demande), Anthropic et/ou OpenAI (génération IA). Certains peuvent traiter des données hors UE avec les garanties prévues par le RGPD (clauses contractuelles types).",
           ],
         },
         {
@@ -137,13 +137,13 @@ export const LEGAL_CONTENT: Record<
           heading: "Éditeur",
           body: [
             COMPANY_FR + ".",
-            "Directeur de la publication : [À COMPLÉTER]. Contact : info@mckinsead.com.",
+            "Directeur de la publication : Yawo Kpotufe. Contact : info@mckinsead.com.",
           ],
         },
         {
           heading: "Hébergement",
           body: [
-            "[À COMPLÉTER : hébergeur web de production, raison sociale et adresse]. Backend et base de données : Convex, Inc. [À COMPLÉTER : adresse].",
+            "Vercel - Convex",
           ],
         },
         {
@@ -238,7 +238,7 @@ export const LEGAL_CONTENT: Record<
         {
           heading: "Processors",
           body: [
-            "Convex (database and backend), Vercel (web hosting) [TO CONFIRM against production hosting], Stripe (payments), Resend (email), Tavily (web research, on request), Anthropic and/or OpenAI (AI generation). Some may process data outside the EU with GDPR safeguards (standard contractual clauses).",
+            "Convex (database and backend), Vercel (web hosting), Stripe (payments), Resend (email), Tavily (web research, on request), Anthropic and/or OpenAI (AI generation). Some may process data outside the EU with GDPR safeguards (standard contractual clauses).",
           ],
         },
         {
@@ -264,13 +264,13 @@ export const LEGAL_CONTENT: Record<
           heading: "Publisher",
           body: [
             COMPANY_EN + ".",
-            "Publication director: [TO COMPLETE]. Contact: info@mckinsead.com.",
+            "Publication director: Yawo Kpotufe. Contact: info@mckinsead.com.",
           ],
         },
         {
           heading: "Hosting",
           body: [
-            "[TO COMPLETE: production web host, legal name and address]. Backend and database: Convex, Inc. [TO COMPLETE: address].",
+            "[Vercel and Convex",
           ],
         },
         {
