@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
 import { type TranslationKey, useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
@@ -81,10 +82,10 @@ export function ChatSidebar({
         researchMode,
       });
       if (!result.success) {
-        console.error("Chat error:", result.error);
+        notify.error(t("common.toast.error"));
       }
     } catch (err) {
-      console.error("Chat send failed:", err);
+      notify.error(t("common.toast.error"));
     } finally {
       setSending(false);
     }
