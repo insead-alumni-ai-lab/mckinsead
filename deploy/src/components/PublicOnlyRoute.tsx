@@ -1,6 +1,7 @@
 import { useConvexAuth } from "convex/react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useSearchParams } from "react-router-dom";
 import { useLanguage } from "@/i18n";
+import { safeNextPath } from "@/lib/returnPath";
 import {
   Card,
   CardContent,
@@ -48,13 +49,19 @@ function AuthFormSkeleton() {
 
 export function PublicOnlyRoute() {
   const { isAuthenticated, isLoading } = useConvexAuth();
+  const [searchParams] = useSearchParams();
 
   if (isLoading) {
     return <AuthFormSkeleton />;
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return (
+      <Navigate
+        to={safeNextPath(searchParams.get("next")) ?? "/dashboard"}
+        replace
+      />
+    );
   }
 
   return <Outlet />;

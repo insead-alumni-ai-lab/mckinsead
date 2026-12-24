@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/card";
 import { Wordmark } from "@/components/Wordmark";
 import { useLanguage } from "@/i18n";
+import { safeNextPath } from "@/lib/returnPath";
 import { cn } from "@/lib/utils";
 import { api } from "../../convex/_generated/api";
 
@@ -83,15 +84,16 @@ export function OnboardingPage() {
 
   // If checkout was successful, redirect to dashboard
   const checkoutStatus = searchParams.get("checkout");
+  const nextPath = safeNextPath(searchParams.get("next")) ?? "/dashboard";
   if (checkoutStatus === "success") {
     // The webhook will have set up the subscription
-    navigate("/dashboard", { replace: true });
+    navigate(nextPath, { replace: true });
     return null;
   }
 
   // If already onboarded, go to dashboard
   if (profile?.onboardingComplete) {
-    navigate("/dashboard", { replace: true });
+    navigate(nextPath, { replace: true });
     return null;
   }
 
@@ -100,7 +102,7 @@ export function OnboardingPage() {
     try {
       if (planId === "free") {
         await startFreeTrial();
-        navigate("/dashboard", { replace: true });
+        navigate(nextPath, { replace: true });
       } else {
         const result = await createCheckout({ plan: planId });
         if (result?.url) {

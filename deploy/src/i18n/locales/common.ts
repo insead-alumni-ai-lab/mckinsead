@@ -32,6 +32,9 @@ export const common = {
     "common.continue": "Continue",
     "common.skip": "Skip",
     "common.loading": "Loading…",
+    "common.loadingTimeout":
+      "This is taking longer than expected. Check your connection, then reload. If you opened an invitation link, make sure you are signed in with the invited email address.",
+    "common.reload": "Reload",
     "common.search": "Search",
     "common.download": "Download",
     "common.copy": "Copy",
@@ -98,7 +101,6 @@ export const common = {
     "common.notes": "Notes",
     "common.somethingWentWrong":
       "Something went wrong. Please reload the page.",
-    "common.reload": "Reload",
     "common.renderingDiagrams": "Rendering diagrams…",
   },
   fr: {
@@ -134,6 +136,9 @@ export const common = {
     "common.continue": "Continuer",
     "common.skip": "Passer",
     "common.loading": "Chargement…",
+    "common.loadingTimeout":
+      "Cela prend plus de temps que prévu. Vérifiez votre connexion, puis rechargez la page. Si vous avez ouvert un lien d'invitation, assurez-vous d'être connecté avec l'adresse e-mail invitée.",
+    "common.reload": "Recharger",
     "common.search": "Rechercher",
     "common.download": "Télécharger",
     "common.copy": "Copier",
@@ -199,7 +204,6 @@ export const common = {
     "common.chat": "Discussion",
     "common.notes": "Notes",
     "common.somethingWentWrong": "Une erreur est survenue. Rechargez la page.",
-    "common.reload": "Recharger",
     "common.renderingDiagrams": "Rendu des diagrammes…",
   },
 } as const;

@@ -12,7 +12,11 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getEngagementAccess, requireEngagementAccess } from "./access";
+import {
+  getEngagementAccess,
+  getUserEmails,
+  requireEngagementAccess,
+} from "./access";
 import { highestRole, isValidEmail, normalizeEmail } from "./roles";
 
 const shareRole = v.union(
@@ -148,21 +152,22 @@ export const sharedWithMe = query({
   handler: async ctx => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return [];
-    const user = await ctx.db.get(userId);
-    const email = normalizeEmail(
-      (user as Record<string, unknown> | null)?.email as string | undefined,
-    );
-    if (!email) return [];
+    const emails = await getUserEmails(ctx, userId);
+    if (emails.length === 0) return [];
 
-    // by_sharedWithEmail only matches normalised rows; also scan
-    // is avoided — new shares are stored normalised, and legacy
-    // rows are matched via a collect on the index for this email
-    // plus case variants are handled in access.ts per engagement.
-    const shares = await ctx.db
-      .query("shares")
-      .withIndex("by_sharedWithEmail", q => q.eq("sharedWithEmail", email))
-      .filter(q => q.eq(q.field("active"), true))
-      .collect();
+    // by_sharedWithEmail only matches normalised rows (new shares
+    // are stored normalised). Query per candidate email so legacy
+    // accounts identified only via their auth account still match.
+    const shareLists = await Promise.all(
+      emails.map(email =>
+        ctx.db
+          .query("shares")
+          .withIndex("by_sharedWithEmail", q => q.eq("sharedWithEmail", email))
+          .filter(q => q.eq(q.field("active"), true))
+          .collect(),
+      ),
+    );
+    const shares = shareLists.flat();
 
     const rolesByEngagement = new Map<string, typeof shares>();
     for (const share of shares) {

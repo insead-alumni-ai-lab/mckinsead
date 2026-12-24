@@ -62,3 +62,41 @@ export const ROLE_DESCRIPTIONS: Record<ShareRole, string> = {
   commenter: "Can view, export and chat/comment. Cannot edit the work.",
   editor: "Can view, export, chat, edit and run generation/autopilot.",
 };
+
+/**
+ * Candidate emails for share matching. Legacy accounts may have no
+ * email on the users row (or a stale one); the password provider
+ * stores the sign-in email as the auth account's providerAccountId.
+ * Only email-shaped ids count (OAuth ids are opaque).
+ */
+export function candidateEmails(
+  userEmail: string | undefined | null,
+  providerAccountIds: Array<string | undefined | null>,
+): string[] {
+  const emails = new Set<string>();
+  for (const raw of [userEmail, ...providerAccountIds]) {
+    const email = normalizeEmail(raw);
+    if (email && isValidEmail(email)) emails.add(email);
+  }
+  return [...emails];
+}
+
+/** Highest active role granted to any of the candidate emails. */
+export function roleForEmails(
+  shares: Array<{
+    active?: boolean;
+    sharedWithEmail?: string | null;
+    role?: EngagementRole | null;
+  }>,
+  emails: string[],
+): EngagementRole | null {
+  const wanted = new Set(emails.map(normalizeEmail));
+  return highestRole(
+    shares
+      .filter(
+        share =>
+          share.active && wanted.has(normalizeEmail(share.sharedWithEmail)),
+      )
+      .map(share => share.role),
+  );
+}

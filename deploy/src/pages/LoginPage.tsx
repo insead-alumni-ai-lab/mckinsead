@@ -1,11 +1,14 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { SignIn } from "@/components/SignIn";
 import { TestUserLoginSection } from "@/components/TestUserLoginSection";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n";
+import { safeNextPath, withNext } from "@/lib/returnPath";
 
 export function LoginPage() {
   const { t } = useLanguage();
+  const [searchParams] = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
   return (
     <div className="flex-1 flex items-center justify-center p-4 relative">
       <div className="absolute inset-0 -z-10 overflow-hidden">
@@ -32,7 +35,7 @@ export function LoginPage() {
         <p className="text-center text-sm text-muted-foreground">
           {t("public.noAccount")}{" "}
           <Button variant="link" className="p-0 h-auto font-medium" asChild>
-            <Link to="/signup">{t("public.signUpLink")}</Link>
+            <Link to={withNext("/signup", next)}>{t("public.signUpLink")}</Link>
           </Button>
         </p>
       </div>

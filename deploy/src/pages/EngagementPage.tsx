@@ -1,3 +1,4 @@
+import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeft,
@@ -152,6 +153,8 @@ export function EngagementPage() {
 
   // ─── Load engagement from Convex ─────────────────────────
   const engagement = useQuery(api.engagements.get, { id: engagementId });
+  const currentUser = useQuery(api.auth.currentUser);
+  const { signOut } = useAuthActions();
   const myRole = useQuery(api.collaboration.myRole, { engagementId });
   const canEdit = myRole === "owner" || myRole === "editor";
   const canComment = canEdit || myRole === "commenter";
@@ -306,7 +309,9 @@ export function EngagementPage() {
     }
   };
 
-  if (!engagement) {
+  // undefined = still loading; null = loaded, no access (not shared
+  // with this account, revoked, or wrong account). Never spin on null.
+  if (engagement === undefined) {
     return (
       <div
         className="flex items-center justify-center h-64"
@@ -314,6 +319,39 @@ export function EngagementPage() {
         aria-label={t("engagement.page.loading")}
       >
         <Loader2 className="size-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (engagement === null) {
+    return (
+      <div className="mx-auto flex max-w-lg flex-col items-center gap-4 py-16 text-center">
+        <h1 className="text-xl font-semibold">
+          {t("engagement.page.noAccessTitle")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {t("engagement.page.noAccessBody", {
+            email:
+              currentUser?.email ?? t("engagement.page.noAccessUnknownEmail"),
+          })}
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button onClick={() => navigate("/dashboard")}>
+            {t("engagement.page.backToDashboard")}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void signOut().then(() =>
+                navigate(
+                  `/login?next=${encodeURIComponent(`/engagement/${engagementId}`)}`,
+                ),
+              );
+            }}
+          >
+            {t("engagement.page.switchAccount")}
+          </Button>
+        </div>
       </div>
     );
   }
