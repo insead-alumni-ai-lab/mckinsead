@@ -1,11 +1,14 @@
 import { useConvexAuth } from "convex/react";
 import { ArrowRight } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { useLanguage } from "@/i18n";
+import { LanguageToggle } from "./LanguageToggle";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./ui/button";
 import { Wordmark } from "./Wordmark";
 
 export function Header() {
+  const { t } = useLanguage();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const location = useLocation();
 
@@ -25,11 +28,12 @@ export function Header() {
           </Link>
 
           <nav className="flex items-center gap-2">
+            <LanguageToggle />
             <ThemeToggle variant="icon" />
             {isLoading ? null : isAuthenticated ? (
               <Button size="sm" asChild>
                 <Link to="/dashboard">
-                  Open App
+                  {t("common.openApp")}
                   <ArrowRight className="size-4" />
                 </Link>
               </Button>
@@ -37,10 +41,10 @@ export function Header() {
               !isAuthPage && (
                 <>
                   <Button variant="ghost" size="sm" asChild>
-                    <Link to="/login">Sign In</Link>
+                    <Link to="/login">{t("common.signIn")}</Link>
                   </Button>
                   <Button size="sm" asChild>
-                    <Link to="/signup">Get Started</Link>
+                    <Link to="/signup">{t("common.signUp")}</Link>
                   </Button>
                 </>
               )

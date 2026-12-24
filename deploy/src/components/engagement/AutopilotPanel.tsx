@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { parseInterviewData } from "../../../convex/interview";
@@ -49,16 +50,16 @@ import { type EngagementData, parseApprovedGates, type Stage } from "./types";
  * reactivity (framework statuses, stage data), not streaming.
  */
 
-const FRAMEWORKS: Array<{ id: string; label: string }> = [
+const FRAMEWORKS = [
   { id: "swot", label: "SWOT" },
   { id: "pestel", label: "PESTEL" },
-  { id: "porter5", label: "Porter's Five Forces" },
-  { id: "bcg", label: "BCG Matrix" },
-  { id: "ansoff", label: "Ansoff Matrix" },
+  { id: "porter5", labelKey: "engagement.framework.porterFiveForces" },
+  { id: "bcg", labelKey: "engagement.framework.bcgMatrix" },
+  { id: "ansoff", labelKey: "engagement.framework.ansoffMatrix" },
   { id: "sipoc", label: "SIPOC" },
-  { id: "value_chain", label: "Value Chain" },
-  { id: "root_cause", label: "Root Cause" },
-];
+  { id: "value_chain", labelKey: "engagement.framework.valueChain" },
+  { id: "root_cause", labelKey: "engagement.framework.rootCause" },
+] as const;
 
 type Step =
   | "problem"
@@ -75,17 +76,23 @@ type Step =
   | "confirm-deck"
   | "complete";
 
-const STEP_LABELS: Array<{ id: Step; label: string }> = [
-  { id: "confirm-problem", label: "Clarify the problem" },
-  { id: "confirm-scope", label: "Frame the decision" },
-  { id: "frameworks", label: "Diagnose (8 lenses)" },
-  { id: "confirm-hypothesis", label: "Agree what to test" },
-  { id: "review-gaps", label: "Test plan & data gaps" },
-  { id: "confirm-synthesis", label: "Agree the answer" },
-  { id: "partner-review", label: "Partner review" },
-  { id: "confirm-deck", label: "Approve the deck" },
-  { id: "complete", label: "Download" },
-];
+const STEP_LABELS = [
+  { id: "confirm-problem", labelKey: "engagement.autopilot.stepClarify" },
+  { id: "confirm-scope", labelKey: "engagement.autopilot.stepFrame" },
+  { id: "frameworks", labelKey: "engagement.autopilot.stepDiagnose" },
+  {
+    id: "confirm-hypothesis",
+    labelKey: "engagement.autopilot.stepAgreeTest",
+  },
+  { id: "review-gaps", labelKey: "engagement.autopilot.stepTestPlan" },
+  {
+    id: "confirm-synthesis",
+    labelKey: "engagement.autopilot.stepAgreeAnswer",
+  },
+  { id: "partner-review", labelKey: "engagement.autopilot.stepPartnerReview" },
+  { id: "confirm-deck", labelKey: "engagement.autopilot.stepApproveDeck" },
+  { id: "complete", labelKey: "engagement.autopilot.stepDownload" },
+] as const satisfies ReadonlyArray<{ id: Step; labelKey: string }>;
 
 interface AutopilotState {
   enabled?: boolean;
@@ -144,6 +151,9 @@ export function AutopilotPanel({
   onNavigate: (stage: Stage) => void;
   onClose: () => void;
 }) {
+  const { t, formatNumber } = useLanguage();
+  const frameworkLabel = (fw: (typeof FRAMEWORKS)[number]) =>
+    "labelKey" in fw && fw.labelKey ? t(fw.labelKey) : fw.label;
   const saved = parseJson<AutopilotState>(engagement.autopilotData);
   const [problem, setProblem] = useState(
     saved?.problem ?? engagement.question ?? "",
@@ -310,14 +320,16 @@ export function AutopilotPanel({
         await fn();
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : "Something went wrong.";
+          err instanceof Error
+            ? err.message
+            : t("engagement.autopilot.somethingWrong");
         setError(message);
         await persist("error", name, message);
       } finally {
         setBusy(null);
       }
     },
-    [persist],
+    [persist, t],
   );
 
   // ─── Automatic steps (each guarded so re-entry doesn't duplicate) ──
@@ -343,7 +355,8 @@ export function AutopilotPanel({
             });
             if (!result.success) {
               throw new Error(
-                result.error ?? "Could not prepare interview questions.",
+                result.error ??
+                  t("engagement.autopilot.couldNotPrepareInterview"),
               );
             }
           });
@@ -356,7 +369,9 @@ export function AutopilotPanel({
                 problemData?.reformulation.clearProblem ?? text,
             });
             if (!result.success) {
-              throw new Error(result.error ?? "Could not frame the problem.");
+              throw new Error(
+                result.error ?? t("engagement.autopilot.couldNotFrame"),
+              );
             }
           });
         }
@@ -384,7 +399,9 @@ export function AutopilotPanel({
               });
               const notice = research.success
                 ? research.message
-                : `Web research didn't complete (${research.message}) Continuing without web sources — you can retry from Sources & evidence.`;
+                : t("engagement.autopilot.researchFailedNotice", {
+                    message: research.message,
+                  });
               setResearchNotice(notice);
               setResearchDone(true);
               await setState({
@@ -399,7 +416,12 @@ export function AutopilotPanel({
                 researchNotice: notice,
               }).catch(() => undefined);
             } catch (err) {
-              const notice = `Web research didn't complete (${err instanceof Error ? err.message : "unknown error"}). Continuing without web sources — you can retry from Sources & evidence.`;
+              const notice = t("engagement.autopilot.researchFailedNotice", {
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : t("engagement.autopilot.unknownError"),
+              });
               setResearchNotice(notice);
               setResearchDone(true);
             }
@@ -414,7 +436,10 @@ export function AutopilotPanel({
               (r: { success: boolean }) => !r.success,
             );
             throw new Error(
-              `${failed.length} of 8 analyses failed. Retry them below, or continue with the ${result.results.length - failed.length} that succeeded.`,
+              t("engagement.autopilot.analysesFailed", {
+                failed: formatNumber(failed.length),
+                succeeded: formatNumber(result.results.length - failed.length),
+              }),
             );
           }
         });
@@ -426,7 +451,7 @@ export function AutopilotPanel({
           const result = await generateHypothesisTree({ engagementId });
           if (!result.success) {
             throw new Error(
-              result.error ?? "Could not build the hypothesis tree.",
+              result.error ?? t("engagement.autopilot.couldNotHypothesisTree"),
             );
           }
         });
@@ -437,7 +462,9 @@ export function AutopilotPanel({
         await runStep("analysis", async () => {
           const result = await generateAnalysis({ engagementId });
           if (!result.success) {
-            throw new Error(result.error ?? "Could not build the test plan.");
+            throw new Error(
+              result.error ?? t("engagement.autopilot.couldNotTestPlan"),
+            );
           }
         });
         return;
@@ -452,7 +479,7 @@ export function AutopilotPanel({
           const result = await generatePartnerReview({ engagementId });
           if (!result.success) {
             throw new Error(
-              result.error ?? "Could not run the partner review.",
+              result.error ?? t("engagement.autopilot.couldNotPartnerReview"),
             );
           }
         });
@@ -463,7 +490,9 @@ export function AutopilotPanel({
         await runStep("slides", async () => {
           const result = await generateSlides({ engagementId });
           if (!result.success) {
-            throw new Error(result.error ?? "Could not build the deck.");
+            throw new Error(
+              result.error ?? t("engagement.autopilot.couldNotDeck"),
+            );
           }
         });
       }
@@ -495,6 +524,8 @@ export function AutopilotPanel({
     setState,
     problem,
     engagement.question,
+    t,
+    formatNumber,
   ]);
 
   // ─── Gate approvals ───────────────────────────────────────────
@@ -533,7 +564,9 @@ export function AutopilotPanel({
         rawInput: text,
       });
       if (!result.success) {
-        throw new Error(result.error ?? "Could not reformulate the problem.");
+        throw new Error(
+          result.error ?? t("engagement.autopilot.couldNotReformulate"),
+        );
       }
     });
   };
@@ -565,14 +598,15 @@ export function AutopilotPanel({
       />
       <span>
         <span className="font-medium inline-flex items-center gap-1.5">
-          <Search className="size-4" /> Research the web first
+          <Search className="size-4" />{" "}
+          {t("engagement.autopilot.researchFirst")}
         </span>
         <span className="block text-muted-foreground">
           {researchDone
-            ? "Web research already ran for this engagement — sources are attached below."
+            ? t("engagement.autopilot.researchDone")
             : researchConfigured
-              ? "Before the diagnosis, autopilot searches the web (Tavily) and attaches sources so claims can be cited. This spends Tavily search credits."
-              : "Web research isn't configured on this deployment, so autopilot will use only sources you attach."}
+              ? t("engagement.autopilot.researchDesc")
+              : t("engagement.autopilot.researchNotConfigured")}
         </span>
       </span>
     </label>
@@ -608,7 +642,7 @@ export function AutopilotPanel({
           onClick={() => onNavigate(editStage)}
           className="gap-2"
         >
-          <Pencil className="size-4" /> Edit first
+          <Pencil className="size-4" /> {t("engagement.autopilot.editFirst")}
         </Button>
       </div>
     </div>
@@ -620,17 +654,15 @@ export function AutopilotPanel({
         <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="size-5 text-primary" /> Autopilot
+              <Sparkles className="size-5 text-primary" />{" "}
+              {t("engagement.autopilot")}
             </CardTitle>
-            <CardDescription>
-              Describe the decision, approve each checkpoint, download the deck.
-              You can switch to the manual stages at any time — nothing is lost.
-            </CardDescription>
+            <CardDescription>{t("engagement.autopilot.desc")}</CardDescription>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Close autopilot"
+            aria-label={t("engagement.autopilot.close")}
             onClick={() => {
               void setState({
                 engagementId,
@@ -642,7 +674,7 @@ export function AutopilotPanel({
               }).catch(() => undefined);
               onClose();
             }}
-            title="Turn off autopilot (manual stages stay available)"
+            title={t("engagement.autopilot.turnOff")}
           >
             <X className="size-4" />
           </Button>
@@ -660,7 +692,7 @@ export function AutopilotPanel({
               }
             >
               {index < currentLabelIndex ? "✓ " : `${index + 1}. `}
-              {item.label}
+              {t(item.labelKey)}
             </li>
           ))}
         </ol>
@@ -671,7 +703,8 @@ export function AutopilotPanel({
             <AlertTriangle className="size-4 text-destructive" />
             <span className="flex-1">{error}</span>
             <Button size="sm" variant="outline" onClick={retryStep}>
-              <RotateCcw className="size-3.5 mr-1.5" /> Retry
+              <RotateCcw className="size-3.5 mr-1.5" />{" "}
+              {t("engagement.autopilot.retry")}
             </Button>
           </div>
         )}
@@ -679,12 +712,12 @@ export function AutopilotPanel({
         {step === "problem" && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <Label>Describe your decision or problem</Label>
+              <Label>{t("engagement.autopilot.describeDecision")}</Label>
               <TextareaWithMic
                 value={problem}
                 onChange={e => setProblem(e.target.value)}
                 onTranscription={t => setProblem(t)}
-                placeholder="e.g. Growth has stalled for two quarters. Should we cut prices, launch a cheaper tier, or double down on enterprise?"
+                placeholder={t("engagement.autopilot.problemPlaceholder")}
                 rows={3}
               />
             </div>
@@ -700,7 +733,9 @@ export function AutopilotPanel({
               ) : (
                 <Play className="size-4" />
               )}
-              {busy ? "Reformulating your problem..." : "Start autopilot"}
+              {busy
+                ? t("engagement.autopilot.reformulating")
+                : t("engagement.autopilot.start")}
             </Button>
           </div>
         )}
@@ -722,25 +757,33 @@ export function AutopilotPanel({
         {step === "confirm-scope" &&
           scoping &&
           pauseCard(
-            "Here's how we've framed it — does this look right?",
+            t("engagement.autopilot.framedTitle"),
             <div className="space-y-3">
               <dl className="space-y-2 text-sm">
                 <div>
-                  <dt className="font-medium">Where you are</dt>
+                  <dt className="font-medium">
+                    {t("engagement.autopilot.whereYouAre")}
+                  </dt>
                   <dd className="text-muted-foreground">{scoping.situation}</dd>
                 </div>
                 <div>
-                  <dt className="font-medium">What changed</dt>
+                  <dt className="font-medium">
+                    {t("engagement.autopilot.whatChanged")}
+                  </dt>
                   <dd className="text-muted-foreground">
                     {scoping.complication}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-medium">The decision</dt>
+                  <dt className="font-medium">
+                    {t("engagement.autopilot.theDecision")}
+                  </dt>
                   <dd className="text-muted-foreground">{scoping.question}</dd>
                 </div>
                 <div>
-                  <dt className="font-medium">Our first hypothesis</dt>
+                  <dt className="font-medium">
+                    {t("engagement.autopilot.firstHypothesis")}
+                  </dt>
                   <dd className="text-muted-foreground">{scoping.answer}</dd>
                 </div>
               </dl>
@@ -748,7 +791,7 @@ export function AutopilotPanel({
               {researchNoticeBanner}
             </div>,
             "scoping",
-            "Looks right — run the diagnosis",
+            t("engagement.autopilot.looksRight"),
             () => void approveGate("G1", "scoping"),
           )}
 
@@ -756,8 +799,16 @@ export function AutopilotPanel({
           <div className="space-y-3">
             <p className="font-semibold">
               {busy === "research"
-                ? "Researching the web first..."
-                : `Diagnosing through 8 lenses (${doneCount}/8 done${generatingCount > 0 ? `, ${generatingCount} running` : ""})`}
+                ? t("engagement.autopilot.researching")
+                : t("engagement.autopilot.diagnosing", {
+                    done: formatNumber(doneCount),
+                    running:
+                      generatingCount > 0
+                        ? t("engagement.autopilot.diagnosingRunning", {
+                            count: formatNumber(generatingCount),
+                          })
+                        : "",
+                  })}
             </p>
             {researchNoticeBanner}
             <ul className="grid sm:grid-cols-2 gap-2 text-sm">
@@ -781,7 +832,7 @@ export function AutopilotPanel({
                       <span className="size-4 rounded-full border shrink-0" />
                     )}
                     <span className="flex-1">
-                      {fw.label}
+                      {frameworkLabel(fw)}
                       {status === "error" && fwError && (
                         <span className="block text-xs text-destructive">
                           {fwError}
@@ -801,13 +852,19 @@ export function AutopilotPanel({
                             });
                             if (!result.success) {
                               throw new Error(
-                                result.error ?? `${fw.label} failed again.`,
+                                result.error ??
+                                  t(
+                                    "engagement.autopilot.frameworkFailedAgain",
+                                    {
+                                      name: frameworkLabel(fw),
+                                    },
+                                  ),
                               );
                             }
                           })
                         }
                       >
-                        Retry
+                        {t("engagement.autopilot.retry")}
                       </Button>
                     )}
                   </li>
@@ -816,12 +873,9 @@ export function AutopilotPanel({
             </ul>
             {generatingCount > 0 && !busy && (
               <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                <span>
-                  Generation is already in progress — it will update here as
-                  each analysis lands.
-                </span>
+                <span>{t("engagement.autopilot.generationInProgress")}</span>
                 <Button size="sm" variant="outline" onClick={retryStep}>
-                  Resume incomplete analyses
+                  {t("engagement.autopilot.resumeIncomplete")}
                 </Button>
               </div>
             )}
@@ -831,8 +885,10 @@ export function AutopilotPanel({
                 onClick={() => setAcceptPartial(true)}
                 className="gap-2"
               >
-                <ArrowRight className="size-4" /> Continue with {doneCount}{" "}
-                completed analyses
+                <ArrowRight className="size-4" />{" "}
+                {t("engagement.autopilot.continueWithAnalyses", {
+                  count: formatNumber(doneCount),
+                })}
               </Button>
             )}
           </div>
@@ -843,30 +899,30 @@ export function AutopilotPanel({
             <p className="flex items-center gap-2 text-sm">
               <Loader2 className="size-4 animate-spin" />
               {step === "hypothesis" &&
-                "Building the hypotheses worth testing..."}
+                t("engagement.autopilot.buildingHypotheses")}
               {step === "analysis" &&
-                "Building your test plan and flagging data gaps..."}
-              {step === "slides" && "Building your deck..."}
+                t("engagement.autopilot.buildingTestPlan")}
+              {step === "slides" && t("engagement.autopilot.buildingDeck")}
             </p>
           )}
 
         {step === "confirm-hypothesis" &&
           hypotheses &&
           pauseCard(
-            "These are the hypotheses we'd test. Agree?",
+            t("engagement.autopilot.hypothesesTitle"),
             <ul className="space-y-1.5 text-sm text-muted-foreground list-disc pl-5">
               {hypotheses.map(hypothesis => (
                 <li key={hypothesis.id}>{hypothesis.text}</li>
               ))}
             </ul>,
             "hypothesis",
-            "Agree — build the test plan",
+            t("engagement.autopilot.agreeTestPlan"),
             () => void approveGate("G3", "hypothesis"),
           )}
 
         {step === "review-gaps" &&
           pauseCard(
-            "Your test plan is ready. Before we write the answer, here is what we still don't know:",
+            t("engagement.autopilot.testPlanReady"),
             dataGaps.length > 0 ? (
               <ul className="space-y-1.5 text-sm text-muted-foreground list-disc pl-5">
                 {dataGaps.map((gap, index) => (
@@ -875,18 +931,17 @@ export function AutopilotPanel({
               </ul>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No major data gaps flagged. You can add evidence in the Analyze
-                stage, or continue and validate later.
+                {t("engagement.autopilot.noDataGaps")}
               </p>
             ),
             "analysis",
-            "Continue — write the answer",
+            t("engagement.autopilot.continueWriteAnswer"),
             () =>
               void runStep("synthesis", async () => {
                 const result = await generateSynthesis({ engagementId });
                 if (!result.success) {
                   throw new Error(
-                    result.error ?? "Could not write the answer.",
+                    result.error ?? t("engagement.autopilot.couldNotAnswer"),
                   );
                 }
               }),
@@ -895,7 +950,7 @@ export function AutopilotPanel({
         {step === "confirm-synthesis" &&
           synthesis &&
           pauseCard(
-            "Here's the answer in one line — does it hold up?",
+            t("engagement.autopilot.answerTitle"),
             <div className="space-y-2 text-sm">
               <p className="font-medium">{synthesis.governingThought}</p>
               <ul className="space-y-1.5 text-muted-foreground list-disc pl-5">
@@ -905,7 +960,7 @@ export function AutopilotPanel({
               </ul>
             </div>,
             "synthesis",
-            "Yes — build the deck",
+            t("engagement.autopilot.yesBuildDeck"),
             () => void approveGate("G4", "synthesis"),
           )}
 
@@ -938,11 +993,11 @@ export function AutopilotPanel({
                 L.title,
                 <p className="text-sm text-muted-foreground">
                   {error
-                    ? "The partner review could not run. You can continue to deck approval anyway, or retry."
+                    ? t("engagement.autopilot.reviewCouldNotRun")
                     : L.intro}
                 </p>,
                 "export",
-                "Continue anyway \u2014 approve the deck",
+                t("engagement.autopilot.continueAnyway"),
                 ack,
               );
             }
@@ -977,7 +1032,7 @@ export function AutopilotPanel({
                 </p>
               </div>,
               "export",
-              "Continue anyway \u2014 approve the deck",
+              t("engagement.autopilot.continueAnyway"),
               ack,
             );
           })()}
@@ -985,33 +1040,37 @@ export function AutopilotPanel({
         {step === "confirm-deck" &&
           slides &&
           pauseCard(
-            `Your deck is ready (${slides.length} slides). Approve it for export?`,
+            t("engagement.autopilot.deckReadyApprove", {
+              count: formatNumber(slides.length),
+            }),
             <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
               {slides.map((slide, index) => (
                 <li key={index}>{slide.title}</li>
               ))}
             </ol>,
             "communication",
-            "Approve deck",
+            t("engagement.autopilot.approveDeck"),
             () => void approveGate("G5", "communication"),
           )}
 
         {step === "complete" && (
           <div className="space-y-3">
             <p className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="size-5 text-success" /> Your deck is
-              ready
+              <CheckCircle2 className="size-5 text-success" />{" "}
+              {t("engagement.autopilot.deckReady")}
             </p>
             {synthesis?.governingThought && (
               <p className="text-sm">
-                <span className="font-medium">The answer: </span>
+                <span className="font-medium">
+                  {t("engagement.autopilot.theAnswer")}
+                </span>
                 {synthesis.governingThought}
               </p>
             )}
             {dataGaps.length > 0 && (
               <div className="text-sm">
                 <p className="font-medium">
-                  Top data gaps to validate before you act:
+                  {t("engagement.autopilot.topDataGaps")}
                 </p>
                 <ul className="mt-1 space-y-1 text-muted-foreground list-disc pl-5">
                   {dataGaps.slice(0, 3).map((gap, index) => (
@@ -1021,7 +1080,8 @@ export function AutopilotPanel({
               </div>
             )}
             <Button onClick={() => onNavigate("export")} className="gap-2">
-              <Download className="size-4" /> Go to download (PowerPoint)
+              <Download className="size-4" />{" "}
+              {t("engagement.autopilot.goToDownload")}
             </Button>
           </div>
         )}

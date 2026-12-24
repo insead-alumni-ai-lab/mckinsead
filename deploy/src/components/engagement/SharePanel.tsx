@@ -18,16 +18,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
 type ShareRole = "viewer" | "commenter" | "editor";
 
-const ROLE_LABELS: Record<ShareRole, string> = {
-  viewer: "Viewer — view & export only",
-  commenter: "Commenter — view, export & chat",
-  editor: "Editor — edit & generate too",
-};
+const ROLE_LABEL_KEYS = {
+  viewer: "engagement.share.roleViewer",
+  commenter: "engagement.share.roleCommenter",
+  editor: "engagement.share.roleEditor",
+} as const satisfies Record<ShareRole, string>;
+
+const ROLE_NAME_KEYS = {
+  viewer: "common.viewer",
+  commenter: "common.commenter",
+  editor: "common.editor",
+} as const satisfies Record<ShareRole, string>;
 
 export function SharePanel({
   engagementId,
@@ -38,6 +45,7 @@ export function SharePanel({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useLanguage();
   const shares = useQuery(
     api.collaboration.listShares,
     open ? { engagementId } : "skip",
@@ -61,11 +69,18 @@ export function SharePanel({
     try {
       await createShare({ engagementId, email: email.trim(), role });
       setNote(
-        `Invited ${email.trim()} as ${role}. Send them the link below — access starts when they sign in with that email.`,
+        t("engagement.share.invited", {
+          email: email.trim(),
+          role: t(ROLE_NAME_KEYS[role]),
+        }),
       );
       setEmail("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not invite.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("engagement.share.couldNotInvite"),
+      );
     } finally {
       setBusy(false);
     }
@@ -74,9 +89,9 @@ export function SharePanel({
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(inviteLink);
-      setNote("Link copied. Send it to the people you invited.");
+      setNote(t("engagement.share.linkCopied"));
     } catch {
-      setError("Could not copy — copy the link manually below.");
+      setError(t("engagement.share.couldNotCopy"));
     }
   }
 
@@ -86,20 +101,16 @@ export function SharePanel({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Share2 className="size-5" />
-            Share this engagement
+            {t("engagement.share.title")}
           </DialogTitle>
-          <DialogDescription>
-            Invite your co-founder, board member or adviser. We don't send
-            invite emails yet — copy the link and send it yourself. Access
-            starts when they sign in with the invited email address.
-          </DialogDescription>
+          <DialogDescription>{t("engagement.share.desc")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <Input
               type="email"
-              placeholder="name@company.com"
+              placeholder={t("engagement.share.emailPlaceholder")}
               value={email}
               onChange={event => setEmail(event.target.value)}
               className="min-w-44 flex-1 text-sm"
@@ -111,11 +122,11 @@ export function SharePanel({
               value={role}
               onChange={event => setRole(event.target.value as ShareRole)}
               className="h-9 rounded-md border bg-background px-2 text-sm"
-              aria-label="Role"
+              aria-label={t("common.role")}
             >
-              {(Object.keys(ROLE_LABELS) as ShareRole[]).map(value => (
+              {(Object.keys(ROLE_LABEL_KEYS) as ShareRole[]).map(value => (
                 <option key={value} value={value}>
-                  {ROLE_LABELS[value]}
+                  {t(ROLE_LABEL_KEYS[value])}
                 </option>
               ))}
             </select>
@@ -125,7 +136,7 @@ export function SharePanel({
               onClick={() => void handleInvite()}
             >
               {busy && <Loader2 className="size-3 animate-spin" />}
-              Invite
+              {t("engagement.share.invite")}
             </Button>
           </div>
 
@@ -138,7 +149,7 @@ export function SharePanel({
               onClick={() => void copyLink()}
             >
               <Copy className="size-3" />
-              Copy link
+              {t("engagement.share.copyLink")}
             </Button>
           </div>
 
@@ -150,10 +161,13 @@ export function SharePanel({
                   className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5 text-xs"
                 >
                   <span className="flex-1 truncate font-medium">
-                    {share.sharedWithEmail ?? "Link share"}
+                    {share.sharedWithEmail ?? t("engagement.share.linkShare")}
                   </span>
                   <Badge variant="secondary" className="text-xs">
-                    {share.role}
+                    {t(
+                      ROLE_NAME_KEYS[share.role as ShareRole] ??
+                        "common.viewer",
+                    )}
                   </Badge>
                   <select
                     value={share.role}
@@ -165,31 +179,37 @@ export function SharePanel({
                         setError(
                           err instanceof Error
                             ? err.message
-                            : "Could not change role.",
+                            : t("engagement.share.couldNotChangeRole"),
                         ),
                       )
                     }
                     className="h-7 rounded-md border bg-background px-1 text-xs"
-                    aria-label={`Role for ${share.sharedWithEmail ?? "share"}`}
+                    aria-label={t("engagement.share.roleFor", {
+                      email:
+                        share.sharedWithEmail ??
+                        t("engagement.share.shareFallback"),
+                    })}
                   >
-                    {(Object.keys(ROLE_LABELS) as ShareRole[]).map(value => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
+                    {(Object.keys(ROLE_LABEL_KEYS) as ShareRole[]).map(
+                      value => (
+                        <option key={value} value={value}>
+                          {t(ROLE_NAME_KEYS[value])}
+                        </option>
+                      ),
+                    )}
                   </select>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-6 shrink-0"
-                    title="Revoke access"
-                    aria-label="Revoke access"
+                    title={t("engagement.share.revoke")}
+                    aria-label={t("engagement.share.revoke")}
                     onClick={() =>
                       void revokeShare({ id: share._id }).catch(err =>
                         setError(
                           err instanceof Error
                             ? err.message
-                            : "Could not revoke access.",
+                            : t("engagement.share.couldNotRevoke"),
                         ),
                       )
                     }
@@ -202,7 +222,7 @@ export function SharePanel({
           )}
           {shares && shares.length === 0 && (
             <p className="text-xs text-muted-foreground">
-              Nobody else has access yet.
+              {t("engagement.share.nobodyElse")}
             </p>
           )}
           {note && (
@@ -219,7 +239,7 @@ export function SharePanel({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+            {t("common.close")}
           </Button>
         </DialogFooter>
       </DialogContent>

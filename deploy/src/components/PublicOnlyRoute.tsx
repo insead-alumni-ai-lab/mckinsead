@@ -1,5 +1,6 @@
 import { useConvexAuth } from "convex/react";
 import { Navigate, Outlet } from "react-router-dom";
+import { useLanguage } from "@/i18n";
 import {
   Card,
   CardContent,
@@ -10,8 +11,12 @@ import {
 import { Skeleton } from "./ui/skeleton";
 
 function AuthFormSkeleton() {
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-4">
+      <span className="sr-only" role="status">
+        {t("common.loading")}
+      </span>
       <div className="w-full max-w-md">
         <Skeleton className="h-9 w-32 mx-auto mb-8" />
         <Card>

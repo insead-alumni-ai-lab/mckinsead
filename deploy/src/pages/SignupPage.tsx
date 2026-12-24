@@ -2,8 +2,10 @@ import { Link } from "react-router-dom";
 import { SignUp } from "@/components/SignUp";
 import { TestUserLoginSection } from "@/components/TestUserLoginSection";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/i18n";
 
 export function SignupPage() {
+  const { t } = useLanguage();
   return (
     <div className="flex-1 flex items-center justify-center p-4 relative">
       <div className="absolute inset-0 -z-10 overflow-hidden">
@@ -17,10 +19,10 @@ export function SignupPage() {
             <span className="text-primary-foreground font-bold text-lg">M</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Create an account
+            {t("public.createAccountTitle")}
           </h1>
           <p className="text-muted-foreground text-sm">
-            Get started with your free account
+            {t("public.signupSubtitle")}
           </p>
         </div>
 
@@ -28,9 +30,9 @@ export function SignupPage() {
         <SignUp />
 
         <p className="text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
+          {t("public.alreadyAccount")}{" "}
           <Button variant="link" className="p-0 h-auto font-medium" asChild>
-            <Link to="/login">Sign in</Link>
+            <Link to="/login">{t("common.signIn")}</Link>
           </Button>
         </p>
       </div>

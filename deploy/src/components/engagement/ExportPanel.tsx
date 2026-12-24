@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ActionPlanPanel } from "./ActionPlanPanel";
@@ -64,6 +65,7 @@ export function ExportPanel({
   engagementId: Id<"engagements">;
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
 }) {
+  const { t, formatDate, formatNumber } = useLanguage();
   const [format, setFormat] = useState("pptx");
   const [theme, setTheme] = useState<"navy" | "minimal" | "dark">("navy");
   const [exporting, setExporting] = useState(false);
@@ -98,14 +100,14 @@ export function ExportPanel({
   };
 
   const frameworkLabels: Record<string, string> = {
-    swot: "SWOT Analysis",
-    pestel: "PESTEL Analysis",
-    porter5: "Porter's Five Forces",
-    bcg: "BCG Matrix",
-    ansoff: "Ansoff Matrix",
-    sipoc: "SIPOC",
-    value_chain: "Value Chain Analysis",
-    root_cause: "Root Cause Analysis",
+    swot: t("panels.fwSwot"),
+    pestel: t("panels.fwPestel"),
+    porter5: t("panels.fwPorter5"),
+    bcg: t("panels.fwBcg"),
+    ansoff: t("panels.fwAnsoff"),
+    sipoc: t("panels.fwSipoc"),
+    value_chain: t("panels.fwValueChain"),
+    root_cause: t("panels.fwRootCause"),
   };
 
   const completedFrameworks = frameworkDataList.filter(
@@ -181,7 +183,7 @@ export function ExportPanel({
       name: brandName.trim() || undefined,
       accent: brandAccent.trim() || undefined,
     },
-    date: new Date().toLocaleDateString("en-US", {
+    date: formatDate(Date.now(), {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -217,8 +219,8 @@ export function ExportPanel({
     setExporting(true);
     setExportError("");
     try {
-      const t = themeColors[theme];
-      const now = new Date().toLocaleDateString("en-US", {
+      const th = themeColors[theme];
+      const now = formatDate(Date.now(), {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -240,19 +242,34 @@ export function ExportPanel({
             const d = parsed as Record<string, string[]>;
             content =
               `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">` +
-              ["strengths", "weaknesses", "opportunities", "threats"]
+              (
+                [
+                  ["strengths", t("panels.swotStrengths")],
+                  ["weaknesses", t("panels.swotWeaknesses")],
+                  ["opportunities", t("panels.swotOpportunities")],
+                  ["threats", t("panels.swotThreats")],
+                ] as const
+              )
                 .map(
-                  q =>
-                    `<div style="background:${t.lightBg};border border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:13px;margin:0 0 8px;text-transform:uppercase">${escapeHtml(q)}</h4><ul style="margin:0;padding-left:18px;font-size:11px">${(d[q] || []).map((i: string) => `<li style="margin-bottom:4px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
+                  ([q, qLabel]) =>
+                    `<div style="background:${th.lightBg};border border-radius:8px;padding:12px"><h4 style="color:${th.bg};font-size:13px;margin:0 0 8px;text-transform:uppercase">${escapeHtml(qLabel)}</h4><ul style="margin:0;padding-left:18px;font-size:11px">${(d[q] || []).map((i: string) => `<li style="margin-bottom:4px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
                 )
                 .join("") +
               `</div>`;
           } else if (fw.framework === "pestel") {
             const d = parsed as Record<string, string[]>;
+            const pestelLabels: Record<string, string> = {
+              political: t("panels.pestelPolitical"),
+              economic: t("panels.pestelEconomic"),
+              social: t("panels.pestelSocial"),
+              technological: t("panels.pestelTechnological"),
+              environmental: t("panels.pestelEnvironmental"),
+              legal: t("panels.pestelLegal"),
+            };
             content = Object.entries(d)
               .map(
                 ([k, items]) =>
-                  `<div style="margin-bottom:8px"><span style="display:inline-block;background:${t.bg};color:white;padding:2px 8px;border border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;margin-bottom:4px">${escapeHtml(k)}</span><ul style="margin:4px 0 0;padding-left:18px;font-size:11px">${(items as string[]).map((i: string) => `<li style="margin-bottom:2px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
+                  `<div style="margin-bottom:8px"><span style="display:inline-block;background:${th.bg};color:white;padding:2px 8px;border border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;margin-bottom:4px">${escapeHtml(pestelLabels[k.toLowerCase()] ?? k)}</span><ul style="margin:4px 0 0;padding-left:18px;font-size:11px">${(items as string[]).map((i: string) => `<li style="margin-bottom:2px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
               )
               .join("");
           } else if (fw.framework === "porter5") {
@@ -269,7 +286,7 @@ export function ExportPanel({
                   1,
                   Math.min(5, Number(force.intensity) || 1),
                 );
-                return `<div style="margin-bottom:8px;border:1px solid #ddd;border border-radius:8px;padding:10px"><div style="display:flex;justify-content:space-between;gap:12px"><h4 style="color:${t.bg};font-size:12px;margin:0">${escapeHtml(force.name)}</h4><strong style="font-size:11px">Intensity ${intensity}/5</strong></div><p style="font-size:11px;margin:6px 0 0">${escapeHtml(force.notes) || "—"}</p></div>`;
+                return `<div style="margin-bottom:8px;border:1px solid #ddd;border border-radius:8px;padding:10px"><div style="display:flex;justify-content:space-between;gap:12px"><h4 style="color:${th.bg};font-size:12px;margin:0">${escapeHtml(force.name)}</h4><strong style="font-size:11px">${escapeHtml(t("panels.docIntensity", { value: intensity }))}</strong></div><p style="font-size:11px;margin:6px 0 0">${escapeHtml(force.notes) || "—"}</p></div>`;
               })
               .join("");
           } else if (fw.framework === "bcg") {
@@ -283,13 +300,13 @@ export function ExportPanel({
               }>;
             };
             const quadrants: Record<string, string> = {
-              star: "Star",
-              "cash-cow": "Cash Cow",
-              "question-mark": "Question Mark",
-              dog: "Dog",
+              star: t("panels.quadrantStar"),
+              "cash-cow": t("panels.quadrantCashCow"),
+              "question-mark": t("panels.quadrantQuestionMark"),
+              dog: t("panels.quadrantDog"),
             };
             content =
-              `<table style="width:100%;border border-collapse:collapse;font-size:11px"><thead><tr><th style="text-align:left;border border-bottom:1px solid #ddd;padding:6px">Product / BU</th><th style="text-align:right;border border-bottom:1px solid #ddd;padding:6px">Growth</th><th style="text-align:right;border border-bottom:1px solid #ddd;padding:6px">Rel. Share</th><th style="text-align:right;border border-bottom:1px solid #ddd;padding:6px">Revenue</th><th style="text-align:center;border border-bottom:1px solid #ddd;padding:6px">Quadrant</th></tr></thead><tbody>` +
+              `<table style="width:100%;border border-collapse:collapse;font-size:11px"><thead><tr><th style="text-align:left;border border-bottom:1px solid #ddd;padding:6px">${escapeHtml(t("panels.bcgProduct"))}</th><th style="text-align:right;border border-bottom:1px solid #ddd;padding:6px">${escapeHtml(t("panels.bcgGrowth"))}</th><th style="text-align:right;border border-bottom:1px solid #ddd;padding:6px">${escapeHtml(t("panels.bcgRelShare"))}</th><th style="text-align:right;border border-bottom:1px solid #ddd;padding:6px">${escapeHtml(t("panels.bcgRevenue"))}</th><th style="text-align:center;border border-bottom:1px solid #ddd;padding:6px">${escapeHtml(t("panels.bcgQuadrant"))}</th></tr></thead><tbody>` +
               (d.products || [])
                 .map(
                   product =>
@@ -310,7 +327,7 @@ export function ExportPanel({
               (d.cells || [])
                 .map(
                   cell =>
-                    `<div style="border:1px solid #ddd;border border-radius:8px;padding:10px"><div style="display:flex;justify-content:space-between;gap:8px"><h4 style="color:${t.bg};font-size:12px;margin:0">${escapeHtml(cell.label)}</h4><strong style="font-size:10px">Risk: ${escapeHtml(cell.risk)}</strong></div><ul style="margin:8px 0 0;padding-left:18px;font-size:11px">${(cell.strategies || []).map(strategy => `<li>${escapeHtml(strategy)}</li>`).join("")}</ul></div>`,
+                    `<div style="border:1px solid #ddd;border border-radius:8px;padding:10px"><div style="display:flex;justify-content:space-between;gap:8px"><h4 style="color:${th.bg};font-size:12px;margin:0">${escapeHtml(cell.label)}</h4><strong style="font-size:10px">${escapeHtml(t("panels.ansoffRisk", { risk: cell.risk ?? "" }))}</strong></div><ul style="margin:8px 0 0;padding-left:18px;font-size:11px">${(cell.strategies || []).map(strategy => `<li>${escapeHtml(strategy)}</li>`).join("")}</ul></div>`,
                 )
                 .join("") +
               `</div>`;
@@ -325,7 +342,7 @@ export function ExportPanel({
               }>;
             };
             content =
-              `<table style="width:100%;border border-collapse:collapse;font-size:10px"><thead><tr>${["Suppliers", "Inputs", "Process", "Outputs", "Customers"].map(header => `<th style="text-align:left;border border-bottom:1px solid #ddd;padding:5px;color:${t.bg}">${header}</th>`).join("")}</tr></thead><tbody>` +
+              `<table style="width:100%;border border-collapse:collapse;font-size:10px"><thead><tr>${[t("panels.sipocSuppliers"), t("panels.sipocInputs"), t("panels.sipocProcess"), t("panels.sipocOutputs"), t("panels.sipocCustomers")].map(header => `<th style="text-align:left;border border-bottom:1px solid #ddd;padding:5px;color:${th.bg}">${header}</th>`).join("")}</tr></thead><tbody>` +
               (d.rows || [])
                 .map(
                   row =>
@@ -345,7 +362,7 @@ export function ExportPanel({
             };
             const support =
               d.support && d.support.length > 0
-                ? `<div style="margin-bottom:10px"><h4 style="color:${t.bg};font-size:12px;margin:0 0 6px">Support Activities</h4>${d.support.map(item => `<span style="display:inline-block;margin:0 4px 4px 0;background:${t.lightBg};border border-radius:12px;padding:3px 8px;font-size:10px">${escapeHtml(item)}</span>`).join("")}</div>`
+                ? `<div style="margin-bottom:10px"><h4 style="color:${th.bg};font-size:12px;margin:0 0 6px">${escapeHtml(t("panels.vcSupport"))}</h4>${d.support.map(item => `<span style="display:inline-block;margin:0 4px 4px 0;background:${th.lightBg};border border-radius:12px;padding:3px 8px;font-size:10px">${escapeHtml(item)}</span>`).join("")}</div>`
                 : "";
             content =
               support +
@@ -353,7 +370,7 @@ export function ExportPanel({
               (d.primary || [])
                 .map(
                   activity =>
-                    `<div style="border:1px solid #ddd;border border-radius:8px;padding:8px"><h4 style="color:${t.bg};font-size:11px;margin:0 0 5px">${escapeHtml(activity.activity)}</h4><strong style="font-size:10px">Cost: ${escapeHtml(activity.cost)}%</strong><p style="font-size:10px;margin:5px 0">Diff: ${escapeHtml(activity.diff) || "—"}</p><p style="font-size:10px;margin:0">${escapeHtml(activity.notes) || "—"}</p></div>`,
+                    `<div style="border:1px solid #ddd;border border-radius:8px;padding:8px"><h4 style="color:${th.bg};font-size:11px;margin:0 0 5px">${escapeHtml(activity.activity)}</h4><strong style="font-size:10px">${escapeHtml(t("panels.vcCost", { cost: activity.cost ?? "" }))}</strong><p style="font-size:10px;margin:5px 0">${escapeHtml(t("panels.vcDiff", { diff: activity.diff || "—" }))}</p><p style="font-size:10px;margin:0">${escapeHtml(activity.notes) || "—"}</p></div>`,
                 )
                 .join("") +
               `</div>`;
@@ -364,22 +381,22 @@ export function ExportPanel({
               ishikawa?: Array<{ name?: string; items?: string[] }>;
             };
             const problem = d.problem
-              ? `<div style="border:1px solid #d99;border border-radius:8px;background:#fff5f5;padding:10px;margin-bottom:10px;text-align:center"><strong style="font-size:12px">Problem: ${escapeHtml(d.problem)}</strong></div>`
+              ? `<div style="border:1px solid #d99;border border-radius:8px;background:#fff5f5;padding:10px;margin-bottom:10px;text-align:center"><strong style="font-size:12px">${escapeHtml(t("panels.rcProblem", { problem: d.problem }))}</strong></div>`
               : "";
             const whys =
               d.whys && d.whys.length > 0
-                ? `<div>${d.whys.map((why, i) => `<div style="margin-bottom:6px;border border-left:3px solid ${i === d.whys!.length - 1 ? "#c62828" : t.bg};padding:5px 8px"><strong style="font-size:10px">Why ${i + 1}${i === d.whys!.length - 1 ? " — Root Cause" : ""}</strong><p style="font-size:11px;margin:3px 0 0">${escapeHtml(why) || "—"}</p></div>`).join("")}</div>`
+                ? `<div>${d.whys.map((why, i) => `<div style="margin-bottom:6px;border border-left:3px solid ${i === d.whys!.length - 1 ? "#c62828" : th.bg};padding:5px 8px"><strong style="font-size:10px">${escapeHtml(t("panels.rcWhy", { n: i + 1 }))}${i === d.whys!.length - 1 ? escapeHtml(t("panels.rcRootCauseSuffix")) : ""}</strong><p style="font-size:11px;margin:3px 0 0">${escapeHtml(why) || "—"}</p></div>`).join("")}</div>`
                 : "";
             const ishikawa =
               d.ishikawa && d.ishikawa.length > 0
-                ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${d.ishikawa.map(category => `<div style="border:1px solid #ddd;border border-radius:8px;padding:8px"><h4 style="color:${t.bg};font-size:11px;margin:0 0 5px">${escapeHtml(category.name)}</h4><ul style="margin:0;padding-left:16px;font-size:10px">${(category.items || []).map(item => `<li style="margin-bottom:3px">${escapeHtml(item)}</li>`).join("")}</ul></div>`).join("")}</div>`
+                ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${d.ishikawa.map(category => `<div style="border:1px solid #ddd;border border-radius:8px;padding:8px"><h4 style="color:${th.bg};font-size:11px;margin:0 0 5px">${escapeHtml(category.name)}</h4><ul style="margin:0;padding-left:16px;font-size:10px">${(category.items || []).map(item => `<li style="margin-bottom:3px">${escapeHtml(item)}</li>`).join("")}</ul></div>`).join("")}</div>`
                 : "";
             content = problem + whys + ishikawa;
           } else {
-            content = `<pre style="font-size:10px;white-space:pre-wrap;background:${t.lightBg};padding:12px;border border-radius:8px">${escapeHtml(JSON.stringify(parsed, null, 2))}</pre>`;
+            content = `<pre style="font-size:10px;white-space:pre-wrap;background:${th.lightBg};padding:12px;border border-radius:8px">${escapeHtml(JSON.stringify(parsed, null, 2))}</pre>`;
           }
 
-          return `<div style="page-break-inside:avoid;margin-bottom:24px"><h3 style="color:${t.bg};font-size:16px;border border-bottom:2px solid ${t.bg};padding-bottom:4px;margin-bottom:12px">${escapeHtml(label)}</h3>${content}</div>`;
+          return `<div style="page-break-inside:avoid;margin-bottom:24px"><h3 style="color:${th.bg};font-size:16px;border border-bottom:2px solid ${th.bg};padding-bottom:4px;margin-bottom:12px">${escapeHtml(label)}</h3>${content}</div>`;
         })
         .join("");
 
@@ -387,12 +404,19 @@ export function ExportPanel({
       const scqaSection = scopingData
         ? `
         <div style="page-break-inside:avoid;margin-bottom:24px">
-          <h3 style="color:${t.bg};font-size:16px;border border-bottom:2px solid ${t.bg};padding-bottom:4px;margin-bottom:12px">Problem Scoping — SCQA Framework</h3>
+          <h3 style="color:${th.bg};font-size:16px;border border-bottom:2px solid ${th.bg};padding-bottom:4px;margin-bottom:12px">${escapeHtml(t("panels.scqaTitle"))}</h3>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            ${["situation", "complication", "question", "answer"]
+            ${(
+              [
+                ["situation", t("panels.scqaSituation")],
+                ["complication", t("panels.scqaComplication")],
+                ["question", t("panels.scqaQuestion")],
+                ["answer", t("panels.scqaAnswer")],
+              ] as const
+            )
               .map(
-                k =>
-                  `<div style="background:${t.lightBg};border border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:12px;margin:0 0 6px;text-transform:uppercase">${escapeHtml(k)}</h4><p style="font-size:11px;margin:0">${escapeHtml(scopingData[k] || "—")}</p></div>`,
+                ([k, kLabel]) =>
+                  `<div style="background:${th.lightBg};border border-radius:8px;padding:12px"><h4 style="color:${th.bg};font-size:12px;margin:0 0 6px;text-transform:uppercase">${escapeHtml(kLabel)}</h4><p style="font-size:11px;margin:0">${escapeHtml(scopingData[k] || "—")}</p></div>`,
               )
               .join("")}
           </div>
@@ -403,16 +427,16 @@ export function ExportPanel({
       const synthesisSection = synthesisData
         ? `
         <div style="page-break-inside:avoid;margin-bottom:24px">
-          <h3 style="color:${t.bg};font-size:16px;border border-bottom:2px solid ${t.bg};padding-bottom:4px;margin-bottom:12px">Synthesis — Pyramid Principle</h3>
-          <div style="text-align:center;background:${t.lightBg};border:2px solid ${t.bg};border border-radius:8px;padding:16px;margin-bottom:12px">
-            <div style="font-size:10px;color:${t.bg};font-weight:600;text-transform:uppercase;margin-bottom:4px">Governing Thought</div>
+          <h3 style="color:${th.bg};font-size:16px;border border-bottom:2px solid ${th.bg};padding-bottom:4px;margin-bottom:12px">${escapeHtml(t("panels.synthesisTitle"))}</h3>
+          <div style="text-align:center;background:${th.lightBg};border:2px solid ${th.bg};border border-radius:8px;padding:16px;margin-bottom:12px">
+            <div style="font-size:10px;color:${th.bg};font-weight:600;text-transform:uppercase;margin-bottom:4px">${escapeHtml(t("panels.governingThought"))}</div>
             <p style="font-size:13px;font-weight:600;margin:0">${escapeHtml(synthesisData.governingThought || "—")}</p>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
             ${(synthesisData.keyLines || [])
               .map(
                 (line: string, i: number) =>
-                  `<div style="background:${t.lightBg};border border-radius:8px;padding:12px"><h4 style="color:${t.bg};font-size:11px;margin:0 0 6px">Key Line ${i + 1}</h4><p style="font-size:11px;margin:0">${escapeHtml(line || "—")}</p></div>`,
+                  `<div style="background:${th.lightBg};border border-radius:8px;padding:12px"><h4 style="color:${th.bg};font-size:11px;margin:0 0 6px">${escapeHtml(t("panels.keyLine", { n: i + 1 }))}</h4><p style="font-size:11px;margin:0">${escapeHtml(line || "—")}</p></div>`,
               )
               .join("")}
           </div>
@@ -421,27 +445,27 @@ export function ExportPanel({
 
       const communicationSection =
         communicationSlides.length > 0
-          ? `<div style="margin-top:32px"><h2 style="color:${t.bg};font-size:20px;border border-bottom:2px solid ${t.bg};padding-bottom:6px;margin-bottom:16px">Communication — Slide Deck</h2>${communicationSlides
+          ? `<div style="margin-top:32px"><h2 style="color:${th.bg};font-size:20px;border border-bottom:2px solid ${th.bg};padding-bottom:6px;margin-bottom:16px">${escapeHtml(t("panels.communicationTitle"))}</h2>${communicationSlides
               .map(
                 (
                   slide: { title: string; body: string; sources: string[] },
                   index: number,
                 ) =>
-                  `<div style="page-break-inside:avoid;border:1px solid #ddd;border border-radius:8px;padding:14px;margin-bottom:12px"><div style="color:${t.accent};font-size:10px;text-transform:uppercase;margin-bottom:6px">Slide ${index + 1}</div><h3 style="color:${t.bg};font-size:15px;margin:0 0 8px">${escapeHtml(slide.title)}</h3><p style="font-size:12px;line-height:1.5;white-space:pre-wrap;margin:0">${escapeHtml(slide.body)}</p>${slide.sources.length ? `<p style="font-size:9px;color:#666;margin:8px 0 0">Sources: ${slide.sources.map(escapeHtml).join(", ")}</p>` : ""}</div>`,
+                  `<div style="page-break-inside:avoid;border:1px solid #ddd;border border-radius:8px;padding:14px;margin-bottom:12px"><div style="color:${th.accent};font-size:10px;text-transform:uppercase;margin-bottom:6px">${escapeHtml(t("panels.slideN", { n: index + 1 }))}</div><h3 style="color:${th.bg};font-size:15px;margin:0 0 8px">${escapeHtml(slide.title)}</h3><p style="font-size:12px;line-height:1.5;white-space:pre-wrap;margin:0">${escapeHtml(slide.body)}</p>${slide.sources.length ? `<p style="font-size:9px;color:#666;margin:8px 0 0">${escapeHtml(t("panels.sourcesLabel", { sources: slide.sources.join(", ") }))}</p>` : ""}</div>`,
               )
               .join("")}</div>`
           : "";
 
-      const htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(engagement.company)} — Strategy Report</title>
+      const htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(t("panels.docTitle", { company: engagement.company }))}</title>
 <style>@media print{body{margin:0}}</style></head><body style="font-family:'Helvetica Neue',Arial,sans-serif;max-width:800px;margin:0 auto;padding:40px;color:#333">
-<div style="background:${t.bg};color:white;padding:40px;border border-radius:12px;margin-bottom:32px;text-align:center">
+<div style="background:${th.bg};color:white;padding:40px;border border-radius:12px;margin-bottom:32px;text-align:center">
   <h1 style="margin:0 0 8px;font-size:28px">${escapeHtml(engagement.company)}</h1>
-  <p style="margin:0;opacity:0.85;font-size:14px">Strategic Analysis — ${escapeHtml(engagement.industry)}</p>
+  <p style="margin:0;opacity:0.85;font-size:14px">${escapeHtml(t("panels.strategicAnalysis", { industry: engagement.industry }))}</p>
   ${engagement.question ? `<p style="margin:12px 0 0;opacity:0.7;font-size:12px">${escapeHtml(engagement.question)}</p>` : ""}
-  <p style="margin:16px 0 0;opacity:0.5;font-size:10px">${escapeHtml(now)} · Generated by mckinsead</p>
+  <p style="margin:16px 0 0;opacity:0.5;font-size:10px">${escapeHtml(t("panels.generatedByDate", { date: now }))}</p>
 </div>
 ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
-<div style="text-align:center;color:#999;font-size:9px;margin-top:40px;padding-top:16px;border border-top:1px solid #eee">Generated by mckinsead — Agentic Strategy Cockpit</div>
+<div style="text-align:center;color:#999;font-size:9px;margin-top:40px;padding-top:16px;border border-top:1px solid #eee">${escapeHtml(t("panels.footerTagline"))}</div>
 </body></html>`;
 
       if (
@@ -450,9 +474,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
         format === "slides-pdf"
       ) {
         if (communicationSlides.length === 0) {
-          throw new Error(
-            "Generate a communication slide deck before exporting slides.",
-          );
+          throw new Error(t("panels.exportSlidesFirst"));
         }
         const stem = deckFileStem(engagement.company);
         const download = (content: string, name: string, type: string) => {
@@ -479,9 +501,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
             const w = window.open("", "_blank");
             if (!w) {
               download(html, `${stem}_slides.html`, "text/html");
-              throw new Error(
-                "Pop-up blocked: downloaded the slide HTML instead — open it and print to PDF (one slide per page).",
-              );
+              throw new Error(t("panels.popupBlocked"));
             }
             w.document.write(html);
             w.document.close();
@@ -490,9 +510,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
         }
       } else if (format === "pptx") {
         if (communicationSlides.length === 0) {
-          throw new Error(
-            "Generate a communication slide deck before exporting to PowerPoint.",
-          );
+          throw new Error(t("panels.exportPptxFirst"));
         }
         await downloadStrategyPptx({
           company: engagement.company,
@@ -509,7 +527,9 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
       } else if (format === "json") {
         const slideData = {
           title: engagement.company,
-          subtitle: `Strategic Analysis — ${engagement.industry}`,
+          subtitle: t("panels.strategicAnalysis", {
+            industry: engagement.industry,
+          }),
           question: engagement.question || "",
           date: now,
           scoping: scopingData || null,
@@ -557,7 +577,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
     } catch (err) {
       console.error("Export failed:", err);
       setExportError(
-        err instanceof Error ? err.message : "The strategy export failed.",
+        err instanceof Error ? err.message : t("panels.exportFailed"),
       );
     } finally {
       setExporting(false);
@@ -567,14 +587,14 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
   return (
     <div className="space-y-6">
       <nav
-        aria-label="Export sections"
+        aria-label={t("panels.exportSections")}
         className="flex flex-wrap gap-2 text-sm"
       >
         {[
-          ["#partner-review", "1 · Partner review"],
-          ["#decision-memo", "2 · Decision memo"],
-          ["#action-plan", "3 · 90-day plan"],
-          ["#export-files", "4 · Export files"],
+          ["#partner-review", t("panels.navPartnerReview")],
+          ["#decision-memo", t("panels.navDecisionMemo")],
+          ["#action-plan", t("panels.navActionPlan")],
+          ["#export-files", t("panels.navExportFiles")],
         ].map(([href, label]) => (
           <a
             key={href}
@@ -600,18 +620,17 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
       <Card id="export-files" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Download className="size-5 text-primary" /> Export
+            <Download className="size-5 text-primary" />{" "}
+            {t("panels.exportTitle")}
           </CardTitle>
-          <CardDescription>
-            Download the deck and report — PowerPoint, PDF, or lightweight
-            Marp/Mermaid slides
-          </CardDescription>
+          <CardDescription>{t("panels.exportDesc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Export preview summary */}
           <div className="bg-muted/50 rounded-lg p-4 text-sm space-y-2">
             <h4 className="font-semibold flex items-center gap-2">
-              <CheckCircle2 className="size-4 text-success" /> Report Contents
+              <CheckCircle2 className="size-4 text-success" />{" "}
+              {t("panels.reportContents")}
             </h4>
             <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
               <div className="flex items-center gap-1.5">
@@ -620,7 +639,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 ) : (
                   <Minus className="size-3" />
                 )}
-                Problem framing (SCQA)
+                {t("panels.problemFraming")}
               </div>
               {completedFrameworks.map(fw => (
                 <div key={fw.framework} className="flex items-center gap-1.5">
@@ -634,7 +653,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 ) : (
                   <Minus className="size-3" />
                 )}
-                Answer first (pyramid synthesis)
+                {t("panels.answerFirst")}
               </div>
               <div className="flex items-center gap-1.5">
                 {communicationSlides.length > 0 ? (
@@ -642,7 +661,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 ) : (
                   <Minus className="size-3" />
                 )}
-                Communication Slides
+                {t("panels.communicationSlides")}
               </div>
             </div>
           </div>
@@ -657,11 +676,15 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
               ) : (
                 <CheckCircle2 className="size-4 text-success" />
               )}
-              Board-readiness check
+              {t("panels.boardCheck")}
               <span className="text-xs font-normal text-muted-foreground">
                 {lintIssues.length === 0
-                  ? "No issues found — action titles, so-whats and sources look good."
-                  : `${lintCounts.errors} to fix · ${lintCounts.warnings} warnings · ${lintCounts.infos} tips. You can still export.`}
+                  ? t("panels.boardNoIssues")
+                  : t("panels.boardSummary", {
+                      errors: formatNumber(lintCounts.errors),
+                      warnings: formatNumber(lintCounts.warnings),
+                      infos: formatNumber(lintCounts.infos),
+                    })}
               </span>
             </h4>
             {lintIssues.slice(0, 8).map((issue, i) => (
@@ -684,14 +707,19 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
             ))}
             {lintIssues.length > 8 && (
               <p className="text-xs text-muted-foreground">
-                …and {lintIssues.length - 8} more.
+                {t("panels.boardMore", {
+                  count: formatNumber(lintIssues.length - 8),
+                })}
               </p>
             )}
             {visuals.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                PowerPoint will include {visuals.length} appendix visual
-                {visuals.length === 1 ? "" : "s"} from your framework data
-                (estimates labelled on-slide).
+                {t(
+                  visuals.length === 1
+                    ? "panels.appendixVisual"
+                    : "panels.appendixVisuals",
+                  { count: formatNumber(visuals.length) },
+                )}
               </p>
             )}
           </div>
@@ -710,51 +738,51 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
             ) : (
               <Download className="size-4" />
             )}
-            Download PowerPoint deck
+            {t("panels.downloadPptx")}
           </Button>
 
           <div className="grid md:grid-cols-2 gap-4">
             {[
               {
                 id: "pdf",
-                label: "PDF Report",
-                desc: "Print-ready strategy report",
+                label: t("panels.fmtPdfReport"),
+                desc: t("panels.fmtPdfReportDesc"),
                 icon: "filePdf",
               },
               {
                 id: "html",
-                label: "HTML Report",
-                desc: "Browser-based, shareable",
+                label: t("panels.fmtHtmlReport"),
+                desc: t("panels.fmtHtmlReportDesc"),
                 icon: "fileGlobe",
               },
               {
                 id: "pptx",
-                label: "PowerPoint (.pptx)",
-                desc: "Editable presentation deck",
+                label: t("panels.fmtPptx"),
+                desc: t("panels.fmtPptxDesc"),
                 icon: "filePowerpoint",
               },
               {
                 id: "marp",
-                label: "Marp Markdown (.md)",
-                desc: "Lightweight slides: Markdown + Mermaid + CSS",
+                label: t("panels.fmtMarp"),
+                desc: t("panels.fmtMarpDesc"),
                 icon: "fileLines",
               },
               {
                 id: "slides-html",
-                label: "Slides HTML",
-                desc: "Self-contained deck, diagrams rendered",
+                label: t("panels.fmtSlidesHtml"),
+                desc: t("panels.fmtSlidesHtmlDesc"),
                 icon: "fileDisplay",
               },
               {
                 id: "slides-pdf",
-                label: "Slides PDF",
-                desc: "Print stylesheet, one 16:9 slide per page",
+                label: t("panels.fmtSlidesPdf"),
+                desc: t("panels.fmtSlidesPdfDesc"),
                 icon: "filePdf",
               },
               {
                 id: "json",
-                label: "Structured JSON",
-                desc: "Slide and framework data",
+                label: t("panels.fmtJson"),
+                desc: t("panels.fmtJsonDesc"),
                 icon: "fileCode",
               },
             ].map(f => (
@@ -775,7 +803,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
           <Separator />
 
           <div className="space-y-2">
-            <Label>Theme</Label>
+            <Label>{t("panels.theme")}</Label>
             <Select
               value={theme}
               onValueChange={value => {
@@ -792,18 +820,20 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="navy">Cabinet (petrol & brass)</SelectItem>
-                <SelectItem value="minimal">Minimal</SelectItem>
-                <SelectItem value="dark">Dark</SelectItem>
+                <SelectItem value="navy">{t("panels.themeCabinet")}</SelectItem>
+                <SelectItem value="minimal">
+                  {t("panels.themeMinimal")}
+                </SelectItem>
+                <SelectItem value="dark">{t("panels.themeDark")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label>Your brand on the deck</Label>
+            <Label>{t("panels.brandLabel")}</Label>
             <div className="grid md:grid-cols-[1fr_auto_auto] gap-2">
               <Input
-                placeholder="Company / logo text (defaults to engagement company)"
+                placeholder={t("panels.brandPlaceholder")}
                 value={brandName}
                 onChange={e => setBrandName(e.target.value)}
                 maxLength={60}
@@ -811,7 +841,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  aria-label="Accent colour"
+                  aria-label={t("panels.accentColour")}
                   className="h-9 w-12 cursor-pointer rounded border bg-transparent"
                   value={
                     /^#[0-9a-fA-F]{6}$/.test(brandAccent)
@@ -831,12 +861,11 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 />
               </div>
               <Button variant="outline" onClick={() => void saveBrand()}>
-                {brandSaved ? "Saved ✓" : "Save brand"}
+                {brandSaved ? t("panels.savedCheck") : t("panels.saveBrand")}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Shown on the cover and footers, saved to your account. Text and
-              colour only — logo image upload is not supported yet.
+              {t("panels.brandHint")}
             </p>
           </div>
 
@@ -846,9 +875,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
             disabled={communicationSlides.length === 0}
             onClick={() => setShowPreview(v => !v)}
           >
-            {showPreview
-              ? "Hide slide preview"
-              : "Preview slides (Markdown + Mermaid + CSS)"}
+            {showPreview ? t("panels.hidePreview") : t("panels.showPreview")}
           </Button>
           {showPreview && communicationSlides.length > 0 && (
             <MarpPreview input={marpInput} />
@@ -866,7 +893,9 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
             ) : (
               <Download className="size-4" />
             )}
-            {exporting ? "Generating..." : `Export as ${format.toUpperCase()}`}
+            {exporting
+              ? t("panels.generatingDots")
+              : t("panels.exportAs", { format: format.toUpperCase() })}
           </Button>
 
           {exportError && (
@@ -877,8 +906,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
 
           {completedFrameworks.length === 0 && (
             <p className="text-xs text-warning text-center">
-              No framework data generated yet. Go to the Diagnose stage and
-              generate analyses first.
+              {t("panels.noFrameworkData")}
             </p>
           )}
         </CardContent>

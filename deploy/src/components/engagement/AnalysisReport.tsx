@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/i18n";
 import { type AnalysisTest, parseAnalysisReport } from "./analysisReport";
 
 function InlineText({ text }: { text: string }) {
@@ -130,6 +131,7 @@ function TestCard({
   onGapResponseChange: (value: string) => void;
   onSaveGapResponse: () => void;
 }) {
+  const { t } = useLanguage();
   const isResponseSaved =
     savedGapResponse !== undefined && gapResponse.trim() === savedGapResponse;
 
@@ -158,8 +160,8 @@ function TestCard({
               <AlertTriangle className="size-3 text-amber-700 dark:text-amber-300" />
             )}
             {test.support && test.reject
-              ? "Decision criteria defined"
-              : "Decision criteria needed"}
+              ? t("engagement.report.criteriaDefined")
+              : t("engagement.report.criteriaNeeded")}
           </span>
         )}
       </header>
@@ -167,17 +169,20 @@ function TestCard({
       <div className="space-y-4 p-4 sm:p-5">
         <div className="grid gap-3 md:grid-cols-2">
           {test.method && (
-            <InfoBlock icon={Gauge} label="Analysis method">
+            <InfoBlock icon={Gauge} label={t("engagement.report.method")}>
               <InlineText text={test.method} />
             </InfoBlock>
           )}
           {test.metrics && (
-            <InfoBlock icon={ListChecks} label="Decision metrics">
+            <InfoBlock icon={ListChecks} label={t("engagement.report.metrics")}>
               <InlineText text={test.metrics} />
             </InfoBlock>
           )}
           {test.dataSources && (
-            <InfoBlock icon={Database} label="Data to gather">
+            <InfoBlock
+              icon={Database}
+              label={t("engagement.report.dataToGather")}
+            >
               <InlineText text={test.dataSources} />
             </InfoBlock>
           )}
@@ -187,7 +192,7 @@ function TestCard({
           <section className="rounded-lg border p-4">
             <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold">
               <ListChecks className="size-4 text-primary" />
-              Execution steps
+              {t("engagement.report.executionSteps")}
             </h4>
             <ol className="space-y-2.5">
               {test.steps.map((step, stepIndex) => (
@@ -210,7 +215,7 @@ function TestCard({
               <div className="rounded-lg border border-emerald-700/20 bg-emerald-50/70 p-3.5 dark:bg-emerald-950/20">
                 <h4 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
                   <Check className="size-3.5" />
-                  Supports the hypothesis
+                  {t("engagement.report.supports")}
                 </h4>
                 <p className="text-sm leading-6">
                   <InlineText text={test.support} />
@@ -221,7 +226,7 @@ function TestCard({
               <div className="rounded-lg border border-rose-700/20 bg-rose-50/70 p-3.5 dark:bg-rose-950/20">
                 <h4 className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-rose-800 dark:text-rose-300">
                   <X className="size-3.5" />
-                  Rejects the hypothesis
+                  {t("engagement.report.rejects")}
                 </h4>
                 <p className="text-sm leading-6">
                   <InlineText text={test.reject} />
@@ -253,8 +258,8 @@ function TestCard({
                 }`}
               >
                 {test.dataGaps
-                  ? "Close this data gap"
-                  : "Add evidence or context"}
+                  ? t("engagement.report.closeGap")
+                  : t("engagement.report.addEvidence")}
               </h4>
               {savedGapResponse !== undefined && (
                 <span
@@ -270,8 +275,8 @@ function TestCard({
                     <AlertTriangle className="size-3.5" />
                   )}
                   {isResponseSaved
-                    ? "Saved to this engagement"
-                    : "Unsaved changes"}
+                    ? t("engagement.report.savedToEngagement")
+                    : t("engagement.report.unsavedChanges")}
                 </span>
               )}
             </div>
@@ -279,26 +284,25 @@ function TestCard({
               {test.dataGaps ? (
                 <InlineText text={test.dataGaps} />
               ) : (
-                "No specific data gap was flagged. Add any evidence or context that could strengthen this test."
+                t("engagement.report.noGapFlagged")
               )}
             </p>
             <label
               htmlFor={`gap-response-${test.id}`}
               className="mt-3 block text-xs font-semibold text-foreground"
             >
-              What information can you provide?
+              {t("engagement.report.whatCanYouProvide")}
             </label>
             <Textarea
               id={`gap-response-${test.id}`}
               value={gapResponse}
               onChange={event => onGapResponseChange(event.target.value)}
-              placeholder="Add known figures, evidence, sources, or context…"
+              placeholder={t("engagement.report.gapPlaceholder")}
               className="mt-1.5 min-h-20 resize-y bg-background text-sm"
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">
-                Saved with this engagement and used when you update the
-                analysis.
+                {t("engagement.report.savedNote")}
               </span>
               <Button
                 type="button"
@@ -314,10 +318,10 @@ function TestCard({
                   <Save className="size-3.5" />
                 )}
                 {saving
-                  ? "Saving…"
+                  ? t("common.saving")
                   : savedGapResponse
-                    ? "Update response"
-                    : "Save response"}
+                    ? t("engagement.report.updateResponse")
+                    : t("engagement.report.saveResponse")}
               </Button>
             </div>
           </div>
@@ -342,6 +346,7 @@ export function AnalysisReportView({
   onGapResponseChange: (testId: string, value: string) => void;
   onSaveGapResponse: (testId: string) => void;
 }) {
+  const { t, formatNumber } = useLanguage();
   const report = parseAnalysisReport(markdown);
   const decisionReadyCount = report.tests.filter(
     test => test.support && test.reject,
@@ -352,7 +357,9 @@ export function AnalysisReportView({
       <div className="rounded-xl border bg-card p-5 shadow-sm:p-6">
         <div className="mb-4 flex items-center gap-2">
           <Sparkles className="size-4 text-primary" />
-          <h3 className="font-semibold">Strategic analysis</h3>
+          <h3 className="font-semibold">
+            {t("engagement.report.strategicAnalysis")}
+          </h3>
         </div>
         <MarkdownFallback markdown={markdown} />
       </div>
@@ -368,14 +375,13 @@ export function AnalysisReportView({
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
               <Sparkles className="size-3.5" />
-              G4 · Decision-ready analysis
+              {t("engagement.report.checkpointReady")}
             </div>
             <h3 className="max-w-2xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-              {report.title || "Strategic test plan"}
+              {report.title || t("engagement.report.testPlan")}
             </h3>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-              A practical sequence of tests, evidence to collect, and thresholds
-              for deciding whether each hypothesis holds.
+              {t("engagement.report.desc")}
             </p>
           </div>
           <div className="flex gap-2 sm:justify-end">
@@ -384,15 +390,16 @@ export function AnalysisReportView({
                 {String(report.tests.length).padStart(2, "0")}
               </div>
               <div className="text-xs uppercase tracking-[0.14em] text-slate-300">
-                tests
+                {t("engagement.report.tests")}
               </div>
             </div>
             <div className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">
               <div className="font-mono text-xl font-semibold tabular-nums">
-                {decisionReadyCount}/{report.tests.length}
+                {formatNumber(decisionReadyCount)}/
+                {formatNumber(report.tests.length)}
               </div>
               <div className="text-xs uppercase tracking-[0.14em] text-slate-300">
-                decision-ready
+                {t("engagement.report.decisionReady")}
               </div>
             </div>
           </div>
@@ -408,7 +415,7 @@ export function AnalysisReportView({
             {report.prioritizationLogic && (
               <>
                 <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-amber-900 dark:text-amber-300">
-                  Recommended sequence
+                  {t("engagement.report.recommendedSequence")}
                 </h4>
                 <p className="mt-1 text-sm leading-6 text-foreground/90">
                   <InlineText text={report.prioritizationLogic} />
@@ -443,7 +450,7 @@ export function AnalysisReportView({
 
       <details className="group rounded-lg border bg-card px-4 py-3">
         <summary className="cursor-pointer text-sm font-medium text-muted-foreground marker:text-primary">
-          View complete generated analysis
+          {t("engagement.report.viewComplete")}
         </summary>
         <div className="mt-4 border-t pt-4">
           <MarkdownFallback markdown={markdown} />

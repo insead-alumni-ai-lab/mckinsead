@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/i18n";
 import { api } from "../../convex/_generated/api";
 
 const PROVIDER_META = {
@@ -55,6 +56,7 @@ interface ProviderFormState {
 }
 
 export function AdminPage() {
+  const { t, formatDate, formatNumber } = useLanguage();
   const navigate = useNavigate();
   const isAdmin = useQuery(api.admin.isAdmin);
   const stats = useQuery(api.admin.dashboardStats);
@@ -197,12 +199,14 @@ export function AdminPage() {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <Shield className="size-12 text-muted-foreground mb-4" />
-        <h2 className="text-xl font-semibold mb-2">Admin Access Required</h2>
+        <h2 className="text-xl font-semibold mb-2">
+          {t("admin.accessRequired")}
+        </h2>
         <p className="text-muted-foreground mb-4">
-          You don't have permission to access this page.
+          {t("admin.accessRequiredDesc")}
         </p>
         <Button variant="outline" onClick={() => navigate("/dashboard")}>
-          Back to Dashboard
+          {t("admin.backToDashboard")}
         </Button>
       </div>
     );
@@ -213,38 +217,43 @@ export function AdminPage() {
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
           <ShieldCheck className="size-7 text-primary" />
-          Admin Panel
+          {t("admin.panelTitle")}
         </h1>
-        <p className="text-muted-foreground mt-1">
-          Platform management and analytics
-        </p>
+        <p className="text-muted-foreground mt-1">{t("admin.panelSubtitle")}</p>
       </div>
 
       {/* ─── Dashboard Stats ─────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard
           icon={Users}
-          label="Total Users"
-          value={stats?.totalUsers ?? "—"}
-          sub={`+${stats?.recentSignups ?? 0} this week`}
+          label={t("admin.totalUsers")}
+          value={stats ? formatNumber(stats.totalUsers) : "—"}
+          sub={t("admin.signupsThisWeek", {
+            count: formatNumber(stats?.recentSignups ?? 0),
+          })}
         />
         <StatCard
           icon={Activity}
-          label="Active Subscriptions"
-          value={stats?.activeSubscriptions ?? "—"}
-          sub={`${(stats?.planBreakdown?.starter ?? 0) + (stats?.planBreakdown?.premium ?? 0)} Founder`}
+          label={t("admin.activeSubscriptions")}
+          value={stats ? formatNumber(stats.activeSubscriptions) : "—"}
+          sub={t("admin.founderCount", {
+            count: formatNumber(
+              (stats?.planBreakdown?.starter ?? 0) +
+                (stats?.planBreakdown?.premium ?? 0),
+            ),
+          })}
         />
         <StatCard
           icon={Zap}
-          label="Sessions Used"
-          value={stats?.totalSessionsUsed ?? "—"}
-          sub="All time"
+          label={t("admin.sessionsUsed")}
+          value={stats ? formatNumber(stats.totalSessionsUsed) : "—"}
+          sub={t("admin.allTime")}
         />
         <StatCard
           icon={Activity}
-          label="Engagements"
-          value={stats?.totalEngagements ?? "—"}
-          sub="Total created"
+          label={t("common.engagements")}
+          value={stats ? formatNumber(stats.totalEngagements) : "—"}
+          sub={t("admin.totalCreated")}
         />
       </div>
 
@@ -252,30 +261,32 @@ export function AdminPage() {
       {stats && (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Plan Distribution</CardTitle>
+            <CardTitle className="text-base">
+              {t("admin.planDistribution")}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex gap-6 flex flex-wrap">
               <PlanBadge
-                label="Free trial"
+                label={t("common.freeTrial")}
                 count={stats.planBreakdown.free}
                 color="emerald"
                 icon={Key}
               />
               <PlanBadge
-                label="Founder"
+                label={t("admin.founder")}
                 count={stats.planBreakdown.starter}
                 color="blue"
                 icon={Cloud}
               />
               <PlanBadge
-                label="Founder (legacy)"
+                label={t("admin.founderLegacy")}
                 count={stats.planBreakdown.premium}
                 color="amber"
                 icon={Crown}
               />
               <PlanBadge
-                label="No Plan"
+                label={t("admin.noPlan")}
                 count={stats.planBreakdown.none}
                 color="gray"
                 icon={Users}
@@ -283,15 +294,15 @@ export function AdminPage() {
             </div>
             <div className="flex gap-4 mt-4 text-sm text-muted-foreground">
               <span>
-                BYOK:{" "}
+                {t("admin.byokLabel")}{" "}
                 <strong className="text-foreground">
-                  {stats.modeBreakdown.byok}
+                  {formatNumber(stats.modeBreakdown.byok)}
                 </strong>
               </span>
               <span>
-                Cloud:{" "}
+                {t("admin.cloudLabel")}{" "}
                 <strong className="text-foreground">
-                  {stats.modeBreakdown.cloud}
+                  {formatNumber(stats.modeBreakdown.cloud)}
                 </strong>
               </span>
             </div>
@@ -305,7 +316,7 @@ export function AdminPage() {
           <div className="flex items-center justify-between gap-3 flex flex-wrap">
             <CardTitle className="flex items-center gap-2 text-base">
               <Activity className="size-4 text-muted-foreground" />
-              Funnel — last {funnelDays} days
+              {t("admin.funnelTitle", { days: funnelDays })}
             </CardTitle>
             <div className="flex gap-2">
               {([7, 30] as const).map(days => (
@@ -315,24 +326,23 @@ export function AdminPage() {
                   variant={funnelDays === days ? "default" : "outline"}
                   onClick={() => setFunnelDays(days)}
                 >
-                  {days} days
+                  {t("admin.daysButton", { days })}
                 </Button>
               ))}
             </div>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Unique users per step from first-party events stored in Convex. No
-            third-party trackers, no engagement content. Activity in the window,
-            not a signup cohort.
+            {t("admin.funnelDesc")}
           </p>
         </CardHeader>
         <CardContent>
           {!funnel ? (
-            <p className="text-sm text-muted-foreground">Loading funnel…</p>
+            <p className="text-sm text-muted-foreground">
+              {t("admin.funnelLoading")}
+            </p>
           ) : funnel.totalEvents === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No events recorded yet in this window. Events start flowing as
-              users sign up, create engagements and export decks.
+              {t("admin.funnelEmpty")}
             </p>
           ) : (
             <div className="space-y-3">
@@ -341,10 +351,14 @@ export function AdminPage() {
                   <div className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="font-medium">{step.label}</span>
                     <span className="text-muted-foreground">
-                      <strong className="text-foreground">{step.users}</strong>{" "}
-                      users · {step.events} events ·{" "}
-                      {step.conversionFromPrevious}% of previous ·{" "}
-                      {step.conversionFromTop}% of signups
+                      <strong className="text-foreground">
+                        {formatNumber(step.users)}
+                      </strong>{" "}
+                      {t("admin.funnelStepDetail", {
+                        events: formatNumber(step.events),
+                        fromPrevious: formatNumber(step.conversionFromPrevious),
+                        fromTop: formatNumber(step.conversionFromTop),
+                      })}
                     </span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-muted overflow-hidden">
@@ -359,25 +373,25 @@ export function AdminPage() {
               ))}
               <div className="flex gap-6 flex flex-wrap pt-2 text-sm text-muted-foreground">
                 <span>
-                  Sample viewed:{" "}
+                  {t("admin.sampleViewed")}{" "}
                   <strong className="text-foreground">
-                    {funnel.eventCounts.sample_viewed ?? 0}
+                    {formatNumber(funnel.eventCounts.sample_viewed ?? 0)}
                   </strong>
                 </span>
                 <span>
-                  Research runs:{" "}
+                  {t("admin.researchRuns")}{" "}
                   <strong className="text-foreground">
-                    {funnel.eventCounts.research_run ?? 0}
+                    {formatNumber(funnel.eventCounts.research_run ?? 0)}
                   </strong>
                 </span>
                 <span>
-                  Checkout started:{" "}
+                  {t("admin.checkoutStarted")}{" "}
                   <strong className="text-foreground">
-                    {funnel.eventCounts.checkout_started ?? 0}
+                    {formatNumber(funnel.eventCounts.checkout_started ?? 0)}
                   </strong>
                 </span>
                 <span>
-                  Gates:{" "}
+                  {t("admin.gates")}{" "}
                   <strong className="text-foreground">
                     {Object.entries(funnel.gates)
                       .map(([gate, count]) => `${gate} ${count}`)
@@ -385,7 +399,7 @@ export function AdminPage() {
                   </strong>
                 </span>
                 <span>
-                  Export formats:{" "}
+                  {t("admin.exportFormats")}{" "}
                   <strong className="text-foreground">
                     {Object.entries(funnel.exportFormats)
                       .map(([format, count]) => `${format} ${count}`)
@@ -403,11 +417,12 @@ export function AdminPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Bot className="size-4 text-muted-foreground" />
-            Managed AI Providers
+            {t("admin.managedAi")}
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            Platform-wide API keys used for Cloud (managed) tier users. These
-            are <em>not</em> visible to end users.
+            {t("admin.managedAiDescBefore")}
+            <em>{t("admin.managedAiDescEm")}</em>
+            {t("admin.managedAiDescAfter")}
           </p>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -433,12 +448,12 @@ export function AdminPage() {
                             variant="secondary"
                             className="ml-2 bg-green-500/15 text-green-600 dark:text-green-400 text-xs"
                           >
-                            Active
+                            {t("admin.active")}
                           </Badge>
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Default: {meta.defaultModel}
+                        {t("admin.defaultModel", { model: meta.defaultModel })}
                       </p>
                     </div>
                   </div>
@@ -455,14 +470,16 @@ export function AdminPage() {
                       ) : (
                         <Trash2 className="size-3.5" />
                       )}
-                      <span className="ml-1 text-xs">Remove</span>
+                      <span className="ml-1 text-xs">{t("common.remove")}</span>
                     </Button>
                   )}
                 </div>
 
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">API Key *</Label>
+                    <Label className="text-xs font-medium">
+                      {t("admin.apiKeyRequired")}
+                    </Label>
                     <div className="relative">
                       <Input
                         type={form.showKey ? "text" : "password"}
@@ -479,6 +496,9 @@ export function AdminPage() {
                       />
                       <button
                         type="button"
+                        aria-label={
+                          form.showKey ? t("admin.hideKey") : t("admin.showKey")
+                        }
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                         onClick={() =>
                           updateForm(provider, { showKey: !form.showKey })
@@ -495,7 +515,9 @@ export function AdminPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Model</Label>
+                      <Label className="text-xs font-medium">
+                        {t("admin.model")}
+                      </Label>
                       <Input
                         type="text"
                         placeholder={meta.defaultModel}
@@ -507,7 +529,9 @@ export function AdminPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Base URL</Label>
+                      <Label className="text-xs font-medium">
+                        {t("admin.baseUrl")}
+                      </Label>
                       <Input
                         type="text"
                         placeholder={meta.defaultBaseUrl}
@@ -539,7 +563,7 @@ export function AdminPage() {
                     ) : (
                       <Save className="size-3.5" />
                     )}
-                    {form.saved ? "Saved!" : "Save"}
+                    {form.saved ? t("admin.savedBang") : t("common.save")}
                   </Button>
                 </div>
               </div>
@@ -553,10 +577,10 @@ export function AdminPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Users className="size-4 text-muted-foreground" />
-            Users
+            {t("admin.users")}
             {users && (
               <Badge variant="secondary" className="ml-2 text-xs">
-                {users.length}
+                {formatNumber(users.length)}
               </Badge>
             )}
           </CardTitle>
@@ -564,22 +588,37 @@ export function AdminPage() {
         <CardContent>
           {!users ? (
             <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Loading users…
+              <Loader2 className="size-4 animate-spin" />{" "}
+              {t("admin.loadingUsers")}
             </div>
           ) : users.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-4">No users yet.</p>
+            <p className="text-sm text-muted-foreground py-4">
+              {t("admin.noUsers")}
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
-                    <th className="pb-2 pr-4 font-medium">User</th>
-                    <th className="pb-2 pr-4 font-medium">Plan</th>
-                    <th className="pb-2 pr-4 font-medium">Mode</th>
-                    <th className="pb-2 pr-4 font-medium">Sessions</th>
-                    <th className="pb-2 pr-4 font-medium">Status</th>
-                    <th className="pb-2 pr-4 font-medium">Joined</th>
-                    <th className="pb-2 font-medium">Actions</th>
+                    <th className="pb-2 pr-4 font-medium">
+                      {t("admin.colUser")}
+                    </th>
+                    <th className="pb-2 pr-4 font-medium">
+                      {t("admin.colPlan")}
+                    </th>
+                    <th className="pb-2 pr-4 font-medium">
+                      {t("admin.colMode")}
+                    </th>
+                    <th className="pb-2 pr-4 font-medium">
+                      {t("admin.colSessions")}
+                    </th>
+                    <th className="pb-2 pr-4 font-medium">
+                      {t("common.status")}
+                    </th>
+                    <th className="pb-2 pr-4 font-medium">
+                      {t("admin.colJoined")}
+                    </th>
+                    <th className="pb-2 font-medium">{t("common.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -618,7 +657,13 @@ export function AdminPage() {
                                   : "bg-emerald-500/15 text-emerald-600"
                             }`}
                           >
-                            {u.plan}
+                            {u.plan === "free"
+                              ? t("admin.planFree")
+                              : u.plan === "starter"
+                                ? t("admin.planStarter")
+                                : u.plan === "premium"
+                                  ? t("admin.planPremium")
+                                  : u.plan}
                           </Badge>
                         ) : (
                           <span className="text-muted-foreground text-xs">
@@ -626,11 +671,16 @@ export function AdminPage() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-xs capitalize">
-                        {u.mode || "—"}
+                      <td className="py-3 pr-4 text-xs">
+                        {u.mode === "byok"
+                          ? t("admin.modeByok")
+                          : u.mode === "cloud"
+                            ? t("admin.modeCloud")
+                            : u.mode || "—"}
                       </td>
                       <td className="py-3 pr-4 text-xs font-mono">
-                        {u.sessionsUsed}/{u.sessionsLimit}
+                        {formatNumber(u.sessionsUsed)}/
+                        {formatNumber(u.sessionsLimit)}
                       </td>
                       <td className="py-3 pr-4">
                         {u.status ? (
@@ -642,7 +692,17 @@ export function AdminPage() {
                                 : "bg-yellow-500/15 text-yellow-600"
                             }`}
                           >
-                            {u.status}
+                            {u.status === "active"
+                              ? t("admin.statusActive")
+                              : u.status === "trialing"
+                                ? t("admin.statusTrialing")
+                                : u.status === "past_due"
+                                  ? t("admin.statusPastDue")
+                                  : u.status === "canceled"
+                                    ? t("admin.statusCanceled")
+                                    : u.status === "incomplete"
+                                      ? t("admin.statusIncomplete")
+                                      : u.status}
                           </Badge>
                         ) : (
                           <span className="text-muted-foreground text-xs">
@@ -651,7 +711,7 @@ export function AdminPage() {
                         )}
                       </td>
                       <td className="py-3 text-xs text-muted-foreground">
-                        {new Date(u._creationTime).toLocaleDateString()}
+                        {formatDate(u._creationTime)}
                       </td>
                       <td className="py-3 pr-4">
                         {editingUser === u._id ? (
@@ -680,6 +740,7 @@ export function AdminPage() {
                             <Button
                               size="sm"
                               variant="ghost"
+                              aria-label={t("common.save")}
                               onClick={() => handleSaveUserSessions(u._id)}
                               className="h-7 px-2"
                             >
@@ -688,6 +749,7 @@ export function AdminPage() {
                             <Button
                               size="sm"
                               variant="ghost"
+                              aria-label={t("common.cancel")}
                               onClick={() => setEditingUser(null)}
                               className="h-7 px-2"
                             >
@@ -708,7 +770,7 @@ export function AdminPage() {
                               }
                               className="h-7 px-2 text-xs"
                             >
-                              Edit
+                              {t("common.edit")}
                             </Button>
                             <Button
                               size="sm"
@@ -717,7 +779,7 @@ export function AdminPage() {
                               className="h-7 px-2 text-xs"
                               disabled={u.sessionsUsed === 0}
                             >
-                              Reset
+                              {t("admin.reset")}
                             </Button>
                           </div>
                         )}
@@ -774,6 +836,7 @@ function PlanBadge({
   color: string;
   icon: React.ComponentType<{ className?: string }>;
 }) {
+  const { formatNumber } = useLanguage();
   const colorMap: Record<string, string> = {
     emerald: "bg-emerald-500/15 text-emerald-600",
     blue: "bg-blue-500/15 text-blue-600",
@@ -788,7 +851,7 @@ function PlanBadge({
         <Icon className="size-4" />
       </div>
       <div>
-        <p className="text-sm font-medium">{count}</p>
+        <p className="text-sm font-medium">{formatNumber(count)}</p>
         <p className="text-xs text-muted-foreground">{label}</p>
       </div>
     </div>

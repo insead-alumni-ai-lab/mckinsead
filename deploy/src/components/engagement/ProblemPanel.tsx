@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -39,6 +40,7 @@ export function ProblemPanel({
   initialInput?: string;
   onConfirmed?: (clearProblem: string) => void;
 }) {
+  const { t, lang } = useLanguage();
   const saved = useMemo(() => parseProblemData(problemData), [problemData]);
   const savedInterviewMemo = useMemo(
     () => parseInterviewData(interviewData),
@@ -73,7 +75,7 @@ export function ProblemPanel({
   const language =
     draft?.language ??
     savedInterview?.language ??
-    detectProblemLanguage(rawInput || "the");
+    detectProblemLanguage(rawInput || (lang === "fr" ? "le" : "the"));
   const labels = PROBLEM_LABELS[language];
   const interviewLabels = INTERVIEW_LABELS[language];
   const currentQuestion =
@@ -94,11 +96,17 @@ export function ProblemPanel({
         interviewAnswers: withAnswers ? JSON.stringify(withAnswers) : undefined,
       });
       if (!result.success || !result.reformulation) {
-        throw new Error(result.error ?? "Reformulation failed.");
+        throw new Error(
+          result.error ?? t("engagement.problem.reformulationFailed"),
+        );
       }
       setDraft(result.reformulation);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Reformulation failed.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("engagement.problem.reformulationFailed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -136,7 +144,9 @@ export function ProblemPanel({
         rawInput: rawInput.trim(),
       });
       if (!result.success || !result.questions) {
-        throw new Error(result.error ?? "Could not prepare questions.");
+        throw new Error(
+          result.error ?? t("engagement.problem.couldNotPrepareQuestions"),
+        );
       }
       setQuestions(result.questions);
       setAnswers([]);
@@ -144,7 +154,9 @@ export function ProblemPanel({
       setAnswerText("");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not prepare questions.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.problem.couldNotPrepareQuestions"),
       );
     } finally {
       setBusy(false);
@@ -199,7 +211,11 @@ export function ProblemPanel({
       });
       onConfirmed?.(draft.clearProblem);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not confirm.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("engagement.problem.couldNotConfirm"),
+      );
     } finally {
       setBusy(false);
     }

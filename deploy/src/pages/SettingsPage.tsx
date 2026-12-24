@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/i18n";
 import { api } from "../../convex/_generated/api";
 
 const PROVIDER_DEFAULTS = {
@@ -70,6 +72,7 @@ interface ProviderFormState {
 }
 
 export function SettingsPage() {
+  const { t, formatNumber } = useLanguage();
   const user = useQuery(api.auth.currentUser);
   const { theme, toggleTheme, switchable } = useTheme();
   const { signIn, signOut } = useAuthActions();
@@ -210,7 +213,7 @@ export function SettingsPage() {
       await signIn("password", formData);
       setPasswordStep("verify");
     } catch {
-      setError("Could not send reset code. Please try again.");
+      setError(t("settings.resetCodeError"));
     } finally {
       setLoading(false);
     }
@@ -227,14 +230,14 @@ export function SettingsPage() {
 
     try {
       await signIn("password", formData);
-      setSuccess("Password changed successfully!");
+      setSuccess(t("settings.passwordChanged"));
       setTimeout(() => {
         setChangePasswordOpen(false);
         setPasswordStep("request");
         setSuccess("");
       }, 1500);
     } catch {
-      setError("Invalid code or password. Please try again.");
+      setError(t("settings.invalidCodeError"));
     } finally {
       setLoading(false);
     }
@@ -249,7 +252,7 @@ export function SettingsPage() {
       await signOut();
       navigate("/");
     } catch {
-      setError("Could not delete account. Please try again.");
+      setError(t("settings.deleteAccountError"));
       setLoading(false);
     }
   };
@@ -258,11 +261,9 @@ export function SettingsPage() {
     <div className="space-y-8 max-w-2xl mx-auto">
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-          Settings
+          {t("common.settings")}
         </h1>
-        <p className="text-muted-foreground mt-1">
-          Manage your account and preferences
-        </p>
+        <p className="text-muted-foreground mt-1">{t("settings.subtitle")}</p>
       </div>
 
       {/* Profile card */}
@@ -278,7 +279,9 @@ export function SettingsPage() {
               </AvatarFallback>
             </Avatar>
             <div className="pb-1">
-              <p className="font-semibold">{user?.name || "User"}</p>
+              <p className="font-semibold">
+                {user?.name || t("settings.userFallback")}
+              </p>
               <p className="text-sm text-muted-foreground">{user?.email}</p>
             </div>
           </div>
@@ -290,7 +293,7 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <CreditCard className="size-4 text-muted-foreground" />
-            Subscription
+            {t("settings.subscription")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -316,8 +319,9 @@ export function SettingsPage() {
                 </div>
                 <div>
                   <p className="font-medium text-sm">
-                    {subscription.plan === "free" ? "Free trial" : "Founder"}{" "}
-                    Plan
+                    {subscription.plan === "free"
+                      ? t("settings.freeTrialPlan")
+                      : t("settings.founderPlanName")}
                     <span
                       className={`ml-2 text-xs px-1.5 py-0.5 rounded ${
                         subscription.status === "active"
@@ -325,16 +329,33 @@ export function SettingsPage() {
                           : "bg-warning/15 text-warning"
                       }`}
                     >
-                      {subscription.status}
+                      {subscription.status === "active"
+                        ? t("settings.statusActive")
+                        : subscription.status === "trialing"
+                          ? t("settings.statusTrialing")
+                          : subscription.status === "past_due"
+                            ? t("settings.statusPastDue")
+                            : subscription.status === "canceled"
+                              ? t("settings.statusCanceled")
+                              : subscription.status === "incomplete"
+                                ? t("settings.statusIncomplete")
+                                : subscription.status}
                     </span>
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {subscription.mode === "byok"
-                      ? "Your own API key"
-                      : "Cloud AI included"}{" "}
-                    · {subscription.sessionsUsed} / {subscription.sessionsLimit}{" "}
-                    engagements used
-                    {subscription.plan === "free" ? " in trial" : " this month"}
+                      ? t("settings.byokMode")
+                      : t("settings.cloudMode")}{" "}
+                    ·{" "}
+                    {t(
+                      subscription.plan === "free"
+                        ? "settings.engagementsUsedTrial"
+                        : "settings.engagementsUsedMonth",
+                      {
+                        used: formatNumber(subscription.sessionsUsed),
+                        limit: formatNumber(subscription.sessionsLimit),
+                      },
+                    )}
                   </p>
                 </div>
               </div>
@@ -357,7 +378,8 @@ export function SettingsPage() {
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
                     <>
-                      Manage <ExternalLink className="size-3 ml-1" />
+                      {t("settings.manage")}{" "}
+                      <ExternalLink className="size-3 ml-1" />
                     </>
                   )}
                 </Button>
@@ -365,7 +387,7 @@ export function SettingsPage() {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground px-4">
-              No active subscription
+              {t("settings.noSubscription")}
             </p>
           )}
         </CardContent>
@@ -376,11 +398,10 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Bot className="size-4 text-muted-foreground" />
-            AI Providers
+            {t("settings.aiProviders")}
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">
-            Configure your API keys and model preferences. Keys are encrypted at
-            rest on the server and never shown again.
+            {t("settings.aiProvidersDesc")}
           </p>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -414,12 +435,14 @@ export function SettingsPage() {
                             variant="secondary"
                             className="ml-2 bg-success/15 text-success text-xs"
                           >
-                            Connected
+                            {t("settings.connected")}
                           </Badge>
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Default model: {meta.defaultModel}
+                        {t("settings.defaultModel", {
+                          model: meta.defaultModel,
+                        })}
                       </p>
                     </div>
                   </div>
@@ -436,7 +459,7 @@ export function SettingsPage() {
                       ) : (
                         <Trash2 className="size-3.5" />
                       )}
-                      <span className="ml-1 text-xs">Remove</span>
+                      <span className="ml-1 text-xs">{t("common.remove")}</span>
                     </Button>
                   )}
                 </div>
@@ -444,7 +467,9 @@ export function SettingsPage() {
                 {/* Form fields */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">API Key *</Label>
+                    <Label className="text-xs font-medium">
+                      {t("settings.apiKeyRequired")}
+                    </Label>
                     <div className="relative">
                       <Input
                         type={form.showKey ? "text" : "password"}
@@ -464,6 +489,11 @@ export function SettingsPage() {
                       />
                       <button
                         type="button"
+                        aria-label={
+                          form.showKey
+                            ? t("settings.hideKey")
+                            : t("settings.showKey")
+                        }
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                         onClick={() =>
                           updateProviderForm(provider, {
@@ -482,7 +512,9 @@ export function SettingsPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Model</Label>
+                      <Label className="text-xs font-medium">
+                        {t("settings.model")}
+                      </Label>
                       <Input
                         type="text"
                         placeholder={meta.defaultModel}
@@ -496,7 +528,9 @@ export function SettingsPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-medium">Base URL</Label>
+                      <Label className="text-xs font-medium">
+                        {t("settings.baseUrl")}
+                      </Label>
                       <Input
                         type="text"
                         placeholder={meta.defaultBaseUrl}
@@ -531,16 +565,14 @@ export function SettingsPage() {
                     ) : (
                       <Save className="size-3.5" />
                     )}
-                    {form.saved ? "Saved!" : "Save"}
+                    {form.saved ? t("settings.savedBang") : t("common.save")}
                   </Button>
                 </div>
               </div>
             );
           })}
           <p className="text-xs text-muted-foreground px-1">
-            Your API keys are encrypted at rest (AES-256-GCM) and only used to
-            make requests on your behalf. Supports custom endpoints (Azure
-            OpenAI, vLLM, Ollama, LiteLLM, etc.) via Base URL.
+            {t("settings.keysNote")}
           </p>
         </CardContent>
       </Card>
@@ -550,7 +582,7 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Palette className="size-4 text-muted-foreground" />
-            Appearance
+            {t("settings.appearance")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-1">
@@ -566,10 +598,10 @@ export function SettingsPage() {
                 </div>
                 <div>
                   <Label htmlFor="dark-mode" className="font-medium">
-                    Dark mode
+                    {t("settings.darkMode")}
                   </Label>
                   <p className="text-sm text-muted-foreground">
-                    Switch between light and dark themes
+                    {t("settings.darkModeDesc")}
                   </p>
                 </div>
               </div>
@@ -581,7 +613,7 @@ export function SettingsPage() {
             </div>
           ) : (
             <p className="text-sm text-muted-foreground px-4 py-2">
-              Theme follows your system preference
+              {t("settings.themeSystem")}
             </p>
           )}
         </CardContent>
@@ -592,7 +624,7 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <ExternalLink className="size-4 text-muted-foreground" />
-            Custom Domain
+            {t("settings.customDomain")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -602,12 +634,12 @@ export function SettingsPage() {
               <div>
                 <p className="font-medium text-sm">mckinsead.com</p>
                 <p className="text-sm text-muted-foreground">
-                  Configuration pending
+                  {t("settings.configPending")}
                 </p>
               </div>
             </div>
             <span className="text-xs px-2 py-1 rounded-full bg-warning/10 text-warning font-medium">
-              Pending
+              {t("common.pending")}
             </span>
           </div>
         </CardContent>
@@ -618,16 +650,15 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Key className="size-4 text-muted-foreground" />
-            API & Webhooks
+            {t("settings.apiWebhooks")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="bg-muted/50 rounded-lg p-3 text-xs text-muted-foreground">
-            Generate API keys to integrate mckinsead with external tools and
-            workflows.
+            {t("settings.apiWebhooksDesc")}
           </div>
           <div className="space-y-2">
-            <Label>API Key</Label>
+            <Label>{t("settings.apiKey")}</Label>
             <div className="flex items-center gap-2">
               <Input
                 value="mk_••••••••••••••••••••••••"
@@ -635,23 +666,22 @@ export function SettingsPage() {
                 className="text-sm font-mono"
               />
               <Button variant="outline" size="sm">
-                Regenerate
+                {t("common.regenerate")}
               </Button>
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Webhook URL</Label>
+            <Label>{t("settings.webhookUrl")}</Label>
             <Input
-              placeholder="https://your-server.com/webhook"
+              placeholder={t("settings.webhookPlaceholder")}
               className="text-sm"
             />
             <p className="text-xs text-muted-foreground">
-              Receive POST requests when engagements change stage or AI analyses
-              complete.
+              {t("settings.webhookDesc")}
             </p>
           </div>
           <Badge variant="secondary" className="text-xs">
-            Not yet available
+            {t("settings.notYetAvailable")}
           </Badge>
         </CardContent>
       </Card>
@@ -661,18 +691,18 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Palette className="size-4 text-muted-foreground" />
-            White-Label Branding
+            {t("settings.whiteLabel")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="bg-muted/50 rounded-lg p-3 text-xs text-muted-foreground">
-            Customize the platform look for client-facing presentations.
+            {t("settings.whiteLabelDesc")}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Company Name</Label>
+              <Label>{t("settings.companyName")}</Label>
               <Input
-                placeholder="Your Company"
+                placeholder={t("settings.companyPlaceholder")}
                 value={getPref("brand_name", "")}
                 onChange={e =>
                   setPref({ key: "brand_name", value: e.target.value })
@@ -681,7 +711,7 @@ export function SettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Accent Color</Label>
+              <Label>{t("settings.accentColor")}</Label>
               <Input
                 type="color"
                 value={getPref("brand_color", "#0c3b3c")}
@@ -693,7 +723,7 @@ export function SettingsPage() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Logo URL</Label>
+            <Label>{t("settings.logoUrl")}</Label>
             <Input
               placeholder="https://example.com/logo.png"
               value={getPref("brand_logo", "")}
@@ -704,7 +734,7 @@ export function SettingsPage() {
             />
           </div>
           <Badge variant="secondary" className="text-xs">
-            Not yet available
+            {t("settings.notYetAvailable")}
           </Badge>
         </CardContent>
       </Card>
@@ -726,34 +756,27 @@ export function SettingsPage() {
               <line x1="2" y1="12" x2="22" y2="12" />
               <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
             </svg>
-            Language & Region
+            {t("settings.languageRegion")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label>Interface Language</Label>
-            <select
-              className="w-full h-9 rounded-md border bg-background px-3 text-sm"
-              value={getPref("lang", "en")}
-              onChange={e => setPref({ key: "lang", value: e.target.value })}
-            >
-              <option value="en">English</option>
-              <option value="fr">Français</option>
-              <option value="es">Español</option>
-              <option value="de">Deutsch</option>
-              <option value="zh">中文</option>
-              <option value="ja">日本語</option>
-              <option value="ar">العربية</option>
-            </select>
+          <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+            <div>
+              <Label>{t("settings.interfaceLanguage")}</Label>
+              <p className="text-sm text-muted-foreground">
+                {t("settings.interfaceLanguageDesc")}
+              </p>
+            </div>
+            <LanguageToggle />
           </div>
           <div className="space-y-2">
-            <Label>AI Response Language</Label>
+            <Label>{t("settings.aiResponseLanguage")}</Label>
             <select
               className="w-full h-9 rounded-md border bg-background px-3 text-sm"
               value={getPref("ai_lang", "en")}
               onChange={e => setPref({ key: "ai_lang", value: e.target.value })}
             >
-              <option value="en">English (default)</option>
+              <option value="en">{t("settings.englishDefault")}</option>
               <option value="fr">Français</option>
               <option value="es">Español</option>
               <option value="de">Deutsch</option>
@@ -762,8 +785,7 @@ export function SettingsPage() {
               <option value="ar">العربية</option>
             </select>
             <p className="text-xs text-muted-foreground">
-              AI will respond in the selected language while maintaining
-              strategy terminology.
+              {t("settings.aiLanguageDesc")}
             </p>
           </div>
         </CardContent>
@@ -774,27 +796,27 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <Bell className="size-4 text-muted-foreground" />
-            Notifications
+            {t("settings.notifications")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {[
             {
               id: "engagement_complete",
-              label: "Engagement completed",
-              desc: "When all stages are finished",
+              label: t("settings.notifEngagementComplete"),
+              desc: t("settings.notifEngagementCompleteDesc"),
               defaultOn: true,
             },
             {
               id: "ai_generation",
-              label: "AI analysis ready",
-              desc: "When framework generation finishes",
+              label: t("settings.notifAiReady"),
+              desc: t("settings.notifAiReadyDesc"),
               defaultOn: true,
             },
             {
               id: "weekly_summary",
-              label: "Weekly summary",
-              desc: "Digest of engagement progress",
+              label: t("settings.notifWeekly"),
+              desc: t("settings.notifWeeklyDesc"),
               defaultOn: false,
             },
           ].map(notif => {
@@ -825,8 +847,7 @@ export function SettingsPage() {
             );
           })}
           <p className="text-xs text-muted-foreground text-center pt-1">
-            Email notifications coming soon — preferences are synced to your
-            account.
+            {t("settings.notificationsNote")}
           </p>
         </CardContent>
       </Card>
@@ -836,7 +857,7 @@ export function SettingsPage() {
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2 text-base">
             <User className="size-4 text-muted-foreground" />
-            Account
+            {t("settings.account")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-1">
@@ -845,9 +866,11 @@ export function SettingsPage() {
             className="w-full flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-muted/50 text-left"
           >
             <div>
-              <p className="font-medium text-sm">Change password</p>
+              <p className="font-medium text-sm">
+                {t("settings.changePassword")}
+              </p>
               <p className="text-sm text-muted-foreground">
-                Update your password
+                {t("settings.changePasswordDesc")}
               </p>
             </div>
             <ChevronRight className="size-4 text-muted-foreground" />
@@ -858,10 +881,10 @@ export function SettingsPage() {
           >
             <div>
               <p className="font-medium text-sm text-destructive">
-                Delete account
+                {t("settings.deleteAccount")}
               </p>
               <p className="text-sm text-muted-foreground">
-                Permanently delete your account
+                {t("settings.deleteAccountDesc")}
               </p>
             </div>
             <ChevronRight className="size-4 text-destructive" />
@@ -873,11 +896,11 @@ export function SettingsPage() {
       <Dialog open={changePasswordOpen} onOpenChange={setChangePasswordOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Change Password</DialogTitle>
+            <DialogTitle>{t("settings.changePasswordTitle")}</DialogTitle>
             <DialogDescription>
               {passwordStep === "request"
-                ? "We'll send a verification code to your email."
-                : "Enter the code from your email and your new password."}
+                ? t("settings.pwRequestDesc")
+                : t("settings.pwVerifyDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -885,7 +908,7 @@ export function SettingsPage() {
             <form onSubmit={handleRequestPasswordReset}>
               <div className="py-4">
                 <p className="text-sm text-muted-foreground">
-                  A reset code will be sent to:{" "}
+                  {t("settings.resetCodeSentTo")}{" "}
                   <span className="font-medium text-foreground">
                     {user?.email}
                   </span>
@@ -902,29 +925,29 @@ export function SettingsPage() {
                   variant="outline"
                   onClick={() => setChangePasswordOpen(false)}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={loading}>
                   {loading && <Loader2 className="size-4 animate-spin" />}
-                  Send Code
+                  {t("settings.sendCode")}
                 </Button>
               </DialogFooter>
             </form>
           ) : (
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="code">Verification Code</Label>
+                <Label htmlFor="code">{t("settings.verificationCode")}</Label>
                 <Input
                   id="code"
                   name="code"
                   type="text"
-                  placeholder="Enter code from email"
+                  placeholder={t("settings.codePlaceholder")}
                   autoComplete="one-time-code"
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="newPassword">New Password</Label>
+                <Label htmlFor="newPassword">{t("settings.newPassword")}</Label>
                 <Input
                   id="newPassword"
                   name="newPassword"
@@ -954,11 +977,11 @@ export function SettingsPage() {
                     setError("");
                   }}
                 >
-                  Back
+                  {t("common.back")}
                 </Button>
                 <Button type="submit" disabled={loading}>
                   {loading && <Loader2 className="size-4 animate-spin" />}
-                  Change Password
+                  {t("settings.changePasswordTitle")}
                 </Button>
               </DialogFooter>
             </form>
@@ -970,15 +993,14 @@ export function SettingsPage() {
       <Dialog open={deleteAccountOpen} onOpenChange={setDeleteAccountOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Account</DialogTitle>
+            <DialogTitle>{t("settings.deleteAccountTitle")}</DialogTitle>
             <DialogDescription>
-              This action cannot be undone. This will permanently delete your
-              account and remove all your data.
+              {t("settings.deleteAccountWarning")}
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <p className="text-sm text-muted-foreground">
-              Are you sure you want to delete your account?
+              {t("settings.deleteAccountConfirm")}
             </p>
           </div>
           {error && (
@@ -991,7 +1013,7 @@ export function SettingsPage() {
               variant="outline"
               onClick={() => setDeleteAccountOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -999,7 +1021,7 @@ export function SettingsPage() {
               disabled={loading}
             >
               {loading && <Loader2 className="size-4 animate-spin" />}
-              Delete Account
+              {t("settings.deleteAccountTitle")}
             </Button>
           </DialogFooter>
         </DialogContent>

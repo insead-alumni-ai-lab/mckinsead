@@ -24,53 +24,55 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Wordmark } from "@/components/Wordmark";
+import { useLanguage } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "../../convex/_generated/api";
 
 const PLANS = [
   {
     id: "free" as const,
-    name: "Free trial",
-    subtitle: "Cloud AI included — no API key needed",
+    nameKey: "common.freeTrial",
+    subtitleKey: "public.planFreeSubtitle",
     price: "€0",
-    period: "to start",
+    periodKey: "public.planFreePeriod",
     icon: Sparkles,
     color: "text-success",
     borderColor: "border border-success/40",
     bgColor: "bg-success/5",
-    features: [
-      "3 strategy engagements included",
-      "Enough to take one decision all the way to a board-ready deck",
-      "All 8 frameworks, guided step by step",
-      "PPTX, PDF and HTML export",
-      "Sample engagement to explore first",
+    featureKeys: [
+      "public.planFreeFeature1",
+      "public.planFreeFeature2",
+      "public.planFeatureFrameworks",
+      "public.planFeatureExport",
+      "public.planFreeFeature5",
     ],
-    cta: "Start free trial",
+    ctaKey: "public.startFreeTrial",
     popular: true,
   },
   {
     id: "starter" as const,
-    name: "Founder",
-    subtitle: "For founders and executives deciding often",
+    nameKey: "public.planFounderName",
+    subtitleKey: "public.planFounderSubtitle",
     price: "€49",
-    period: "/month",
+    periodKey: "common.perMonth",
     icon: Cloud,
     color: "text-info",
     borderColor: "border border-info/40",
     bgColor: "bg-info/5",
-    features: [
-      "Effectively unlimited engagements",
-      "Cloud AI included — or use your own API key if you prefer",
-      "All 8 frameworks, guided step by step",
-      "PPTX, PDF and HTML export",
-      "Cancel anytime",
+    featureKeys: [
+      "public.planFounderFeature1",
+      "public.planFounderFeature2",
+      "public.planFeatureFrameworks",
+      "public.planFeatureExport",
+      "public.planFounderFeature5",
     ],
-    cta: "Subscribe — €49/mo",
+    ctaKey: "public.planFounderCta",
     popular: false,
   },
 ] as const;
 
 export function OnboardingPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState<string | null>(null);
@@ -126,15 +128,13 @@ export function OnboardingPage() {
         <div className="text-center mb-10 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
             <Sparkles className="size-4" />
-            Welcome to McKinsead
+            {t("public.welcomeBadge")}
           </div>
           <h1 className="text-3xl font-bold tracking-tight mb-3">
-            Start with a free trial
+            {t("public.onboardingTitle")}
           </h1>
           <p className="text-muted-foreground text-lg">
-            A consultant's discipline without the consultant: answer a few
-            questions, work through the evidence, and finish with a deck you can
-            take to your board. No API key needed to start.
+            {t("public.onboardingSubtitle")}
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export function OnboardingPage() {
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                   <Badge className="bg-info text-white hover:bg-info gap-1">
                     <Zap className="size-3" />
-                    Most Popular
+                    {t("public.mostPopular")}
                   </Badge>
                 </div>
               )}
@@ -165,24 +165,24 @@ export function OnboardingPage() {
                   )}
                 >
                   <plan.icon className="size-5" />
-                  <CardTitle className="text-lg">{plan.name}</CardTitle>
+                  <CardTitle className="text-lg">{t(plan.nameKey)}</CardTitle>
                 </div>
-                <CardDescription>{plan.subtitle}</CardDescription>
+                <CardDescription>{t(plan.subtitleKey)}</CardDescription>
                 <div className="pt-2">
                   <span className="text-3xl font-bold">{plan.price}</span>
                   <span className="text-muted-foreground text-sm">
-                    {plan.period}
+                    {t(plan.periodKey)}
                   </span>
                 </div>
               </CardHeader>
               <CardContent className="flex-1">
                 <ul className="space-y-3">
-                  {plan.features.map(f => (
+                  {plan.featureKeys.map(f => (
                     <li key={f} className="flex items-start gap-2.5 text-sm">
                       <Check
                         className={cn("size-4 mt-0.5 shrink-0", plan.color)}
                       />
-                      <span>{f}</span>
+                      <span>{t(f)}</span>
                     </li>
                   ))}
                 </ul>
@@ -199,12 +199,12 @@ export function OnboardingPage() {
                     <>
                       <Loader2 className="size-4 mr-2 animate-spin" />
                       {plan.id === "free"
-                        ? "Setting up…"
-                        : "Redirecting to Stripe…"}
+                        ? t("public.settingUp")
+                        : t("public.redirectingStripe")}
                     </>
                   ) : (
                     <>
-                      {plan.cta}
+                      {t(plan.ctaKey)}
                       <ArrowRight className="size-4 ml-2" />
                     </>
                   )}
@@ -218,21 +218,19 @@ export function OnboardingPage() {
         <div className="flex flex-wrap items-center justify-center gap-8 mt-12 text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4" />
-            <span>Your engagements stay private to your account</span>
+            <span>{t("public.trustPrivate")}</span>
           </div>
           <div className="flex items-center gap-2">
             <Key className="size-4" />
-            <span>
-              BYOK keys are stored securely on our servers, never shown again
-            </span>
+            <span>{t("public.trustByok")}</span>
           </div>
           <div className="flex items-center gap-2">
             <Headphones className="size-4" />
-            <span>Prefer your own API key? Add it later in Settings</span>
+            <span>{t("public.trustOwnKey")}</span>
           </div>
           <div className="flex items-center gap-2">
             <Users className="size-4" />
-            <span>Cancel the Founder plan anytime</span>
+            <span>{t("public.trustCancel")}</span>
           </div>
         </div>
       </main>

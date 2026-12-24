@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { type TranslationKey, useLanguage } from "@/i18n";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
@@ -33,7 +34,16 @@ export function ChatSidebar({
   canSend = true,
   isOwner = true,
 }: ChatSidebarProps) {
-  console.log("[ChatSidebar] mounted with audio mic support");
+  const { t, lang } = useLanguage();
+  const stageLabels: Record<string, string> = {
+    scoping: t("dashboard.stage.scoping"),
+    frameworks: t("dashboard.stage.frameworks"),
+    hypothesis: t("dashboard.stage.hypothesis"),
+    analysis: t("dashboard.stage.analysis"),
+    synthesis: t("dashboard.stage.synthesis"),
+    communication: t("dashboard.stage.communication"),
+    export: t("dashboard.stage.export"),
+  };
   const messages = useQuery(api.chat.list, { engagementId });
   const sendMessage = useAction(api.chat.sendMessage);
   const clearHistory = useMutation(api.chat.clearHistory);
@@ -88,7 +98,7 @@ export function ChatSidebar({
   };
 
   const handleClear = async () => {
-    if (confirm("Clear all chat messages for this engagement?")) {
+    if (confirm(t("dashboard.chatClearConfirm"))) {
       await clearHistory({ engagementId });
     }
   };
@@ -104,9 +114,13 @@ export function ChatSidebar({
             <Sparkles className="size-4 text-primary" />
           </div>
           <div>
-            <h3 className="font-semibold text-sm">Strategy Consultant</h3>
-            <p className="text-xs text-muted-foreground capitalize">
-              Stage: {stage}
+            <h3 className="font-semibold text-sm">
+              {t("dashboard.chatConsultant")}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {t("dashboard.chatStage", {
+                stage: stageLabels[stage] ?? stage,
+              })}
             </p>
           </div>
         </div>
@@ -117,8 +131,8 @@ export function ChatSidebar({
               size="icon"
               className="size-7"
               onClick={handleClear}
-              title="Clear chat history"
-              aria-label="Clear chat history"
+              title={t("dashboard.chatClearHistory")}
+              aria-label={t("dashboard.chatClearHistory")}
             >
               <Trash2 className="size-3.5" />
             </Button>
@@ -128,6 +142,7 @@ export function ChatSidebar({
             size="icon"
             className="size-7"
             onClick={onClose}
+            aria-label={t("common.close")}
           >
             <X className="size-4" />
           </Button>
@@ -142,14 +157,13 @@ export function ChatSidebar({
               <MessageSquare className="size-6 text-primary" />
             </div>
             <h4 className="font-semibold text-sm mb-2">
-              Your AI Strategy Consultant
+              {t("dashboard.chatEmptyTitle")}
             </h4>
             <p className="text-xs text-muted-foreground mb-4">
-              Ask questions about your engagement, get help with frameworks, or
-              let me guide you through the methodology.
+              {t("dashboard.chatEmptyDesc")}
             </p>
             <div className="space-y-2 w-full">
-              {getStageStarters(stage).map((starter, i) => (
+              {getStageStarters(stage, t).map((starter, i) => (
                 <button
                   key={i}
                   onClick={() => {
@@ -182,7 +196,7 @@ export function ChatSidebar({
             <div className="bg-muted rounded-lg rounded-tl-none px-3 py-2">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="size-3 animate-spin" />
-                Thinking...
+                {t("dashboard.chatThinking")}
               </div>
             </div>
           </div>
@@ -194,8 +208,7 @@ export function ChatSidebar({
       {/* Input */}
       {!canSend ? (
         <div className="border-t p-3 text-center text-xs text-muted-foreground">
-          You're a viewer on this engagement — you can read the conversation,
-          but not post. Ask the owner for commenter access to join in.
+          {t("dashboard.chatViewerNotice")}
         </div>
       ) : (
         <div className="border-t p-3">
@@ -207,10 +220,12 @@ export function ChatSidebar({
                   ? "bg-info/10 text-info border border-info/40"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
-              title="Research Mode: labelled estimates from training data. For live web sources, use Research the web in the Sources panel."
+              title={t("dashboard.chatResearchModeTitle")}
             >
               <Globe className="size-3" />
-              Research Mode {researchMode ? "ON" : ""}
+              {researchMode
+                ? t("dashboard.chatResearchModeOn")
+                : t("dashboard.chatResearchMode")}
             </button>
             <button
               onClick={() => setShowPromptLib(!showPromptLib)}
@@ -219,10 +234,10 @@ export function ChatSidebar({
                   ? "bg-violet-500/10 text-violet-600 border border-violet-300 dark:border-violet-800"
                   : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
-              title="Prompt Library: Use pre-built prompts"
+              title={t("dashboard.chatPromptsTitle")}
             >
               <BookOpen className="size-3" />
-              Prompts
+              {t("dashboard.chatPrompts")}
             </button>
           </div>
           {/* Prompt Library Dropdown */}
@@ -246,7 +261,7 @@ export function ChatSidebar({
               ))}
               {promptLibrary.length === 0 && (
                 <p className="text-xs text-muted-foreground text-center py-2">
-                  No prompts available
+                  {t("dashboard.chatNoPrompts")}
                 </p>
               )}
             </div>
@@ -260,13 +275,13 @@ export function ChatSidebar({
                 onKeyDown={handleKeyDown}
                 placeholder={
                   researchMode
-                    ? "Ask for market data, industry stats, competitive intel..."
-                    : "Ask about your engagement..."
+                    ? t("dashboard.chatPlaceholderResearch")
+                    : t("dashboard.chatPlaceholder")
                 }
                 rows={2}
                 className="resize-none text-sm"
                 disabled={sending}
-                captureOptions={{ language: "en" }}
+                captureOptions={{ language: lang }}
                 onTranscription={text => {
                   setInput(prev => {
                     const trimmed = prev.trim();
@@ -278,7 +293,7 @@ export function ChatSidebar({
             <Button
               size="icon"
               className="size-10 shrink-0 self-end"
-              aria-label="Send message"
+              aria-label={t("dashboard.chatSend")}
               onClick={handleSend}
               disabled={!input.trim() || sending}
             >
@@ -290,7 +305,7 @@ export function ChatSidebar({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground mt-1.5 text-center">
-            Enter to send · Shift+Enter for new line
+            {t("dashboard.chatEnterHint")}
           </p>
         </div>
       )}
@@ -309,8 +324,9 @@ function ChatBubble({
   content: string;
   timestamp: number;
 }) {
+  const { t, formatDate } = useLanguage();
   const isUser = role === "user";
-  const time = new Date(timestamp).toLocaleTimeString([], {
+  const time = formatDate(timestamp, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -325,7 +341,9 @@ function ChatBubble({
         }`}
       >
         {isUser ? (
-          <span className="text-xs font-bold">Y</span>
+          <span className="text-xs font-bold">
+            {t("dashboard.chatYouInitial")}
+          </span>
         ) : (
           <Sparkles className="size-3 text-primary" />
         )}
@@ -427,43 +445,46 @@ function renderInline(text: string, isUser: boolean): React.ReactNode {
 
 // ─── Stage-specific conversation starters ─────────────────────────────
 
-function getStageStarters(stage: string): string[] {
-  const starters: Record<string, string[]> = {
+function getStageStarters(
+  stage: string,
+  t: (key: TranslationKey) => string,
+): string[] {
+  const starters: Record<string, TranslationKey[]> = {
     scoping: [
-      "Help me frame the strategic question for this engagement",
-      "What's the right SCQA for this company?",
-      "Is my problem definition specific enough?",
+      "dashboard.chat.starter.scoping1",
+      "dashboard.chat.starter.scoping2",
+      "dashboard.chat.starter.scoping3",
     ],
     frameworks: [
-      "What are the key themes across my framework analyses?",
-      "Which framework is most relevant for my question?",
-      "What contradictions do you see between frameworks?",
+      "dashboard.chat.starter.frameworks1",
+      "dashboard.chat.starter.frameworks2",
+      "dashboard.chat.starter.frameworks3",
     ],
     hypothesis: [
-      "Help me build a MECE hypothesis tree",
-      "Are my hypotheses testable and falsifiable?",
-      "What sub-hypotheses am I missing?",
+      "dashboard.chat.starter.hypothesis1",
+      "dashboard.chat.starter.hypothesis2",
+      "dashboard.chat.starter.hypothesis3",
     ],
     analysis: [
-      "What analysis method should I use for each hypothesis?",
-      "What data sources would strengthen my analysis?",
-      "Help me design a test for my main hypothesis",
+      "dashboard.chat.starter.analysis1",
+      "dashboard.chat.starter.analysis2",
+      "dashboard.chat.starter.analysis3",
     ],
     synthesis: [
-      "Help me structure my findings using the Pyramid Principle",
-      "What's the governing thought that answers the strategic question?",
-      "Are my key lines MECE?",
+      "dashboard.chat.starter.synthesis1",
+      "dashboard.chat.starter.synthesis2",
+      "dashboard.chat.starter.synthesis3",
     ],
     communication: [
-      "Help me write action titles for my slides",
-      "What's the best visualization for this data?",
-      "Review my slide structure for clarity",
+      "dashboard.chat.starter.communication1",
+      "dashboard.chat.starter.communication2",
+      "dashboard.chat.starter.communication3",
     ],
     export: [
-      "What format should I export in?",
-      "Any final checks before I deliver?",
+      "dashboard.chat.starter.export1",
+      "dashboard.chat.starter.export2",
     ],
   };
 
-  return starters[stage] || starters.scoping;
+  return (starters[stage] || starters.scoping).map(key => t(key));
 }

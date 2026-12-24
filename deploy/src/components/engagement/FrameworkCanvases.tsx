@@ -31,6 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { visualForFramework } from "./chartData";
@@ -42,6 +43,7 @@ export function GenerateAllButton({
 }: {
   engagementId: Id<"engagements">;
 }) {
+  const { t } = useLanguage();
   const [generating, setGenerating] = useState(false);
   const [autoPilot, setAutoPilot] = useState(false);
   const generateAll = useAction(api.frameworkAi.generateAll);
@@ -66,8 +68,7 @@ export function GenerateAllButton({
       // Step 2: Ask AI to synthesize key insights
       await sendChat({
         engagementId,
-        message:
-          "Based on all the frameworks you just analyzed, provide a synthesis of the top 5 strategic insights, key risks, and recommended next steps. Be specific and actionable.",
+        message: t("engagement.framework.synthesisPrompt"),
         stage: "frameworks",
       });
     } catch (err) {
@@ -90,7 +91,9 @@ export function GenerateAllButton({
         ) : (
           <Sparkles className="size-3" />
         )}
-        {generating ? "Generating..." : "Generate All"}
+        {generating
+          ? t("common.generating")
+          : t("engagement.framework.generateAll")}
       </Button>
       <Button
         size="sm"
@@ -98,14 +101,16 @@ export function GenerateAllButton({
         className="gap-2 text-xs border border-violet-300 text-violet-600 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950"
         onClick={handleAutoPilot}
         disabled={generating || autoPilot}
-        title="Auto-Pilot: Generate all frameworks + AI synthesis"
+        title={t("engagement.framework.autoPilotTitle")}
       >
         {autoPilot ? (
           <Loader2 className="size-3 animate-spin" />
         ) : (
           <Zap className="size-3" />
         )}
-        {autoPilot ? "Running Auto-Pilot..." : "Auto-Pilot"}
+        {autoPilot
+          ? t("engagement.framework.autoPilotRunning")
+          : t("engagement.framework.autoPilot")}
       </Button>
     </div>
   );
@@ -124,6 +129,7 @@ export function AiGenerateButton({
   status?: string;
   label?: string;
 }) {
+  const { t } = useLanguage();
   const [generating, setGenerating] = useState(false);
   const generateFramework = useAction(api.frameworkAi.generateFramework);
 
@@ -160,14 +166,14 @@ export function AiGenerateButton({
         <Sparkles className="size-3" />
       )}
       {isGenerating
-        ? "Generating..."
+        ? t("common.generating")
         : isDone
           ? label
-            ? `Regenerate ${label}`
-            : "Regenerate"
+            ? t("engagement.framework.regenerateNamed", { name: label })
+            : t("common.regenerate")
           : label
-            ? `Generate ${label}`
-            : "Generate with AI"}
+            ? t("engagement.framework.generateNamed", { name: label })
+            : t("engagement.framework.generateWithAi")}
     </Button>
   );
 }
@@ -181,12 +187,17 @@ export function FrameworkStatusBanner({
   data?: { status: string; error?: string };
   error?: string;
 }) {
+  const { t } = useLanguage();
   const displayError = error || data?.error;
   if (data?.status === "error" || displayError) {
     return (
       <div className="flex items-center gap-2 text-sm bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg p-3 mb-4">
         <AppIcon icon={ICON.warning} />
-        <span>Generation failed: {displayError || "Unknown error"}</span>
+        <span>
+          {t("engagement.framework.generationFailed", {
+            error: displayError || t("engagement.framework.unknownError"),
+          })}
+        </span>
       </div>
     );
   }
@@ -194,9 +205,7 @@ export function FrameworkStatusBanner({
     return (
       <div className="flex items-center gap-2 text-sm bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mb-4">
         <Loader2 className="size-4 animate-spin" />
-        <span>
-          AI is generating this analysis... This may take 15-30 seconds.
-        </span>
+        <span>{t("engagement.framework.generatingBanner")}</span>
       </div>
     );
   }
@@ -206,6 +215,7 @@ export function FrameworkStatusBanner({
 // ─── SWOT Canvas ──────────────────────────────────────────────────────────────
 
 export function SwotCanvas({ engagementId, data }: FrameworkProps) {
+  const { t } = useLanguage();
   const saveFramework = useMutation(api.frameworkData.save);
   const [items, setItems] = useState<Record<string, string[]>>({
     strengths: [],
@@ -293,11 +303,10 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Target className="size-5 text-primary" />
-              SWOT Analysis
+              {t("engagement.framework.swotTitle")}
             </CardTitle>
             <CardDescription>
-              Strengths, Weaknesses, Opportunities, Threats — all items should
-              be MECE
+              {t("engagement.framework.swotDesc")}
             </CardDescription>
           </div>
           <AiGenerateButton
@@ -326,7 +335,15 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-sm capitalize flex items-center gap-2">
                     <AppIcon icon={colors[quadrant].icon} className="text-xs" />{" "}
-                    {quadrant}
+                    {t(
+                      quadrant === "strengths"
+                        ? "engagement.framework.strengths"
+                        : quadrant === "weaknesses"
+                          ? "engagement.framework.weaknesses"
+                          : quadrant === "opportunities"
+                            ? "engagement.framework.opportunities"
+                            : "engagement.framework.threats",
+                    )}
                   </h3>
                   <Button
                     variant="ghost"
@@ -348,13 +365,15 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
                         onChange={e => updateItem(quadrant, i, e.target.value)}
                         onBlur={saveEdits}
                         className="h-8 text-sm bg-background"
-                        placeholder="Add item..."
+                        placeholder={t(
+                          "engagement.framework.addItemPlaceholder",
+                        )}
                       />
                       <Button
                         variant="ghost"
                         size="icon"
                         className="size-8 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                        aria-label="Remove item"
+                        aria-label={t("engagement.framework.removeItem")}
                         onClick={() => removeItem(quadrant, i)}
                       >
                         <Trash2 className="size-3" />
@@ -377,30 +396,35 @@ export const PESTEL_CATEGORIES = [
   {
     id: "political",
     label: "Political",
+    labelKey: "engagement.framework.pestelPolitical",
     icon: ICON.political,
     color: "bg-red-500/10 border border-red-200 dark:border-red-800",
   },
   {
     id: "economic",
     label: "Economic",
+    labelKey: "engagement.framework.pestelEconomic",
     icon: ICON.economic,
     color: "bg-blue-500/10 border border-blue-200 dark:border-blue-800",
   },
   {
     id: "social",
     label: "Social",
+    labelKey: "engagement.framework.pestelSocial",
     icon: ICON.social,
     color: "bg-green-500/10 border border-green-200 dark:border-green-800",
   },
   {
     id: "technological",
     label: "Technological",
+    labelKey: "engagement.framework.pestelTechnological",
     icon: ICON.technological,
     color: "bg-purple-500/10 border border-purple-200 dark:border-purple-800",
   },
   {
     id: "environmental",
     label: "Environmental",
+    labelKey: "engagement.framework.pestelEnvironmental",
     icon: ICON.environmental,
     color:
       "bg-emerald-500/10 border border-emerald-200 dark:border-emerald-800",
@@ -408,12 +432,14 @@ export const PESTEL_CATEGORIES = [
   {
     id: "legal",
     label: "Legal",
+    labelKey: "engagement.framework.pestelLegal",
     icon: ICON.legal,
     color: "bg-orange-500/10 border border-orange-200 dark:border-orange-800",
   },
-];
+] as const;
 
 export function PestelCanvas({ engagementId, data }: FrameworkProps) {
+  const { t } = useLanguage();
   const saveFramework = useMutation(api.frameworkData.save);
   const [pestelData, setPestelData] = useState<Record<string, string[]>>({
     political: [],
@@ -458,11 +484,11 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Globe className="size-5 text-primary" /> PESTEL Analysis
+              <Globe className="size-5 text-primary" />{" "}
+              {t("engagement.framework.pestelTitle")}
             </CardTitle>
             <CardDescription>
-              Political, Economic, Social, Technological, Environmental, Legal
-              factors
+              {t("engagement.framework.pestelDesc")}
             </CardDescription>
           </div>
           <AiGenerateButton
@@ -486,7 +512,8 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
                 className={`rounded-lg border p-4 ${cat.color}`}
               >
                 <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                  <AppIcon icon={cat.icon} className="text-xs" /> {cat.label}
+                  <AppIcon icon={cat.icon} className="text-xs" />{" "}
+                  {t(cat.labelKey)}
                 </h3>
                 <div className="space-y-2">
                   {(pestelData[cat.id] ?? []).map((item, ii) => (
@@ -504,7 +531,7 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
                         variant="ghost"
                         size="icon"
                         className="size-6 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                        aria-label="Remove item"
+                        aria-label={t("engagement.framework.removeItem")}
                         onClick={() => {
                           const next = {
                             ...pestelData,
@@ -537,7 +564,7 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
                       setPestelData(next);
                     }}
                   >
-                    <Plus className="size-3 mr-1" /> Add
+                    <Plus className="size-3 mr-1" /> {t("common.add")}
                   </Button>
                 </div>
               </div>
@@ -560,6 +587,7 @@ export const FORCE_ICONS: Record<string, string> = {
 };
 
 export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
+  const { t, formatNumber } = useLanguage();
   const saveFramework = useMutation(api.frameworkData.save);
   const [forces, setForces] = useState<
     Array<{ name: string; intensity: number; notes: string }>
@@ -593,17 +621,18 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="size-5 text-primary" /> Porter's Five Forces
+              <Shield className="size-5 text-primary" />{" "}
+              {t("engagement.framework.porterFiveForces")}
             </CardTitle>
             <CardDescription>
-              Assess industry attractiveness through 5 competitive forces
+              {t("engagement.framework.porterDesc")}
             </CardDescription>
           </div>
           <AiGenerateButton
             engagementId={engagementId}
             framework="porter5"
             status={data?.status}
-            label="Porter's 5"
+            label={t("engagement.framework.porter5")}
           />
         </div>
       </CardHeader>
@@ -613,7 +642,7 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
           visual={visualForFramework("porter5", data?.data, data?.status)}
         />
         {!hasData && data?.status !== "generating" && (
-          <EmptyFramework name="Porter's Five Forces" />
+          <EmptyFramework name={t("engagement.framework.porterFiveForces")} />
         )}
         {hasData && (
           <>
@@ -628,10 +657,24 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
                   </div>
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-semibold text-sm">{force.name}</h4>
+                      <h4 className="font-semibold text-sm">
+                        {t(
+                          force.name === "Competitive Rivalry"
+                            ? "engagement.framework.forceRivalry"
+                            : force.name === "Threat of New Entrants"
+                              ? "engagement.framework.forceNewEntrants"
+                              : force.name === "Bargaining Power of Buyers"
+                                ? "engagement.framework.forceBuyers"
+                                : force.name === "Bargaining Power of Suppliers"
+                                  ? "engagement.framework.forceSuppliers"
+                                  : force.name === "Threat of Substitutes"
+                                    ? "engagement.framework.forceSubstitutes"
+                                    : "engagement.framework.forceRivalry",
+                        )}
+                      </h4>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground">
-                          Intensity:
+                          {t("engagement.framework.intensity")}
                         </span>
                         <div className="flex gap-0.5">
                           {[1, 2, 3, 4, 5].map(level => (
@@ -681,27 +724,29 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
               <Sparkles className="size-4 text-primary shrink-0" />
-              Overall industry attractiveness:{" "}
+              {t("engagement.framework.overallAttractiveness")}{" "}
               <strong className="text-foreground">
                 {forces.length > 0
                   ? forces.reduce((a, f) => a + f.intensity, 0) /
                       forces.length <=
                     2.5
-                    ? "Attractive"
+                    ? t("engagement.framework.attractive")
                     : forces.reduce((a, f) => a + f.intensity, 0) /
                           forces.length <=
                         3.5
-                      ? "Moderate"
-                      : "Challenging"
-                  : "N/A"}
+                      ? t("engagement.framework.moderate")
+                      : t("engagement.framework.challenging")
+                  : t("engagement.framework.notAvailable")}
               </strong>{" "}
-              — Average intensity:{" "}
-              {forces.length > 0
-                ? (
-                    forces.reduce((a, f) => a + f.intensity, 0) / forces.length
-                  ).toFixed(1)
-                : "0"}
-              /5
+              {t("engagement.framework.averageIntensity", {
+                value: formatNumber(
+                  forces.length > 0
+                    ? forces.reduce((a, f) => a + f.intensity, 0) /
+                        forces.length
+                    : 0,
+                  { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+                ),
+              })}
             </div>
           </>
         )}
@@ -713,6 +758,7 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
 // ─── BCG Matrix ───────────────────────────────────────────────────────────────
 
 export function BcgCanvas({ engagementId, data }: FrameworkProps) {
+  const { t, formatNumber } = useLanguage();
   const [products, setProducts] = useState<
     Array<{
       name: string;
@@ -740,20 +786,24 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
   > = {
     star: {
       bg: "bg-yellow-500/10 text-yellow-600",
-      label: "Star",
+      label: t("engagement.framework.bcgStar"),
       icon: ICON.star,
     },
     "cash-cow": {
       bg: "bg-green-500/10 text-green-600",
-      label: "Cash Cow",
+      label: t("engagement.framework.bcgCashCow"),
       icon: ICON.cashCow,
     },
     "question-mark": {
       bg: "bg-blue-500/10 text-blue-600",
-      label: "Question Mark",
+      label: t("engagement.framework.bcgQuestionMark"),
       icon: ICON.questionMark,
     },
-    dog: { bg: "bg-red-500/10 text-red-600", label: "Dog", icon: ICON.dog },
+    dog: {
+      bg: "bg-red-500/10 text-red-600",
+      label: t("engagement.framework.bcgDog"),
+      icon: ICON.dog,
+    },
   };
 
   const hasData = products.length > 0;
@@ -764,12 +814,11 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="size-5 text-primary" /> BCG Growth-Share
-              Matrix
+              <BarChart3 className="size-5 text-primary" />{" "}
+              {t("engagement.framework.bcgTitle")}
             </CardTitle>
             <CardDescription>
-              Classify business units by market growth rate and relative market
-              share
+              {t("engagement.framework.bcgDesc")}
             </CardDescription>
           </div>
           <AiGenerateButton
@@ -786,15 +835,15 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
           visual={visualForFramework("bcg", data?.data, data?.status)}
         />
         {!hasData && data?.status !== "generating" && (
-          <EmptyFramework name="BCG Matrix" />
+          <EmptyFramework name={t("engagement.framework.bcgMatrix")} />
         )}
         {hasData && (
           <>
             <div className="grid grid-cols-2 gap-2">
               <div className="border rounded-lg p-4 bg-blue-50/50 dark:bg-blue-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-blue-600 mb-2">
-                  <AppIcon icon={ICON.questionMark} className="text-xs" /> Question
-                  Marks — High Growth / Low Share
+                  <AppIcon icon={ICON.questionMark} className="text-xs" />{" "}
+                  {t("engagement.framework.bcgQuestionMarksHeading")}
                 </h4>
                 {products
                   .filter(p => p.quadrant === "question-mark")
@@ -810,8 +859,8 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
               </div>
               <div className="border rounded-lg p-4 bg-yellow-50/50 dark:bg-yellow-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-yellow-600 mb-2">
-                  <AppIcon icon={ICON.star} className="text-xs" /> Stars — High
-                  Growth / High Share
+                  <AppIcon icon={ICON.star} className="text-xs" />{" "}
+                  {t("engagement.framework.bcgStarsHeading")}
                 </h4>
                 {products
                   .filter(p => p.quadrant === "star")
@@ -827,8 +876,8 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
               </div>
               <div className="border rounded-lg p-4 bg-red-50/50 dark:bg-red-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-red-600 mb-2">
-                  <AppIcon icon={ICON.dog} className="text-xs" /> Dogs — Low Growth
-                  / Low Share
+                  <AppIcon icon={ICON.dog} className="text-xs" />{" "}
+                  {t("engagement.framework.bcgDogsHeading")}
                 </h4>
                 {products
                   .filter(p => p.quadrant === "dog")
@@ -844,8 +893,8 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
               </div>
               <div className="border rounded-lg p-4 bg-green-50/50 dark:bg-green-950/20 min-h-[120px]">
                 <h4 className="text-xs font-semibold text-green-600 mb-2">
-                  <AppIcon icon={ICON.cashCow} className="text-xs" /> Cash Cows —
-                  Low Growth / High Share
+                  <AppIcon icon={ICON.cashCow} className="text-xs" />{" "}
+                  {t("engagement.framework.bcgCashCowsHeading")}
                 </h4>
                 {products
                   .filter(p => p.quadrant === "cash-cow")
@@ -864,20 +913,42 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/50">
-                    <th className="text-left p-2 font-medium">Product / BU</th>
-                    <th className="text-right p-2 font-medium">Growth %</th>
-                    <th className="text-right p-2 font-medium">Rel. Share %</th>
-                    <th className="text-right p-2 font-medium">Revenue $M</th>
-                    <th className="text-center p-2 font-medium">Quadrant</th>
+                    <th className="text-left p-2 font-medium">
+                      {t("engagement.framework.productBu")}
+                    </th>
+                    <th className="text-right p-2 font-medium">
+                      {t("engagement.framework.growthPercent")}
+                    </th>
+                    <th className="text-right p-2 font-medium">
+                      {t("engagement.framework.relativeSharePercent")}
+                    </th>
+                    <th className="text-right p-2 font-medium">
+                      {t("engagement.framework.revenue")}
+                    </th>
+                    <th className="text-center p-2 font-medium">
+                      {t("engagement.framework.quadrant")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.map((p, i) => (
                     <tr key={i} className="border-t">
                       <td className="p-2 font-medium">{p.name}</td>
-                      <td className="p-2 text-right">{p.growth}%</td>
-                      <td className="p-2 text-right">{p.share}%</td>
-                      <td className="p-2 text-right">${p.revenue}M</td>
+                      <td className="p-2 text-right">
+                        {t("engagement.framework.percentValue", {
+                          value: formatNumber(p.growth),
+                        })}
+                      </td>
+                      <td className="p-2 text-right">
+                        {t("engagement.framework.percentValue", {
+                          value: formatNumber(p.share),
+                        })}
+                      </td>
+                      <td className="p-2 text-right">
+                        {t("engagement.framework.revenueValue", {
+                          value: formatNumber(p.revenue),
+                        })}
+                      </td>
                       <td className="p-2 text-center">
                         <Badge
                           variant="secondary"
@@ -904,6 +975,7 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
 // ─── Ansoff Matrix ────────────────────────────────────────────────────────────
 
 export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
+  const { t } = useLanguage();
   const [cells, setCells] = useState<
     Array<{ label: string; risk: string; strategies: string[] }>
   >([]);
@@ -931,11 +1003,29 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
   };
 
   const posLabels: Record<string, string> = {
-    "Market Penetration": "Existing Products × Existing Markets",
-    "Product Development": "New Products × Existing Markets",
-    "Market Development": "Existing Products × New Markets",
-    Diversification: "New Products × New Markets",
+    "Market Penetration": t("engagement.framework.ansoffPenetrationPos"),
+    "Product Development": t("engagement.framework.ansoffProductDevPos"),
+    "Market Development": t("engagement.framework.ansoffMarketDevPos"),
+    Diversification: t("engagement.framework.ansoffDiversificationPos"),
   };
+  const cellLabel = (label: string) =>
+    label === "Market Penetration"
+      ? t("engagement.framework.ansoffPenetration")
+      : label === "Product Development"
+        ? t("engagement.framework.ansoffProductDev")
+        : label === "Market Development"
+          ? t("engagement.framework.ansoffMarketDev")
+          : label === "Diversification"
+            ? t("engagement.framework.ansoffDiversification")
+            : label;
+  const riskLabel = (risk: string) =>
+    risk.toLowerCase() === "low"
+      ? t("engagement.framework.riskLow")
+      : risk.toLowerCase() === "medium"
+        ? t("engagement.framework.riskMedium")
+        : risk.toLowerCase() === "high"
+          ? t("engagement.framework.riskHigh")
+          : risk;
 
   const hasData = cells.length > 0;
 
@@ -945,11 +1035,11 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="size-5 text-primary" /> Ansoff Growth
-              Matrix
+              <TrendingUp className="size-5 text-primary" />{" "}
+              {t("engagement.framework.ansoffTitle")}
             </CardTitle>
             <CardDescription>
-              Map growth strategies by product-market combinations
+              {t("engagement.framework.ansoffDesc")}
             </CardDescription>
           </div>
           <AiGenerateButton
@@ -963,7 +1053,7 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
       <CardContent>
         <FrameworkStatusBanner data={data ?? undefined} />
         {!hasData && data?.status !== "generating" && (
-          <EmptyFramework name="Ansoff Matrix" />
+          <EmptyFramework name={t("engagement.framework.ansoffMatrix")} />
         )}
         {hasData && (
           <div className="grid grid-cols-2 gap-3">
@@ -973,9 +1063,13 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
                 className={`rounded-lg border p-4 ${cellColors[cell.label] || "bg-muted"}`}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-semibold text-sm">{cell.label}</h4>
+                  <h4 className="font-semibold text-sm">
+                    {cellLabel(cell.label)}
+                  </h4>
                   <Badge variant="secondary" className="text-xs">
-                    Risk: {cell.risk}
+                    {t("engagement.framework.risk", {
+                      risk: riskLabel(cell.risk),
+                    })}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3">
@@ -1001,6 +1095,7 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
 // ─── SIPOC Canvas ─────────────────────────────────────────────────────────────
 
 export function SipocCanvas({ engagementId, data }: FrameworkProps) {
+  const { t } = useLanguage();
   const saveFramework = useMutation(api.frameworkData.save);
   const [rows, setRows] = useState<
     Array<{
@@ -1030,7 +1125,13 @@ export function SipocCanvas({ engagementId, data }: FrameworkProps) {
     "outputs",
     "customers",
   ] as const;
-  const headers = ["Suppliers", "Inputs", "Process", "Outputs", "Customers"];
+  const headers = [
+    t("engagement.framework.sipocSuppliers"),
+    t("engagement.framework.sipocInputs"),
+    t("engagement.framework.sipocProcess"),
+    t("engagement.framework.sipocOutputs"),
+    t("engagement.framework.sipocCustomers"),
+  ];
   const headerColors = [
     "text-blue-600",
     "text-indigo-600",
@@ -1056,10 +1157,11 @@ export function SipocCanvas({ engagementId, data }: FrameworkProps) {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Workflow className="size-5 text-primary" /> SIPOC Process Map
+              <Workflow className="size-5 text-primary" />{" "}
+              {t("engagement.framework.sipocTitle")}
             </CardTitle>
             <CardDescription>
-              Map Suppliers → Inputs → Process → Outputs → Customers
+              {t("engagement.framework.sipocDesc")}
             </CardDescription>
           </div>
           <AiGenerateButton
@@ -1120,7 +1222,7 @@ export function SipocCanvas({ engagementId, data }: FrameworkProps) {
                           variant="ghost"
                           size="icon"
                           className="size-6"
-                          aria-label="Remove item"
+                          aria-label={t("engagement.framework.removeItem")}
                           onClick={() => {
                             const next = rows.filter((_, i) => i !== ri);
                             setRows(next);
@@ -1153,7 +1255,8 @@ export function SipocCanvas({ engagementId, data }: FrameworkProps) {
                 setRows(next);
               }}
             >
-              <Plus className="size-3" /> Add Process Row
+              <Plus className="size-3" />{" "}
+              {t("engagement.framework.addProcessRow")}
             </Button>
           </>
         )}
@@ -1165,6 +1268,7 @@ export function SipocCanvas({ engagementId, data }: FrameworkProps) {
 // ─── Value Chain Canvas ───────────────────────────────────────────────────────
 
 export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
+  const { t, formatNumber } = useLanguage();
   const [primary, setPrimary] = useState<
     Array<{ activity: string; cost: number; diff: string; notes: string }>
   >([]);
@@ -1190,18 +1294,18 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Layers className="size-5 text-primary" /> Porter Value Chain
+              <Layers className="size-5 text-primary" />{" "}
+              {t("engagement.framework.valueChainTitle")}
             </CardTitle>
             <CardDescription>
-              Map primary and support activities to identify
-              cost/differentiation advantages
+              {t("engagement.framework.valueChainDesc")}
             </CardDescription>
           </div>
           <AiGenerateButton
             engagementId={engagementId}
             framework="value_chain"
             status={data?.status}
-            label="Value Chain"
+            label={t("engagement.framework.valueChain")}
           />
         </div>
       </CardHeader>
@@ -1211,13 +1315,13 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
           visual={visualForFramework("value_chain", data?.data, data?.status)}
         />
         {!hasData && data?.status !== "generating" && (
-          <EmptyFramework name="Value Chain" />
+          <EmptyFramework name={t("engagement.framework.valueChain")} />
         )}
         {hasData && (
           <>
             <div className="bg-muted/50 rounded-lg p-3">
               <h4 className="text-xs font-semibold text-muted-foreground mb-2">
-                Support Activities
+                {t("engagement.framework.supportActivities")}
               </h4>
               <div className="flex flex-wrap gap-2">
                 {support.map(s => (
@@ -1229,7 +1333,7 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
             </div>
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground mb-2">
-                Primary Activities → Margin
+                {t("engagement.framework.primaryActivitiesMargin")}
               </h4>
               <div className="flex gap-1 items-stretch">
                 {primary.map((act, i) => (
@@ -1246,7 +1350,9 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
                       {act.activity}
                     </h5>
                     <div className="text-xs text-muted-foreground mb-1">
-                      Cost: {act.cost}%
+                      {t("engagement.framework.costPercent", {
+                        value: formatNumber(act.cost),
+                      })}
                     </div>
                     <div className="w-full bg-muted rounded h-1.5 mb-2">
                       <div
@@ -1255,7 +1361,7 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
                       />
                     </div>
                     <Badge variant="secondary" className="text-xs mb-1">
-                      Diff: {act.diff}
+                      {t("engagement.framework.diff", { value: act.diff })}
                     </Badge>
                     <p className="text-xs text-muted-foreground mt-1">
                       {act.notes}
@@ -1265,14 +1371,17 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
                 <div className="w-16 border rounded-lg bg-green-500/10 flex items-center justify-center">
                   <div className="text-center">
                     <div className="text-lg font-bold text-green-600">
-                      {Math.max(
-                        0,
-                        100 - primary.reduce((a, p) => a + p.cost, 0),
-                      )}
-                      %
+                      {t("engagement.framework.percentValue", {
+                        value: formatNumber(
+                          Math.max(
+                            0,
+                            100 - primary.reduce((a, p) => a + p.cost, 0),
+                          ),
+                        ),
+                      })}
                     </div>
                     <div className="text-xs text-green-600 font-medium">
-                      Margin
+                      {t("engagement.framework.margin")}
                     </div>
                   </div>
                 </div>
@@ -1288,6 +1397,7 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
 // ─── Root Cause Canvas ────────────────────────────────────────────────────────
 
 export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
+  const { t } = useLanguage();
   const saveFramework = useMutation(api.frameworkData.save);
   const [mode, setMode] = useState<"5whys" | "ishikawa">("5whys");
   const [problem, setProblem] = useState("");
@@ -1326,7 +1436,8 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Search className="size-5 text-primary" /> Root Cause Analysis
+              <Search className="size-5 text-primary" />{" "}
+              {t("engagement.framework.rootCauseTitle")}
             </CardTitle>
             <CardDescription>
               <div className="flex gap-2 mt-2">
@@ -1336,7 +1447,7 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
                   className="text-xs"
                   onClick={() => setMode("5whys")}
                 >
-                  5 Whys
+                  {t("engagement.framework.fiveWhys")}
                 </Button>
                 <Button
                   variant={mode === "ishikawa" ? "default" : "outline"}
@@ -1344,7 +1455,7 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
                   className="text-xs"
                   onClick={() => setMode("ishikawa")}
                 >
-                  Ishikawa (Fishbone)
+                  {t("engagement.framework.ishikawa")}
                 </Button>
               </div>
             </CardDescription>
@@ -1353,14 +1464,14 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
             engagementId={engagementId}
             framework="root_cause"
             status={data?.status}
-            label="Root Cause"
+            label={t("engagement.framework.rootCause")}
           />
         </div>
       </CardHeader>
       <CardContent>
         <FrameworkStatusBanner data={data ?? undefined} />
         {!hasData && data?.status !== "generating" && (
-          <EmptyFramework name="Root Cause" />
+          <EmptyFramework name={t("engagement.framework.rootCause")} />
         )}
         {hasData && mode === "5whys" ? (
           <div className="space-y-2">
@@ -1378,8 +1489,10 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
                 </div>
                 <div className="flex-1 pt-1">
                   <Label className="text-xs text-muted-foreground">
-                    Why #{i + 1}
-                    {i === whys.length - 1 ? " — Root Cause" : ""}
+                    {t("engagement.framework.whyNumber", { number: i + 1 })}
+                    {i === whys.length - 1
+                      ? t("engagement.framework.whyRootCause")
+                      : ""}
                   </Label>
                   <div className="flex items-center gap-2">
                     <Input
@@ -1397,7 +1510,7 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
                         variant="ghost"
                         size="icon"
                         className="size-8 shrink-0 mt-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                        aria-label="Remove item"
+                        aria-label={t("engagement.framework.removeItem")}
                         onClick={() => {
                           const next = whys.filter((_, j) => j !== i);
                           setWhys(next);
@@ -1426,7 +1539,7 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
               className="mt-3 gap-2"
               onClick={() => setWhys([...whys, ""])}
             >
-              <Plus className="size-3" /> Add Why
+              <Plus className="size-3" /> {t("engagement.framework.addWhy")}
             </Button>
           </div>
         ) : hasData && mode === "ishikawa" ? (
@@ -1434,7 +1547,7 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
             {problem && (
               <div className="bg-red-500/10 border border-red-200 dark:border-red-800 rounded-lg p-3 text-center">
                 <span className="font-semibold text-sm text-red-600">
-                  Problem: {problem}
+                  {t("engagement.framework.problemLabel", { problem })}
                 </span>
               </div>
             )}
@@ -1465,16 +1578,17 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
 // ─── Empty Framework State ────────────────────────────────────────────────────
 
 export function EmptyFramework({ name }: { name: string }) {
+  const { t } = useLanguage();
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <div className="size-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
         <Sparkles className="size-6 text-primary" />
       </div>
-      <h3 className="font-semibold text-lg mb-1">Generate {name}</h3>
+      <h3 className="font-semibold text-lg mb-1">
+        {t("engagement.framework.emptyTitle", { name })}
+      </h3>
       <p className="text-sm text-muted-foreground max-w-md">
-        Click the <strong>Generate</strong> button above to have AI analyze your
-        engagement and populate this framework, or use{" "}
-        <strong>Generate All</strong> to run all 8 at once.
+        {t("engagement.framework.emptyDesc")}
       </p>
     </div>
   );

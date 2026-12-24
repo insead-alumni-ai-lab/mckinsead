@@ -1,5 +1,6 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useLanguage } from "@/i18n";
 import { api } from "../../convex/_generated/api";
 import {
   Sidebar,
@@ -15,8 +16,12 @@ import {
 import { Skeleton } from "./ui/skeleton";
 
 function AppSkeleton() {
+  const { t } = useLanguage();
   return (
     <SidebarProvider>
+      <span className="sr-only" role="status">
+        {t("common.loading")}
+      </span>
       <Sidebar>
         <SidebarHeader className="border-b border-sidebar-border">
           <div className="flex items-center gap-2.5 px-2 py-1">

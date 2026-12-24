@@ -1,6 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { FlaskConical, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useLanguage } from "@/i18n";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
 
@@ -11,6 +12,7 @@ const TEST_USER = {
 } as const;
 
 export function TestUserLoginSection() {
+  const { t } = useLanguage();
   const { signIn } = useAuthActions();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +40,7 @@ export function TestUserLoginSection() {
       try {
         await signIn("test", formData);
       } catch {
-        setError("Failed to sign in as test user. Please try again.");
+        setError(t("public.testLoginError"));
       }
     } finally {
       setLoading(false);
@@ -53,9 +55,9 @@ export function TestUserLoginSection() {
             <FlaskConical className="size-4 text-warning-foreground" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium text-sm">Preview Mode</p>
+            <p className="font-medium text-sm">{t("public.previewMode")}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Sign in instantly to explore the app
+              {t("public.previewDesc")}
             </p>
           </div>
         </div>
@@ -65,7 +67,7 @@ export function TestUserLoginSection() {
           className="w-full mt-3 bg-warning text-warning-foreground hover:bg-warning/90"
         >
           {loading && <Loader2 className="size-4 animate-spin" />}
-          {loading ? "Signing in..." : "Continue as Test User"}
+          {loading ? t("public.signingIn") : t("public.continueTestUser")}
         </Button>
         {error && (
           <p className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2 mt-3">
@@ -77,7 +79,7 @@ export function TestUserLoginSection() {
       <div className="relative py-4">
         <Separator />
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-3 text-xs text-muted-foreground">
-          or continue with email
+          {t("public.orContinueEmail")}
         </span>
       </div>
     </>
