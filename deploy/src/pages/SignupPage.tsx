@@ -31,6 +31,17 @@ export function SignupPage() {
 
         <TestUserLoginSection />
         <SignUp />
+        <p className="text-center text-xs text-muted-foreground">
+          {t("public.signupLegalPrefix")}{" "}
+          <Link to="/cgv" className="underline">
+            {t("common.terms")}
+          </Link>{" "}
+          {t("public.signupLegalAnd")}{" "}
+          <Link to="/confidentialite" className="underline">
+            {t("common.privacy")}
+          </Link>
+          .
+        </p>
 
         <p className="text-center text-sm text-muted-foreground">
           {t("public.alreadyAccount")}{" "}
