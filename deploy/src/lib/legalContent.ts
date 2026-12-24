@@ -1,6 +1,5 @@
-// Legal pages content (sprint 23), FR/EN. Company details are explicit
-// placeholders: Lu must fill them (legal name, SIRET, address, VAT,
-// publication director, host details) and have the texts reviewed
+// Legal pages content (sprint 23), FR/EN. Company details completed
+// by Lu on 24 December 2026 (Hotep Conseil). Have the texts reviewed
 // before commercial launch. Wording matches the actual product:
 // free trial of 3 engagements, Founder €49/month, cloud AI or BYOK,
 // Stripe billing, Resend email, Tavily web research on request.
@@ -20,9 +19,9 @@ export interface LegalPageContent {
 }
 
 const COMPANY_FR =
-  "Hotep Conseil, EURL, SIRET 85061083300020. 66 avenue des champs élysées, 75008, Paris. TVA EU FR64850610833";
+  "Hotep Conseil, SARL unipersonnelle (EURL) au capital de 3 000 euros, SIRET 85061083300020, siège : 66 avenue des Champs-Élysées, 75008 Paris, France. TVA intracommunautaire : FR64850610833";
 const COMPANY_EN =
-  "Hotep Conseil, EURL, SIRET 85061083300020. 66 avenue des champs élysées, 75008, Paris. EU VAT FR64850610833";
+  "Hotep Conseil, single-member SARL (EURL) with share capital of €3,000, SIRET 85061083300020, registered office: 66 avenue des Champs-Élysées, 75008 Paris, France. EU VAT: FR64850610833";
 
 export const LEGAL_CONTENT: Record<
   "fr" | "en",
@@ -143,7 +142,8 @@ export const LEGAL_CONTENT: Record<
         {
           heading: "Hébergement",
           body: [
-            "Vercel - Convex",
+            "Hébergement web : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com).",
+            "Backend et base de données : Convex, Inc., 444 DeHaro Street, Suite 218, San Francisco, CA 94107, États-Unis (convex.dev).",
           ],
         },
         {
@@ -270,7 +270,8 @@ export const LEGAL_CONTENT: Record<
         {
           heading: "Hosting",
           body: [
-            "[Vercel and Convex",
+            "Web hosting: Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, United States (vercel.com).",
+            "Backend and database: Convex, Inc., 444 DeHaro Street, Suite 218, San Francisco, CA 94107, United States (convex.dev).",
           ],
         },
         {

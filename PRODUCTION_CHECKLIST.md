@@ -6,9 +6,10 @@ them in the provider dashboard (Convex / Vercel / Stripe / Resend).
 
 ## 1. Legal (before first paying customer)
 
-- [ ] **Lu** Fill company placeholders in `deploy/src/lib/legalContent.ts`
-      (legal name, form, capital, SIRET, registered address, EU VAT,
-      publication director, host name/address). Pages live at `/cgv`,
+- [x] Company details completed in `deploy/src/lib/legalContent.ts`
+      (Hotep Conseil, SARL unipersonnelle/EURL, capital €3,000, SIRET,
+      registered address, EU VAT, publication director, Vercel/Convex
+      host details — 24 Dec 2026). Pages live at `/cgv`,
       `/confidentialite`, `/mentions-legales` (+ `/terms`, `/privacy`,
       `/legal`), linked from footer, signup and Settings.
 - [ ] **Lu** Have CGV/privacy reviewed (consumer withdrawal, VAT on
