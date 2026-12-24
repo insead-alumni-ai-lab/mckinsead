@@ -67,10 +67,11 @@ export const settingsAdmin = {
     "settings.notifEngagementCompleteDesc": "When all stages are finished",
     "settings.notifAiReady": "AI analysis ready",
     "settings.notifAiReadyDesc": "When framework generation finishes",
-    "settings.notifWeekly": "Weekly summary",
-    "settings.notifWeeklyDesc": "Digest of engagement progress",
+    "settings.notifWeekly": "Weekly KPI & committee reminders",
+    "settings.notifWeeklyDesc":
+      "Email when a weekly KPI check-in is due or the steering committee is overdue (max one per engagement per day)",
     "settings.notificationsNote":
-      "Email notifications coming soon — preferences are synced to your account.",
+      "Reminder emails are sent only when email is configured for this workspace.",
     "settings.account": "Account",
     "settings.changePassword": "Change password",
     "settings.changePasswordDesc": "Update your password",
@@ -233,10 +234,11 @@ export const settingsAdmin = {
     "settings.notifAiReady": "Analyse IA prête",
     "settings.notifAiReadyDesc":
       "Lorsque la génération d'un framework se termine",
-    "settings.notifWeekly": "Résumé hebdomadaire",
-    "settings.notifWeeklyDesc": "Synthèse de l'avancement de vos missions",
+    "settings.notifWeekly": "Rappels hebdomadaires KPI & comité",
+    "settings.notifWeeklyDesc":
+      "E-mail quand un point KPI hebdomadaire est dû ou le comité de pilotage en retard (max un par mission et par jour)",
     "settings.notificationsNote":
-      "Les notifications par e-mail arrivent bientôt — vos préférences sont synchronisées avec votre compte.",
+      "Les e-mails de rappel ne sont envoyés que si l'e-mail est configuré pour cet espace.",
     "settings.account": "Compte",
     "settings.changePassword": "Changer le mot de passe",
     "settings.changePasswordDesc": "Mettez à jour votre mot de passe",
