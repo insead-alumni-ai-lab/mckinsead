@@ -20,7 +20,7 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold">
         {visual.title}
         {visual.estimated && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
             <AlertTriangle className="size-3" /> Includes estimates — no source
             attached
           </span>
@@ -31,16 +31,16 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
           <div className="relative h-56 rounded-md border bg-background">
             <div className="absolute left-1/2 top-0 h-full w-px bg-border" />
             <div className="absolute left-0 top-1/2 h-px w-full bg-border" />
-            <span className="absolute right-2 top-1 text-[10px] text-muted-foreground">
+            <span className="absolute right-2 top-1 text-xs text-muted-foreground">
               Stars
             </span>
-            <span className="absolute left-2 top-1 text-[10px] text-muted-foreground">
+            <span className="absolute left-2 top-1 text-xs text-muted-foreground">
               Question marks
             </span>
-            <span className="absolute right-2 bottom-1 text-[10px] text-muted-foreground">
+            <span className="absolute right-2 bottom-1 text-xs text-muted-foreground">
               Cash cows
             </span>
-            <span className="absolute left-2 bottom-1 text-[10px] text-muted-foreground">
+            <span className="absolute left-2 bottom-1 text-xs text-muted-foreground">
               Dogs
             </span>
             {visual.bubbles.map(bubble => {
@@ -60,14 +60,14 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
                     className="rounded-full bg-primary/70 border border-primary"
                     style={{ width: size, height: size }}
                   />
-                  <span className="absolute left-1/2 top-full -translate-x-1/2 whitespace-nowrap text-[11px] font-medium">
+                  <span className="absolute left-1/2 top-full -translate-x-1/2 whitespace-nowrap text-xs font-medium">
                     {bubble.name}
                   </span>
                 </div>
               );
             })}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Bubble size = revenue. Right = higher relative share, up = faster
             growth.
           </p>
@@ -132,18 +132,18 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
               >
                 <p className="text-xs font-semibold">{activity.activity}</p>
                 {activity.cost !== undefined && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {activity.cost}% of cost
                   </p>
                 )}
                 {activity.diff && (
-                  <p className="mt-1 text-[11px]">{activity.diff}</p>
+                  <p className="mt-1 text-xs">{activity.diff}</p>
                 )}
               </div>
             ))}
           </div>
           {visual.support.length > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Support activities: {visual.support.join(" · ")}
             </p>
           )}
@@ -166,7 +166,7 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
         </ul>
       )}
       {footnotes.length > 0 && (
-        <ul className="space-y-0.5 text-[11px] text-muted-foreground">
+        <ul className="space-y-0.5 text-xs text-muted-foreground">
           {footnotes.map(line => (
             <li key={line}>{line}</li>
           ))}

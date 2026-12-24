@@ -95,7 +95,7 @@ export function GenerateAllButton({
       <Button
         size="sm"
         variant="outline"
-        className="gap-2 text-xs border-violet-300 text-violet-600 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950"
+        className="gap-2 text-xs border border-violet-300 text-violet-600 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950"
         onClick={handleAutoPilot}
         disabled={generating || autoPilot}
         title="Auto-Pilot: Generate all frameworks + AI synthesis"
@@ -229,22 +229,22 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
   const colors: Record<string, { bg: string; border: string; icon: string }> = {
     strengths: {
       bg: "bg-green-50 dark:bg-green-950/30",
-      border: "border-green-200 dark:border-green-800",
+      border: "border border-green-200 dark:border-green-800",
       icon: FA.strengths,
     },
     weaknesses: {
       bg: "bg-red-50 dark:bg-red-950/30",
-      border: "border-red-200 dark:border-red-800",
+      border: "border border-red-200 dark:border-red-800",
       icon: FA.weaknesses,
     },
     opportunities: {
       bg: "bg-blue-50 dark:bg-blue-950/30",
-      border: "border-blue-200 dark:border-blue-800",
+      border: "border border-blue-200 dark:border-blue-800",
       icon: FA.opportunities,
     },
     threats: {
       bg: "bg-orange-50 dark:bg-orange-950/30",
-      border: "border-orange-200 dark:border-orange-800",
+      border: "border border-orange-200 dark:border-orange-800",
       icon: FA.threats,
     },
   };
@@ -353,7 +353,8 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        className="size-8 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        aria-label="Remove item"
                         onClick={() => removeItem(quadrant, i)}
                       >
                         <Trash2 className="size-3" />
@@ -377,37 +378,38 @@ export const PESTEL_CATEGORIES = [
     id: "political",
     label: "Political",
     icon: FA.political,
-    color: "bg-red-500/10 border-red-200 dark:border-red-800",
+    color: "bg-red-500/10 border border-red-200 dark:border-red-800",
   },
   {
     id: "economic",
     label: "Economic",
     icon: FA.economic,
-    color: "bg-blue-500/10 border-blue-200 dark:border-blue-800",
+    color: "bg-blue-500/10 border border-blue-200 dark:border-blue-800",
   },
   {
     id: "social",
     label: "Social",
     icon: FA.social,
-    color: "bg-green-500/10 border-green-200 dark:border-green-800",
+    color: "bg-green-500/10 border border-green-200 dark:border-green-800",
   },
   {
     id: "technological",
     label: "Technological",
     icon: FA.technological,
-    color: "bg-purple-500/10 border-purple-200 dark:border-purple-800",
+    color: "bg-purple-500/10 border border-purple-200 dark:border-purple-800",
   },
   {
     id: "environmental",
     label: "Environmental",
     icon: FA.environmental,
-    color: "bg-emerald-500/10 border-emerald-200 dark:border-emerald-800",
+    color:
+      "bg-emerald-500/10 border border-emerald-200 dark:border-emerald-800",
   },
   {
     id: "legal",
     label: "Legal",
     icon: FA.legal,
-    color: "bg-orange-500/10 border-orange-200 dark:border-orange-800",
+    color: "bg-orange-500/10 border border-orange-200 dark:border-orange-800",
   },
 ];
 
@@ -489,7 +491,7 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
                 <div className="space-y-2">
                   {(pestelData[cat.id] ?? []).map((item, ii) => (
                     <div key={ii} className="flex items-center gap-2 group">
-                      <span className="text-[10px] text-muted-foreground w-3">
+                      <span className="text-xs text-muted-foreground w-3">
                         {ii + 1}
                       </span>
                       <Input
@@ -501,7 +503,8 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-6 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        className="size-6 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        aria-label="Remove item"
                         onClick={() => {
                           const next = {
                             ...pestelData,
@@ -918,13 +921,13 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
 
   const cellColors: Record<string, string> = {
     "Market Penetration":
-      "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800",
+      "bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800",
     "Product Development":
-      "bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800",
+      "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800",
     "Market Development":
-      "bg-orange-50 dark:bg-orange-950/20 border-orange-200 dark:border-orange-800",
+      "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800",
     Diversification:
-      "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800",
+      "bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800",
   };
 
   const posLabels: Record<string, string> = {
@@ -971,11 +974,11 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
               >
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="font-semibold text-sm">{cell.label}</h4>
-                  <Badge variant="secondary" className="text-[10px]">
+                  <Badge variant="secondary" className="text-xs">
                     Risk: {cell.risk}
                   </Badge>
                 </div>
-                <p className="text-[10px] text-muted-foreground mb-3">
+                <p className="text-xs text-muted-foreground mb-3">
                   {posLabels[cell.label] || ""}
                 </p>
                 <div className="space-y-1.5">
@@ -1117,6 +1120,7 @@ export function SipocCanvas({ engagementId, data }: FrameworkProps) {
                           variant="ghost"
                           size="icon"
                           className="size-6"
+                          aria-label="Remove item"
                           onClick={() => {
                             const next = rows.filter((_, i) => i !== ri);
                             setRows(next);
@@ -1250,10 +1254,10 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
                         style={{ width: `${act.cost}%` }}
                       />
                     </div>
-                    <Badge variant="secondary" className="text-[10px] mb-1">
+                    <Badge variant="secondary" className="text-xs mb-1">
                       Diff: {act.diff}
                     </Badge>
-                    <p className="text-[10px] text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       {act.notes}
                     </p>
                   </div>
@@ -1267,7 +1271,7 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
                       )}
                       %
                     </div>
-                    <div className="text-[10px] text-green-600 font-medium">
+                    <div className="text-xs text-green-600 font-medium">
                       Margin
                     </div>
                   </div>
@@ -1373,7 +1377,7 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
                   )}
                 </div>
                 <div className="flex-1 pt-1">
-                  <Label className="text-[10px] text-muted-foreground">
+                  <Label className="text-xs text-muted-foreground">
                     Why #{i + 1}
                     {i === whys.length - 1 ? " — Root Cause" : ""}
                   </Label>
@@ -1386,13 +1390,14 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
                         setWhys(next);
                       }}
                       onBlur={saveEdits}
-                      className={`mt-1 ${i === whys.length - 1 ? "border-red-300 dark:border-red-700" : ""}`}
+                      className={`mt-1 ${i === whys.length - 1 ? "border border-red-300 dark:border-red-700" : ""}`}
                     />
                     {whys.length > 1 && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-8 shrink-0 mt-1 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        className="size-8 shrink-0 mt-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                        aria-label="Remove item"
                         onClick={() => {
                           const next = whys.filter((_, j) => j !== i);
                           setWhys(next);
