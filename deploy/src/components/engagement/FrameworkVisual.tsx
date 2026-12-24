@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { useLanguage } from "@/i18n";
 import {
   bcgPoint,
   porterBarPercent,
@@ -13,16 +14,62 @@ import {
  * labelled, citations footnoted — identical rules to the export.
  */
 export function FrameworkVisual({ visual }: { visual: Visual | null }) {
+  const { t, formatNumber } = useLanguage();
   if (!visual) return null;
+  const title =
+    visual.title === "Portfolio: growth vs relative share (BCG)"
+      ? t("engagement.visual.titleBcg")
+      : visual.title === "Competitive forces squeeze margins (Porter)"
+        ? t("engagement.visual.titlePorter")
+        : visual.title ===
+            "Where we stand: strengths, weaknesses, opportunities, threats"
+          ? t("engagement.visual.titleSwot")
+          : visual.title === "Value chain: where cost and differentiation sit"
+            ? t("engagement.visual.titleValueChain")
+            : visual.title === "Hypotheses we are testing"
+              ? t("engagement.visual.titleHypotheses")
+              : visual.title;
+  const quadrantLabel = (label: string) =>
+    label === "Strengths"
+      ? t("engagement.framework.strengths")
+      : label === "Weaknesses"
+        ? t("engagement.framework.weaknesses")
+        : label === "Opportunities"
+          ? t("engagement.framework.opportunities")
+          : label === "Threats"
+            ? t("engagement.framework.threats")
+            : label;
+  const forceLabel = (name: string) =>
+    name === "Competitive Rivalry"
+      ? t("engagement.framework.forceRivalry")
+      : name === "Threat of New Entrants"
+        ? t("engagement.framework.forceNewEntrants")
+        : name === "Bargaining Power of Buyers"
+          ? t("engagement.framework.forceBuyers")
+          : name === "Bargaining Power of Suppliers"
+            ? t("engagement.framework.forceSuppliers")
+            : name === "Threat of Substitutes"
+              ? t("engagement.framework.forceSubstitutes")
+              : name;
+  const bcgQuadrantLabel = (quadrant: string) =>
+    quadrant === "star"
+      ? t("engagement.framework.bcgStar")
+      : quadrant === "cash-cow"
+        ? t("engagement.framework.bcgCashCow")
+        : quadrant === "question-mark"
+          ? t("engagement.framework.bcgQuestionMark")
+          : quadrant === "dog"
+            ? t("engagement.framework.bcgDog")
+            : quadrant;
   const footnotes = visualFootnotes(visual);
   return (
     <figure className="rounded-lg border bg-muted/30 p-4 space-y-3">
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        {visual.title}
+        {title}
         {visual.estimated && (
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-            <AlertTriangle className="size-3" /> Includes estimates — no source
-            attached
+            <AlertTriangle className="size-3" />{" "}
+            {t("engagement.visual.includesEstimates")}
           </span>
         )}
       </figcaption>
@@ -32,16 +79,16 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
             <div className="absolute left-1/2 top-0 h-full w-px bg-border" />
             <div className="absolute left-0 top-1/2 h-px w-full bg-border" />
             <span className="absolute right-2 top-1 text-xs text-muted-foreground">
-              Stars
+              {t("engagement.visual.stars")}
             </span>
             <span className="absolute left-2 top-1 text-xs text-muted-foreground">
-              Question marks
+              {t("engagement.visual.questionMarks")}
             </span>
             <span className="absolute right-2 bottom-1 text-xs text-muted-foreground">
-              Cash cows
+              {t("engagement.visual.cashCows")}
             </span>
             <span className="absolute left-2 bottom-1 text-xs text-muted-foreground">
-              Dogs
+              {t("engagement.visual.dogs")}
             </span>
             {visual.bubbles.map(bubble => {
               const point = bcgPoint(bubble, visual.bubbles);
@@ -54,7 +101,14 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
                   key={bubble.name}
                   className="absolute -translate-x-1/2 -translate-y-1/2"
                   style={{ left: `${point.x}%`, top: `${point.y}%` }}
-                  title={`${bubble.name}: growth ${bubble.growth}%, share ${bubble.share}%${bubble.quadrant ? ` (${bubble.quadrant})` : ""}`}
+                  title={t("engagement.visual.bubbleTitle", {
+                    name: bubble.name,
+                    growth: formatNumber(bubble.growth),
+                    share: formatNumber(bubble.share),
+                    quadrant: bubble.quadrant
+                      ? ` (${bcgQuadrantLabel(bubble.quadrant)})`
+                      : "",
+                  })}
                 >
                   <div
                     className="rounded-full bg-primary/70 border border-primary"
@@ -68,8 +122,7 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
             })}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Bubble size = revenue. Right = higher relative share, up = faster
-            growth.
+            {t("engagement.visual.bubbleCaption")}
           </p>
         </div>
       )}
@@ -78,7 +131,7 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
           {visual.forces.map(force => (
             <li key={force.name} className="text-sm">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-medium">{force.name}</span>
+                <span className="font-medium">{forceLabel(force.name)}</span>
                 <span className="text-xs text-muted-foreground">
                   {force.intensity}/5
                 </span>
@@ -111,12 +164,16 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
               key={quadrant.label}
               className="rounded-md border bg-background p-3"
             >
-              <h4 className="text-xs font-semibold mb-1.5">{quadrant.label}</h4>
+              <h4 className="text-xs font-semibold mb-1.5">
+                {quadrantLabel(quadrant.label)}
+              </h4>
               <ul className="space-y-1 text-xs text-muted-foreground list-disc pl-4">
                 {quadrant.items.slice(0, 5).map(item => (
                   <li key={item}>{item}</li>
                 ))}
-                {quadrant.items.length === 0 && <li>Nothing yet</li>}
+                {quadrant.items.length === 0 && (
+                  <li>{t("engagement.visual.nothingYet")}</li>
+                )}
               </ul>
             </div>
           ))}
@@ -133,7 +190,9 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
                 <p className="text-xs font-semibold">{activity.activity}</p>
                 {activity.cost !== undefined && (
                   <p className="text-xs text-muted-foreground">
-                    {activity.cost}% of cost
+                    {t("engagement.visual.percentOfCost", {
+                      value: formatNumber(activity.cost),
+                    })}
                   </p>
                 )}
                 {activity.diff && (
@@ -144,7 +203,9 @@ export function FrameworkVisual({ visual }: { visual: Visual | null }) {
           </div>
           {visual.support.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              Support activities: {visual.support.join(" · ")}
+              {t("engagement.visual.supportActivities", {
+                items: visual.support.join(" · "),
+              })}
             </p>
           )}
         </div>

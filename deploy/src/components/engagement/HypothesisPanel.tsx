@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TextareaWithMic } from "@/components/ui/textarea-with-mic";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { visualForHypotheses } from "./chartData";
@@ -43,6 +44,7 @@ export function HypothesisPanel({
   engagementId: Id<"engagements">;
   frameworkDataList: Array<{ framework: string; data: string; status: string }>;
 }) {
+  const { t, formatNumber } = useLanguage();
   type HypothesisChild = {
     id: string;
     text: string;
@@ -96,7 +98,9 @@ export function HypothesisPanel({
       });
     } catch (err) {
       setGateError(
-        err instanceof Error ? err.message : "Could not approve Gate G3.",
+        err instanceof Error
+          ? err.message
+          : t("engagement.checkpoint.couldNotApprove"),
       );
     } finally {
       setApprovingGate(false);
@@ -152,8 +156,10 @@ export function HypothesisPanel({
     void saveStageData({ id: engagementId, hypothesisData }).catch(err => {
       lastSavedDataRef.current = previousSavedData;
       const message =
-        err instanceof Error ? err.message : "Unknown save error.";
-      setGateError(`Could not save the hypothesis status: ${message}`);
+        err instanceof Error
+          ? err.message
+          : t("engagement.hypothesis.unknownSaveError");
+      setGateError(t("engagement.hypothesis.couldNotSaveStatus", { message }));
       console.error("Could not save hypothesis status:", err);
     });
   };
@@ -170,25 +176,25 @@ export function HypothesisPanel({
       bg: "bg-slate-50 dark:bg-slate-900/50",
       border: "border border-slate-300 dark:border-slate-700",
       dot: "bg-slate-400",
-      label: "Open",
+      label: t("engagement.hypothesis.statusOpen"),
     },
     testing: {
       bg: "bg-blue-50 dark:bg-blue-950/50",
       border: "border border-blue-300 dark:border-blue-800",
       dot: "bg-blue-500",
-      label: "Testing",
+      label: t("engagement.hypothesis.statusTesting"),
     },
     confirmed: {
       bg: "bg-emerald-50 dark:bg-emerald-950/50",
       border: "border border-emerald-300 dark:border-emerald-800",
       dot: "bg-emerald-500",
-      label: "Confirmed",
+      label: t("engagement.hypothesis.statusConfirmed"),
     },
     rejected: {
       bg: "bg-red-50 dark:bg-red-950/50",
       border: "border border-red-300 dark:border-red-800",
       dot: "bg-red-500",
-      label: "Rejected",
+      label: t("engagement.hypothesis.statusRejected"),
     },
   };
 
@@ -239,16 +245,17 @@ export function HypothesisPanel({
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <GitBranch className="size-5 text-primary" /> Hypothesis Tree
+              <GitBranch className="size-5 text-primary" />{" "}
+              {t("engagement.hypothesis.title")}
             </CardTitle>
             <CardDescription>
-              Structure hypotheses hierarchically — each must be testable and
-              MECE
+              {t("engagement.hypothesis.desc")}
               {completedFrameworks > 0 && (
                 <span className="ml-2 text-xs text-green-600">
                   <CheckCircle2 className="size-3 inline mr-1" />
-                  {completedFrameworks} framework
-                  {completedFrameworks !== 1 ? "s" : ""} ready
+                  {t("engagement.hypothesis.frameworksReady", {
+                    count: formatNumber(completedFrameworks),
+                  })}
                 </span>
               )}
             </CardDescription>
@@ -271,22 +278,22 @@ export function HypothesisPanel({
                 <Sparkles className="size-3" />
               )}
               {generating
-                ? "Generating..."
+                ? t("common.generating")
                 : hypotheses.length === 1 && !hypotheses[0].text
-                  ? "Generate Hypothesis Tree"
-                  : "Regenerate Hypothesis Tree"}
+                  ? t("engagement.hypothesis.generate")
+                  : t("engagement.hypothesis.regenerate")}
             </Button>
             <button
               onClick={() => setViewMode("tree")}
               className={`p-1.5 rounded text-xs ${viewMode === "tree" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-              title="Tree view"
+              title={t("engagement.hypothesis.treeView")}
             >
               <Network className="size-4" />
             </button>
             <button
               onClick={() => setViewMode("list")}
               className={`p-1.5 rounded text-xs ${viewMode === "list" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-              title="List view"
+              title={t("engagement.hypothesis.listView")}
             >
               <LayoutList className="size-4" />
             </button>
@@ -300,11 +307,17 @@ export function HypothesisPanel({
         {/* MECE Coverage Bar */}
         <div className="bg-muted/50 rounded-lg p-3">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium">MECE Coverage</span>
+            <span className="text-xs font-medium">
+              {t("engagement.hypothesis.meceCoverage")}
+            </span>
             <span
               className={`text-xs font-bold ${meceScore === 100 ? "text-emerald-600" : meceScore > 50 ? "text-amber-600" : "text-muted-foreground"}`}
             >
-              {meceScore}% ({testedNodes}/{totalNodes} tested)
+              {t("engagement.hypothesis.testedCount", {
+                percent: formatNumber(meceScore),
+                tested: formatNumber(testedNodes),
+                total: formatNumber(totalNodes),
+              })}
             </span>
           </div>
           <div className="flex gap-1 h-2">
@@ -362,7 +375,9 @@ export function HypothesisPanel({
             <div className="flex justify-center mb-2">
               <div className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold shadow-md">
                 {engagement.question ||
-                  `${engagement.company} — Strategic Question`}
+                  t("engagement.hypothesis.strategicQuestion", {
+                    company: engagement.company,
+                  })}
               </div>
             </div>
             {/* Vertical connector */}
@@ -417,10 +432,18 @@ export function HypothesisPanel({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="open">Open</SelectItem>
-                            <SelectItem value="testing">Testing</SelectItem>
-                            <SelectItem value="confirmed">Confirmed</SelectItem>
-                            <SelectItem value="rejected">Rejected</SelectItem>
+                            <SelectItem value="open">
+                              {t("engagement.hypothesis.statusOpen")}
+                            </SelectItem>
+                            <SelectItem value="testing">
+                              {t("engagement.hypothesis.statusTesting")}
+                            </SelectItem>
+                            <SelectItem value="confirmed">
+                              {t("engagement.hypothesis.statusConfirmed")}
+                            </SelectItem>
+                            <SelectItem value="rejected">
+                              {t("engagement.hypothesis.statusRejected")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -436,7 +459,9 @@ export function HypothesisPanel({
                           next[hi] = { ...next[hi], text };
                           setHypotheses(next);
                         }}
-                        placeholder="Enter hypothesis..."
+                        placeholder={t(
+                          "engagement.hypothesis.enterPlaceholder",
+                        )}
                         className="text-sm min-h-[60px] resize-none bg-transparent border border-dashed"
                         rows={2}
                       />
@@ -451,12 +476,20 @@ export function HypothesisPanel({
                           }}
                         >
                           <SelectTrigger className="h-5 w-20 text-xs">
-                            <SelectValue placeholder="Priority" />
+                            <SelectValue
+                              placeholder={t("engagement.hypothesis.priority")}
+                            />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="high">High</SelectItem>
-                            <SelectItem value="medium">Medium</SelectItem>
-                            <SelectItem value="low">Low</SelectItem>
+                            <SelectItem value="high">
+                              {t("engagement.hypothesis.priorityHigh")}
+                            </SelectItem>
+                            <SelectItem value="medium">
+                              {t("engagement.hypothesis.priorityMedium")}
+                            </SelectItem>
+                            <SelectItem value="low">
+                              {t("engagement.hypothesis.priorityLow")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <Input
@@ -470,7 +503,9 @@ export function HypothesisPanel({
                             setHypotheses(next);
                           }}
                           className="h-5 text-xs bg-transparent border border-dashed flex-1"
-                          placeholder="Evidence / notes..."
+                          placeholder={t(
+                            "engagement.hypothesis.evidencePlaceholder",
+                          )}
                         />
                       </div>
                       {/* Children */}
@@ -516,15 +551,23 @@ export function HypothesisPanel({
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="open">Open</SelectItem>
+                                      <SelectItem value="open">
+                                        {t("engagement.hypothesis.statusOpen")}
+                                      </SelectItem>
                                       <SelectItem value="testing">
-                                        Testing
+                                        {t(
+                                          "engagement.hypothesis.statusTesting",
+                                        )}
                                       </SelectItem>
                                       <SelectItem value="confirmed">
-                                        Confirmed
+                                        {t(
+                                          "engagement.hypothesis.statusConfirmed",
+                                        )}
                                       </SelectItem>
                                       <SelectItem value="rejected">
-                                        Rejected
+                                        {t(
+                                          "engagement.hypothesis.statusRejected",
+                                        )}
                                       </SelectItem>
                                     </SelectContent>
                                   </Select>
@@ -544,7 +587,9 @@ export function HypothesisPanel({
                                     setHypotheses(next);
                                   }}
                                   className="h-7 text-xs bg-transparent border border-dashed"
-                                  placeholder="Sub-hypothesis..."
+                                  placeholder={t(
+                                    "engagement.hypothesis.subPlaceholder",
+                                  )}
                                 />
                               </div>
                             );
@@ -568,7 +613,8 @@ export function HypothesisPanel({
                           setHypotheses(next);
                         }}
                       >
-                        <Plus className="size-2.5" /> Sub-hypothesis
+                        <Plus className="size-2.5" />{" "}
+                        {t("engagement.hypothesis.subHypothesis")}
                       </Button>
                     </div>
                   </div>
@@ -601,10 +647,18 @@ export function HypothesisPanel({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="open">Open</SelectItem>
-                        <SelectItem value="testing">Testing</SelectItem>
-                        <SelectItem value="confirmed">Confirmed</SelectItem>
-                        <SelectItem value="rejected">Rejected</SelectItem>
+                        <SelectItem value="open">
+                          {t("engagement.hypothesis.statusOpen")}
+                        </SelectItem>
+                        <SelectItem value="testing">
+                          {t("engagement.hypothesis.statusTesting")}
+                        </SelectItem>
+                        <SelectItem value="confirmed">
+                          {t("engagement.hypothesis.statusConfirmed")}
+                        </SelectItem>
+                        <SelectItem value="rejected">
+                          {t("engagement.hypothesis.statusRejected")}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <button
@@ -621,7 +675,7 @@ export function HypothesisPanel({
                       next[hi] = { ...next[hi], text: e.target.value };
                       setHypotheses(next);
                     }}
-                    placeholder="Enter hypothesis..."
+                    placeholder={t("engagement.hypothesis.enterPlaceholder")}
                     className="mb-2"
                   />
                   {h.children.length > 0 && (
@@ -635,7 +689,9 @@ export function HypothesisPanel({
                           <Input
                             value={child.text}
                             className="h-7 text-xs flex-1"
-                            placeholder="Sub-hypothesis..."
+                            placeholder={t(
+                              "engagement.hypothesis.subPlaceholder",
+                            )}
                             onChange={e => {
                               const next = [...hypotheses];
                               next[hi] = {
@@ -668,12 +724,18 @@ export function HypothesisPanel({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="open">Open</SelectItem>
-                              <SelectItem value="testing">Testing</SelectItem>
-                              <SelectItem value="confirmed">
-                                Confirmed
+                              <SelectItem value="open">
+                                {t("engagement.hypothesis.statusOpen")}
                               </SelectItem>
-                              <SelectItem value="rejected">Rejected</SelectItem>
+                              <SelectItem value="testing">
+                                {t("engagement.hypothesis.statusTesting")}
+                              </SelectItem>
+                              <SelectItem value="confirmed">
+                                {t("engagement.hypothesis.statusConfirmed")}
+                              </SelectItem>
+                              <SelectItem value="rejected">
+                                {t("engagement.hypothesis.statusRejected")}
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                           <button
@@ -706,7 +768,8 @@ export function HypothesisPanel({
                       setHypotheses(next);
                     }}
                   >
-                    <Plus className="size-2.5" /> Sub-hypothesis
+                    <Plus className="size-2.5" />{" "}
+                    {t("engagement.hypothesis.subHypothesis")}
                   </Button>
                 </div>
               );
@@ -730,12 +793,12 @@ export function HypothesisPanel({
             ]);
           }}
         >
-          <Plus className="size-3" /> Add Hypothesis
+          <Plus className="size-3" /> {t("engagement.hypothesis.add")}
         </Button>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Shield className="size-4 shrink-0 text-primary" />
-            Gate G3: Approve the hypothesis tree before analysis
+            {t("engagement.hypothesis.checkpoint")}
           </div>
           <Button
             size="sm"
@@ -751,10 +814,10 @@ export function HypothesisPanel({
               <Shield className="size-4" />
             )}
             {approvingGate
-              ? "Approving..."
+              ? t("engagement.checkpoint.approving")
               : gateApproved
-                ? "G3 Approved"
-                : "Approve G3 and continue"}
+                ? t("engagement.checkpoint.approved")
+                : t("engagement.checkpoint.approveAndContinue")}
           </Button>
         </div>
         {gateError && <p className="text-sm text-destructive">{gateError}</p>}

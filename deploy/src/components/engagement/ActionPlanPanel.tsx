@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/i18n";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import {
@@ -77,6 +78,9 @@ export function ActionPlanPanel({
   engagement: EngagementData;
   engagementId: Id<"engagements">;
 }) {
+  // Interface chrome follows the UI language; plan content labels
+  // (L.*) and the exported document keep the engagement content language.
+  const { t, formatDate, formatNumber } = useLanguage();
   const generatePlan = useAction(api.actionPlanAi.generateActionPlan);
   const saveStageData = useMutation(api.engagements.saveStageData);
   const stored = parseActionPlanData(engagement.planData);
@@ -138,7 +142,7 @@ export function ActionPlanPanel({
     try {
       const result = await generatePlan({ engagementId });
       if (!result.success || !result.plan) {
-        setError(result.error ?? "Action plan generation failed.");
+        setError(result.error ?? t("panels.planFailed"));
       } else {
         setPlan(result.plan as ActionPlan);
       }
@@ -268,17 +272,19 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CalendarCheck className="size-5 text-primary" /> {L.title}
+          <CalendarCheck className="size-5 text-primary" />{" "}
+          {t("panels.planTitle")}
         </CardTitle>
-        <CardDescription>{L.intro}</CardDescription>
+        <CardDescription>{t("panels.planIntro")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!hasRecommendation && !plan && (
-          <p className="text-sm text-warning">{L.needWork}</p>
+          <p className="text-sm text-warning">{t("panels.planNeedWork")}</p>
         )}
         {plan && stale && (
           <p className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-warning">
-            <AlertTriangle className="size-4 shrink-0" /> {L.stale}
+            <AlertTriangle className="size-4 shrink-0" />{" "}
+            {t("panels.planStale")}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
@@ -292,12 +298,20 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
             ) : (
               <Sparkles className="size-4" />
             )}
-            {busy ? L.generating : plan ? L.regenerate : L.generate}
+            {busy
+              ? t("panels.planGenerating")
+              : plan
+                ? t("panels.planRegenerate")
+                : t("panels.planGenerate")}
           </Button>
           {progress && (
             <Badge variant="secondary">
-              {progress.milestonesDone}/{progress.milestonesTotal} {L.progress}{" "}
-              · {progress.initiativesDone}/{progress.initiativesTotal}
+              {t("panels.planProgress", {
+                done: formatNumber(progress.milestonesDone),
+                total: formatNumber(progress.milestonesTotal),
+                initiativesDone: formatNumber(progress.initiativesDone),
+                initiativesTotal: formatNumber(progress.initiativesTotal),
+              })}
             </Badge>
           )}
         </div>
@@ -309,7 +323,9 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
 
         {plan && (
           <div className="space-y-5">
-            <p className="text-xs text-muted-foreground">{L.editHint}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("panels.planEditHint")}
+            </p>
             <div className="space-y-2">
               <Label>{L.objective}</Label>
               <Textarea
@@ -531,9 +547,7 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
                       <p className="text-sm font-medium">
                         {L.checkIn}
                         {latest
-                          ? ` · ${new Date(latest.at).toLocaleDateString(
-                              language === "fr" ? "fr-FR" : "en-GB",
-                            )}: ${latest.kpiValue}`
+                          ? ` · ${formatDate(latest.at)}: ${latest.kpiValue}`
                           : ""}
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -577,10 +591,7 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
                         <ul className="space-y-1 text-xs text-muted-foreground">
                           {history.map(entry => (
                             <li key={entry.id}>
-                              {new Date(entry.at).toLocaleDateString(
-                                language === "fr" ? "fr-FR" : "en-GB",
-                              )}
-                              : {entry.kpiValue}
+                              {formatDate(entry.at)}: {entry.kpiValue}
                               {entry.note ? ` — ${entry.note}` : ""}
                             </li>
                           ))}
@@ -603,7 +614,7 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
                 onClick={() => void save()}
               >
                 {saved ? <Check className="size-4" /> : null}
-                {saved ? L.saved : L.save}
+                {saved ? t("panels.savedCheck") : t("panels.saveChanges")}
               </Button>
               <Button variant="outline" className="gap-2" onClick={copy}>
                 {copied ? (
@@ -611,10 +622,12 @@ ${history.length ? `<ul>${history.map(c => `<li>${escapeHtml(new Date(c.at).toLo
                 ) : (
                   <ClipboardCopy className="size-4" />
                 )}
-                {copied ? L.copied : L.copyMarkdown}
+                {copied
+                  ? t("panels.copiedCheck")
+                  : t("panels.planCopyMarkdown")}
               </Button>
               <Button variant="outline" className="gap-2" onClick={print}>
-                <Printer className="size-4" /> {L.print}
+                <Printer className="size-4" /> {t("common.print")}
               </Button>
             </div>
           </div>
