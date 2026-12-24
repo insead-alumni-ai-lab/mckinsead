@@ -40,6 +40,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/i18n";
+import { notify } from "@/lib/toast";
 import { api } from "../../convex/_generated/api";
 
 const PROVIDER_DEFAULTS = {
@@ -179,9 +180,11 @@ export function SettingsPage() {
         baseUrl: form.baseUrl || undefined,
       });
       updateProviderForm(provider, { saving: false, saved: true });
+      notify.success(t("common.toast.saved"));
       setTimeout(() => updateProviderForm(provider, { saved: false }), 2000);
     } catch {
       updateProviderForm(provider, { saving: false });
+      notify.error(t("common.toast.saveFailed"));
     }
   };
 
@@ -195,8 +198,10 @@ export function SettingsPage() {
         baseUrl: "",
         removing: false,
       });
+      notify.success(t("common.toast.deleted"));
     } catch {
       updateProviderForm(provider, { removing: false });
+      notify.error(t("common.toast.error"));
     }
   };
 
