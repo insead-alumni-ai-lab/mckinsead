@@ -33,6 +33,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { buildVisuals } from "./chartData";
 import { lintDeck, lintSummary } from "./deckLint";
+import { MemoPanel } from "./MemoPanel";
 import { downloadStrategyPptx } from "./strategyPptx";
 import type { EngagementData } from "./types";
 
@@ -492,7 +493,9 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
   };
 
   return (
-    <Card>
+    <div className="space-y-6">
+      <MemoPanel engagement={engagement} engagementId={engagementId} />
+      <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Download className="size-5 text-primary" /> Export
@@ -740,6 +743,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
           </p>
         )}
       </CardContent>
-    </Card>
+      </Card>
+    </div>
   );
 }
