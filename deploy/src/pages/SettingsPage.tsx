@@ -822,7 +822,8 @@ export function SettingsPage() {
               id: "weekly_summary",
               label: t("settings.notifWeekly"),
               desc: t("settings.notifWeeklyDesc"),
-              defaultOn: false,
+              // Opt-out: reminders on unless explicitly disabled.
+              defaultOn: true,
             },
           ].map(notif => {
             const prefKey = `notif_${notif.id}`;
