@@ -1,6 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
 import { useState } from "react";
+import { useLanguage } from "@/i18n";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 import { Input } from "./ui/input";
@@ -37,6 +38,7 @@ function GoogleIcon() {
 }
 
 export function SignUp() {
+  const { t } = useLanguage();
   const { signIn } = useAuthActions();
   const [step, setStep] = useState<Step>("signUp");
   const [error, setError] = useState("");
@@ -52,7 +54,7 @@ export function SignUp() {
         window.location.href = result.redirect.toString();
       }
     } catch {
-      setError("Could not sign up with Google. Please try again.");
+      setError(t("public.googleSignUpError"));
       setGoogleLoading(false);
     }
   };
@@ -74,13 +76,15 @@ export function SignUp() {
             ) : (
               <GoogleIcon />
             )}
-            {googleLoading ? "Redirecting..." : "Continue with Google"}
+            {googleLoading
+              ? t("public.redirecting")
+              : t("public.continueGoogle")}
           </Button>
 
           <div className="relative my-4">
             <Separator />
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-3 text-xs text-muted-foreground">
-              or
+              {t("public.or")}
             </span>
           </div>
 
@@ -100,7 +104,7 @@ export function SignUp() {
                   setStep({ email });
                 }
               } catch {
-                setError("Could not create account. Please try again.");
+                setError(t("public.createAccountError"));
               } finally {
                 setLoading(false);
               }
@@ -108,31 +112,31 @@ export function SignUp() {
             className="space-y-4"
           >
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t("common.name")}</Label>
               <Input
                 id="name"
                 name="name"
                 type="text"
-                placeholder="Your name"
+                placeholder={t("public.namePlaceholder")}
                 autoComplete="name"
                 className="h-11"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("common.email")}</Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t("public.emailPlaceholder")}
                 autoComplete="email"
                 className="h-11"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("common.password")}</Label>
               <Input
                 id="password"
                 name="password"
@@ -144,7 +148,7 @@ export function SignUp() {
                 required
               />
               <p className="text-xs text-muted-foreground">
-                Must be at least 6 characters
+                {t("public.passwordHint")}
               </p>
             </div>
             <input name="flow" value="signUp" type="hidden" />
@@ -155,7 +159,9 @@ export function SignUp() {
             )}
             <Button type="submit" className="w-full h-11" disabled={loading}>
               {loading && <Loader2 className="size-4 animate-spin" />}
-              {loading ? "Creating account..." : "Create Account"}
+              {loading
+                ? t("public.creatingAccount")
+                : t("public.createAccountButton")}
             </Button>
           </form>
         </CardContent>
@@ -170,9 +176,9 @@ export function SignUp() {
           <div className="mx-auto size-12 rounded-full bg-primary flex items-center justify-center mb-4">
             <Mail className="size-6 text-primary-foreground" />
           </div>
-          <h2 className="font-semibold text-lg">Check your email</h2>
+          <h2 className="font-semibold text-lg">{t("public.checkEmail")}</h2>
           <p className="text-sm text-muted-foreground">
-            We sent a verification code to {step.email}
+            {t("public.verificationSent", { email: step.email })}
           </p>
         </div>
         <form
@@ -185,7 +191,7 @@ export function SignUp() {
             try {
               await signIn("password", formData);
             } catch {
-              setError("Invalid or expired code. Please try again.");
+              setError(t("public.invalidCodeError"));
             } finally {
               setLoading(false);
             }
@@ -193,12 +199,12 @@ export function SignUp() {
           className="space-y-4"
         >
           <div className="space-y-2">
-            <Label htmlFor="code">Verification Code</Label>
+            <Label htmlFor="code">{t("public.verificationCode")}</Label>
             <Input
               id="code"
               name="code"
               type="text"
-              placeholder="Enter code"
+              placeholder={t("public.enterCode")}
               autoComplete="one-time-code"
               className="h-11 text-center tracking-[0.5em] font-mono"
               required
@@ -213,7 +219,7 @@ export function SignUp() {
           )}
           <Button type="submit" className="w-full h-11" disabled={loading}>
             {loading && <Loader2 className="size-4 animate-spin" />}
-            {loading ? "Verifying..." : "Verify Email"}
+            {loading ? t("public.verifying") : t("public.verifyEmail")}
           </Button>
           <Button
             type="button"
@@ -222,7 +228,7 @@ export function SignUp() {
             onClick={() => setStep("signUp")}
           >
             <ArrowLeft className="size-4" />
-            Back to sign up
+            {t("public.backToSignUp")}
           </Button>
         </form>
       </CardContent>

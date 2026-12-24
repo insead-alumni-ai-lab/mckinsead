@@ -1,6 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
 import { useState } from "react";
+import { useLanguage } from "@/i18n";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 import { Input } from "./ui/input";
@@ -41,6 +42,7 @@ function GoogleIcon() {
 }
 
 export function SignIn() {
+  const { t } = useLanguage();
   const { signIn } = useAuthActions();
   const [step, setStep] = useState<Step>("signIn");
   const [error, setError] = useState("");
@@ -56,7 +58,7 @@ export function SignIn() {
         window.location.href = result.redirect.toString();
       }
     } catch {
-      setError("Could not sign in with Google. Please try again.");
+      setError(t("public.googleSignInError"));
       setGoogleLoading(false);
     }
   };
@@ -78,13 +80,15 @@ export function SignIn() {
             ) : (
               <GoogleIcon />
             )}
-            {googleLoading ? "Redirecting..." : "Continue with Google"}
+            {googleLoading
+              ? t("public.redirecting")
+              : t("public.continueGoogle")}
           </Button>
 
           <div className="relative my-4">
             <Separator />
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-3 text-xs text-muted-foreground">
-              or
+              {t("public.or")}
             </span>
           </div>
 
@@ -101,7 +105,7 @@ export function SignIn() {
               try {
                 await signIn(provider, formData);
               } catch {
-                setError("Invalid email or password");
+                setError(t("public.invalidCredentials"));
               } finally {
                 setLoading(false);
               }
@@ -109,12 +113,12 @@ export function SignIn() {
             className="space-y-4"
           >
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("common.email")}</Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t("public.emailPlaceholder")}
                 autoComplete="email"
                 className="h-11"
                 required
@@ -122,14 +126,14 @@ export function SignIn() {
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("common.password")}</Label>
                 <Button
                   type="button"
                   variant="link"
                   className="px-0 h-auto text-xs text-muted-foreground hover:text-primary"
                   onClick={() => setStep({ type: "forgot" })}
                 >
-                  Forgot password?
+                  {t("public.forgotPassword")}
                 </Button>
               </div>
               <Input
@@ -150,7 +154,7 @@ export function SignIn() {
             )}
             <Button type="submit" className="w-full h-11" disabled={loading}>
               {loading && <Loader2 className="size-4 animate-spin" />}
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? t("public.signingIn") : t("common.signIn")}
             </Button>
           </form>
         </CardContent>
@@ -163,9 +167,11 @@ export function SignIn() {
       <Card variant="elevated">
         <CardContent className="pt-6">
           <div className="text-center mb-6">
-            <h2 className="font-semibold text-lg">Reset Password</h2>
+            <h2 className="font-semibold text-lg">
+              {t("public.resetPassword")}
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Enter your email to receive a reset code
+              {t("public.resetPasswordDesc")}
             </p>
           </div>
           <form
@@ -180,7 +186,7 @@ export function SignIn() {
                 await signIn("password", formData);
                 setStep({ type: "reset-code", email });
               } catch {
-                setError("Could not send reset code. Please try again.");
+                setError(t("public.resetCodeError"));
               } finally {
                 setLoading(false);
               }
@@ -188,12 +194,12 @@ export function SignIn() {
             className="space-y-4"
           >
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("common.email")}</Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t("public.emailPlaceholder")}
                 defaultValue={step.email}
                 autoComplete="email"
                 className="h-11"
@@ -208,7 +214,7 @@ export function SignIn() {
             )}
             <Button type="submit" className="w-full h-11" disabled={loading}>
               {loading && <Loader2 className="size-4 animate-spin" />}
-              {loading ? "Sending..." : "Send Reset Code"}
+              {loading ? t("public.sending") : t("public.sendResetCode")}
             </Button>
             <Button
               type="button"
@@ -217,7 +223,7 @@ export function SignIn() {
               onClick={() => setStep("signIn")}
             >
               <ArrowLeft className="size-4" />
-              Back to sign in
+              {t("public.backToSignIn")}
             </Button>
           </form>
         </CardContent>
@@ -233,9 +239,9 @@ export function SignIn() {
             <div className="mx-auto size-12 rounded-full bg-primary flex items-center justify-center mb-4">
               <Mail className="size-6 text-primary-foreground" />
             </div>
-            <h2 className="font-semibold text-lg">Check your email</h2>
+            <h2 className="font-semibold text-lg">{t("public.checkEmail")}</h2>
             <p className="text-sm text-muted-foreground">
-              We sent a code to {step.email}
+              {t("public.resetCodeSent", { email: step.email })}
             </p>
           </div>
           <form
@@ -249,12 +255,12 @@ export function SignIn() {
             className="space-y-4"
           >
             <div className="space-y-2">
-              <Label htmlFor="code">Reset Code</Label>
+              <Label htmlFor="code">{t("public.resetCodeLabel")}</Label>
               <Input
                 id="code"
                 name="code"
                 type="text"
-                placeholder="Enter code"
+                placeholder={t("public.enterCode")}
                 autoComplete="one-time-code"
                 className="h-11 text-center tracking-[0.5em] font-mono"
                 required
@@ -266,7 +272,7 @@ export function SignIn() {
               </p>
             )}
             <Button type="submit" className="w-full h-11">
-              Continue
+              {t("common.continue")}
             </Button>
             <Button
               type="button"
@@ -274,7 +280,7 @@ export function SignIn() {
               className="w-full"
               onClick={() => setStep({ type: "forgot", email: step.email })}
             >
-              Resend code
+              {t("public.resendCode")}
             </Button>
           </form>
         </CardContent>
@@ -286,9 +292,11 @@ export function SignIn() {
     <Card variant="elevated">
       <CardContent className="pt-6">
         <div className="text-center mb-6">
-          <h2 className="font-semibold text-lg">Set New Password</h2>
+          <h2 className="font-semibold text-lg">
+            {t("public.setNewPassword")}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Choose a strong password
+            {t("public.chooseStrongPassword")}
           </p>
         </div>
         <form
@@ -301,7 +309,7 @@ export function SignIn() {
             try {
               await signIn("password", formData);
             } catch {
-              setError("Could not reset password. Code may be expired.");
+              setError(t("public.resetFailedError"));
               setStep({ type: "forgot", email: step.email });
             } finally {
               setLoading(false);
@@ -310,7 +318,7 @@ export function SignIn() {
           className="space-y-4"
         >
           <div className="space-y-2">
-            <Label htmlFor="newPassword">New Password</Label>
+            <Label htmlFor="newPassword">{t("public.newPassword")}</Label>
             <Input
               id="newPassword"
               name="newPassword"
@@ -332,7 +340,7 @@ export function SignIn() {
           )}
           <Button type="submit" className="w-full h-11" disabled={loading}>
             {loading && <Loader2 className="size-4 animate-spin" />}
-            {loading ? "Resetting..." : "Reset Password"}
+            {loading ? t("public.resetting") : t("public.resetPassword")}
           </Button>
           <Button
             type="button"
@@ -341,7 +349,7 @@ export function SignIn() {
             onClick={() => setStep("signIn")}
           >
             <ArrowLeft className="size-4" />
-            Cancel
+            {t("common.cancel")}
           </Button>
         </form>
       </CardContent>
