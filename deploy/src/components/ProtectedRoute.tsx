@@ -1,6 +1,8 @@
 import { useConvexAuth, useQuery } from "convex/react";
+import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useLanguage } from "@/i18n";
+import { safeNextPath, withNext } from "@/lib/returnPath";
 import { api } from "../../convex/_generated/api";
 import {
   Sidebar,
@@ -70,30 +72,55 @@ function AppSkeleton() {
 }
 
 export function ProtectedRoute() {
+  const { t } = useLanguage();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const location = useLocation();
+  const [timedOut, setTimedOut] = useState(false);
   const profile = useQuery(
     api.subscriptions.profile,
     isAuthenticated ? {} : "skip",
   );
 
-  if (isLoading) {
+  const bootLoading = isLoading || (isAuthenticated && profile === undefined);
+  useEffect(() => {
+    if (!bootLoading) {
+      setTimedOut(false);
+      return;
+    }
+    const timer = setTimeout(() => setTimedOut(true), 12000);
+    return () => clearTimeout(timer);
+  }, [bootLoading]);
+
+  if (bootLoading) {
+    if (timedOut) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+          <p className="max-w-md text-sm text-muted-foreground">
+            {t("common.loadingTimeout")}
+          </p>
+          <button
+            type="button"
+            className="rounded-lg bg-primary px-4 py-2 text-primary-foreground"
+            onClick={() => window.location.reload()}
+          >
+            {t("common.reload")}
+          </button>
+        </div>
+      );
+    }
     return <AppSkeleton />;
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  // Still loading profile — show skeleton
-  if (profile === undefined) {
-    return <AppSkeleton />;
+    const next = safeNextPath(location.pathname + location.search);
+    return <Navigate to={withNext("/login", next)} replace />;
   }
 
   // Redirect to onboarding if not completed (but don't redirect if already there)
   const isOnboardingRoute = location.pathname === "/onboarding";
   if (!profile?.onboardingComplete && !isOnboardingRoute) {
-    return <Navigate to="/onboarding" replace />;
+    const next = safeNextPath(location.pathname + location.search);
+    return <Navigate to={withNext("/onboarding", next)} replace />;
   }
 
   return <Outlet />;

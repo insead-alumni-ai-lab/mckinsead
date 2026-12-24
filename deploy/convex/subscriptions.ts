@@ -32,10 +32,12 @@ export const current = query({
   handler: async ctx => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
+    // .first(), not .unique(): legacy accounts may hold duplicate
+    // rows, and boot must not fail on them.
     const sub = await ctx.db
       .query("subscriptions")
       .withIndex("by_userId", q => q.eq("userId", userId))
-      .unique();
+      .first();
     return sub;
   },
 });
@@ -49,7 +51,7 @@ export const profile = query({
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_userId", q => q.eq("userId", userId))
-      .unique();
+      .first();
     return profile;
   },
 });

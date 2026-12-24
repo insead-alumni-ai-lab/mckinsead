@@ -9,7 +9,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { type EngagementRole, highestRole, normalizeEmail } from "./roles";
+import { candidateEmails, type EngagementRole, roleForEmails } from "./roles";
 
 export type { EngagementRole } from "./roles";
 
@@ -37,11 +37,8 @@ export async function getEngagementAccess(
     return { userId, engagement, role: "owner" };
   }
 
-  const user = await ctx.db.get(userId);
-  const email = normalizeEmail(
-    (user as Record<string, unknown> | null)?.email as string | undefined,
-  );
-  if (!email) return null;
+  const emails = await getUserEmails(ctx, userId);
+  if (emails.length === 0) return null;
 
   // Case-insensitive email match; if duplicate share rows exist
   // (legacy data), the highest-privilege active role wins.
@@ -49,14 +46,7 @@ export async function getEngagementAccess(
     .query("shares")
     .withIndex("by_engagementId", q => q.eq("engagementId", engagementId))
     .collect();
-  const role = highestRole(
-    shares
-      .filter(
-        share =>
-          share.active && normalizeEmail(share.sharedWithEmail) === email,
-      )
-      .map(share => share.role),
-  );
+  const role = roleForEmails(shares, emails);
   if (!role) return null;
 
   return { userId, engagement, role };
@@ -77,4 +67,29 @@ export async function requireEngagementAccess(
     throw new Error("Not authorized");
   }
   return access;
+}
+
+/**
+ * Emails that identify this user for share matching: the users-row
+ * email plus email-shaped auth account ids (legacy accounts may
+ * only have the latter).
+ */
+export async function getUserEmails(
+  ctx: QueryCtx | MutationCtx,
+  userId: Id<"users">,
+): Promise<string[]> {
+  const user = await ctx.db.get(userId);
+  const accounts = await ctx.db
+    .query("authAccounts")
+    .filter(q => q.eq(q.field("userId"), userId))
+    .collect();
+  return candidateEmails(
+    (user as Record<string, unknown> | null)?.email as string | undefined,
+    accounts.map(
+      account =>
+        (account as Record<string, unknown>).providerAccountId as
+          | string
+          | undefined,
+    ),
+  );
 }
