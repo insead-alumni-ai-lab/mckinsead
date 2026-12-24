@@ -21,7 +21,7 @@ import {
   User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +77,8 @@ export function SettingsPage() {
   const user = useQuery(api.auth.currentUser);
   const { theme, toggleTheme, switchable } = useTheme();
   const { signIn, signOut } = useAuthActions();
-  const deleteAccount = useMutation(api.users.deleteAccount);
+  const deleteAccount = useAction(api.users.deleteAccount);
+  const exportData = useQuery(api.users.exportMyData);
   const navigate = useNavigate();
 
   // AI config
@@ -374,6 +375,9 @@ export function SettingsPage() {
                     try {
                       const result = await createPortal();
                       if (result?.url) window.location.href = result.url;
+                      else notify.error(t("settings.portalError"));
+                    } catch {
+                      notify.error(t("settings.portalError"));
                     } finally {
                       setPortalLoading(false);
                     }
@@ -881,6 +885,50 @@ export function SettingsPage() {
             </div>
             <ChevronRight className="size-4 text-muted-foreground" />
           </button>
+          <button
+            onClick={() => {
+              if (!exportData) {
+                notify.error(t("settings.exportDataError"));
+                return;
+              }
+              const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+                type: "application/json",
+              });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "mckinsead-my-data.json";
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="w-full flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-muted/50 text-left"
+          >
+            <div>
+              <p className="font-medium text-sm">{t("settings.exportData")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("settings.exportDataDesc")}
+              </p>
+            </div>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </button>
+          <div className="flex flex-wrap gap-4 rounded-lg border p-4 text-sm">
+            <span className="font-medium">{t("settings.legal")}</span>
+            <Link to="/cgv" className="text-muted-foreground hover:underline">
+              {t("common.terms")}
+            </Link>
+            <Link
+              to="/confidentialite"
+              className="text-muted-foreground hover:underline"
+            >
+              {t("common.privacy")}
+            </Link>
+            <Link
+              to="/mentions-legales"
+              className="text-muted-foreground hover:underline"
+            >
+              {t("common.legalNotice")}
+            </Link>
+          </div>
           <button
             onClick={() => setDeleteAccountOpen(true)}
             className="w-full flex items-center justify-between rounded-lg border border-destructive/20 p-4 transition-colors hover:bg-destructive/5 text-left"

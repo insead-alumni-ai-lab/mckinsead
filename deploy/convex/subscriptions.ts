@@ -168,7 +168,7 @@ export const useSession = mutation({
       .unique();
 
     if (!sub) return { allowed: false, reason: "No subscription" };
-    if (sub.status !== "active")
+    if (sub.status !== "active" && sub.status !== "trialing")
       return { allowed: false, reason: "Subscription not active" };
     if (sub.sessionsUsed >= sub.sessionsLimit) {
       return { allowed: false, reason: "Session limit reached" };

@@ -6,3 +6,4 @@ export { LoginPage } from "./LoginPage";
 export { OnboardingPage } from "./OnboardingPage";
 export { SettingsPage } from "./SettingsPage";
 export { SignupPage } from "./SignupPage";
+export { LegalPage } from "./LegalPage";

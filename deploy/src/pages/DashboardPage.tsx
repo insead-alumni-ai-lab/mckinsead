@@ -21,7 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AppIcon, ICON } from "@/components/AppIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -121,6 +121,8 @@ const WORKFLOW_STEPS = [
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const checkoutResult = searchParams.get("checkout");
   const { t, lang, formatDate, formatNumber } = useLanguage();
   const stageLabels: Record<string, string> = {
     scoping: t("dashboard.stage.scoping"),
@@ -406,6 +408,16 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {checkoutResult === "success" && (
+        <div className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm">
+          {t("settings.checkoutSuccess")}
+        </div>
+      )}
+      {checkoutResult === "canceled" && (
+        <div className="rounded-lg border p-4 text-sm text-muted-foreground">
+          {t("settings.checkoutCanceled")}
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>

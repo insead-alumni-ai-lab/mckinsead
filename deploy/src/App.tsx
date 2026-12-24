@@ -12,6 +12,7 @@ import {
   DashboardPage,
   EngagementPage,
   LandingPage,
+  LegalPage,
   LoginPage,
   OnboardingPage,
   SettingsPage,
@@ -27,6 +28,18 @@ function App() {
           <Routes>
             <Route element={<PublicLayout />}>
               <Route path="/" element={<LandingPage />} />
+              <Route path="/terms" element={<LegalPage doc="terms" />} />
+              <Route path="/cgv" element={<LegalPage doc="terms" />} />
+              <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+              <Route
+                path="/confidentialite"
+                element={<LegalPage doc="privacy" />}
+              />
+              <Route path="/legal" element={<LegalPage doc="legal" />} />
+              <Route
+                path="/mentions-legales"
+                element={<LegalPage doc="legal" />}
+              />
               <Route element={<PublicOnlyRoute />}>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
