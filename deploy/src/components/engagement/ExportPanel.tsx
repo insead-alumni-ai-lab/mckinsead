@@ -10,7 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { FaIcon } from "@/components/FaIcon";
+import { AppIcon } from "@/components/AppIcon";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -193,10 +193,10 @@ export function ExportPanel({
     { bg: string; accent: string; text: string; lightBg: string }
   > = {
     navy: {
-      bg: "#1a237e",
-      accent: "#283593",
-      text: "#1a237e",
-      lightBg: "#e8eaf6",
+      bg: "#0c3b3c",
+      accent: "#a9823f",
+      text: "#0c3b3c",
+      lightBg: "#e9efec",
     },
     minimal: {
       bg: "#212121",
@@ -719,43 +719,43 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 id: "pdf",
                 label: "PDF Report",
                 desc: "Print-ready strategy report",
-                icon: "fa-solid fa-file-pdf",
+                icon: "filePdf",
               },
               {
                 id: "html",
                 label: "HTML Report",
                 desc: "Browser-based, shareable",
-                icon: "fa-solid fa-globe",
+                icon: "fileGlobe",
               },
               {
                 id: "pptx",
                 label: "PowerPoint (.pptx)",
                 desc: "Editable presentation deck",
-                icon: "fa-solid fa-file-powerpoint",
+                icon: "filePowerpoint",
               },
               {
                 id: "marp",
                 label: "Marp Markdown (.md)",
                 desc: "Lightweight slides: Markdown + Mermaid + CSS",
-                icon: "fa-solid fa-file-lines",
+                icon: "fileLines",
               },
               {
                 id: "slides-html",
                 label: "Slides HTML",
                 desc: "Self-contained deck, diagrams rendered",
-                icon: "fa-solid fa-display",
+                icon: "fileDisplay",
               },
               {
                 id: "slides-pdf",
                 label: "Slides PDF",
                 desc: "Print stylesheet, one 16:9 slide per page",
-                icon: "fa-solid fa-file-pdf",
+                icon: "filePdf",
               },
               {
                 id: "json",
                 label: "Structured JSON",
                 desc: "Slide and framework data",
-                icon: "fa-solid fa-code",
+                icon: "fileCode",
               },
             ].map(f => (
               <button
@@ -764,7 +764,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 className={`border rounded-lg p-4 text-left transition-colors ${format === f.id ? "border border-primary bg-primary/5" : "hover:bg-muted/50"}`}
               >
                 <div className="text-2xl mb-2">
-                  <FaIcon icon={f.icon} />
+                  <AppIcon icon={f.icon} />
                 </div>
                 <h4 className="font-semibold text-sm">{f.label}</h4>
                 <p className="text-xs text-muted-foreground">{f.desc}</p>
@@ -792,7 +792,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="navy">Navy (Classic McKinsey)</SelectItem>
+                <SelectItem value="navy">Cabinet (petrol & brass)</SelectItem>
                 <SelectItem value="minimal">Minimal</SelectItem>
                 <SelectItem value="dark">Dark</SelectItem>
               </SelectContent>
@@ -877,7 +877,7 @@ ${scqaSection}${fwSections}${synthesisSection}${communicationSection}
 
           {completedFrameworks.length === 0 && (
             <p className="text-xs text-warning text-center">
-              ⚠️ No framework data generated yet. Go to the Diagnose stage and
+              No framework data generated yet. Go to the Diagnose stage and
               generate analyses first.
             </p>
           )}
