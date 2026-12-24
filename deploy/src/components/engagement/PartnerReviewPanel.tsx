@@ -43,14 +43,14 @@ const unlines = (text: string) =>
     .filter(Boolean);
 
 const VERDICT_STYLE = {
-  ready: "border-green-600/40 bg-green-600/5 text-green-700",
-  ready_with_fixes: "border-amber-600/40 bg-amber-600/5 text-amber-700",
-  not_ready: "border-destructive/40 bg-destructive/5 text-destructive",
+  ready: "border border-success/40 bg-success/5 text-success",
+  ready_with_fixes: "border border-warning/40 bg-warning/5 text-warning",
+  not_ready: "border border-destructive/40 bg-destructive/5 text-destructive",
 } as const;
 
 const IMPACT_STYLE = {
   high: "bg-destructive/10 text-destructive",
-  medium: "bg-amber-600/10 text-amber-700",
+  medium: "bg-warning/10 text-warning",
   low: "bg-muted text-muted-foreground",
 } as const;
 
@@ -178,10 +178,10 @@ export function PartnerReviewPanel({
       </CardHeader>
       <CardContent className="space-y-4">
         {!hasRecommendation && !review && (
-          <p className="text-sm text-amber-600">{L.needWork}</p>
+          <p className="text-sm text-warning">{L.needWork}</p>
         )}
         {review && stale && (
-          <p className="flex items-center gap-2 rounded-lg border border-amber-600/40 bg-amber-600/5 p-3 text-sm text-amber-700">
+          <p className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-warning">
             <AlertTriangle className="size-4 shrink-0" /> {L.stale}
           </p>
         )}
@@ -293,7 +293,7 @@ export function PartnerReviewPanel({
                       </span>
                     </span>
                     {fix.status === "applied" && (
-                      <span className="mt-1 block text-green-700">
+                      <span className="mt-1 block text-success">
                         {L.applied}
                       </span>
                     )}
