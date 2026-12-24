@@ -15,6 +15,11 @@ export const engagement = {
     "engagement.framework.rootCause": "Root Cause",
     "engagement.autopilot": "Autopilot",
     "engagement.page.loading": "Loading engagement",
+    "engagement.page.noAccessTitle": "You don't have access to this engagement",
+    "engagement.page.noAccessBody":
+      "This engagement is not shared with the account you are signed in with ({email}). If you were invited, sign in with the exact email address the invitation was sent to, or ask the owner to invite this address.",
+    "engagement.page.noAccessUnknownEmail": "unknown email",
+    "engagement.page.switchAccount": "Sign out and switch account",
     "engagement.page.backToDashboard": "Back to dashboard",
     "engagement.page.sharedRole": "Shared · {role}",
     "engagement.page.versions": "Versions",
@@ -474,6 +479,11 @@ export const engagement = {
     "engagement.framework.rootCause": "Cause racine",
     "engagement.autopilot": "Pilote automatique",
     "engagement.page.loading": "Chargement de la mission",
+    "engagement.page.noAccessTitle": "Vous n'avez pas accès à cette mission",
+    "engagement.page.noAccessBody":
+      "Cette mission n'est pas partagée avec le compte connecté ({email}). Si vous avez été invité, connectez-vous avec l'adresse e-mail exacte de l'invitation, ou demandez au propriétaire d'inviter cette adresse.",
+    "engagement.page.noAccessUnknownEmail": "e-mail inconnu",
+    "engagement.page.switchAccount": "Se déconnecter et changer de compte",
     "engagement.page.backToDashboard": "Retour au tableau de bord",
     "engagement.page.sharedRole": "Partagé · {role}",
     "engagement.page.versions": "Versions",
