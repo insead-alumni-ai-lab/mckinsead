@@ -148,6 +148,15 @@ const schema = defineSchema({
     token: v.string(),
     active: v.boolean(),
     createdAt: v.number(),
+    // Invite email delivery (sprint 22); absent = never attempted.
+    inviteEmailStatus: v.optional(
+      v.union(
+        v.literal("sent"),
+        v.literal("failed"),
+        v.literal("not_configured"),
+      ),
+    ),
+    inviteEmailAt: v.optional(v.number()),
   })
     .index("by_engagementId", ["engagementId"])
     .index("by_sharedWithEmail", ["sharedWithEmail"])
@@ -197,6 +206,17 @@ const schema = defineSchema({
     .index("by_timestamp", ["timestamp"])
     .index("by_userId", ["userId"])
     .index("by_event_timestamp", ["event", "timestamp"]),
+
+  // Reminder dedupe (sprint 22): max one reminder email per
+  // engagement per UTC day. No content stored.
+  emailReminders: defineTable({
+    engagementId: v.id("engagements"),
+    userId: v.id("users"),
+    day: v.string(), // YYYY-MM-DD (UTC)
+    sentAt: v.number(),
+  })
+    .index("by_engagementId_day", ["engagementId", "day"])
+    .index("by_userId", ["userId"]),
 
   chatMessages: defineTable({
     engagementId: v.id("engagements"),
