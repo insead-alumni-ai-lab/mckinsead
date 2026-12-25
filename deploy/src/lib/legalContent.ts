@@ -1,5 +1,6 @@
 // Legal pages content (sprint 23), FR/EN. Company details completed
-// by Lu on 24 December 2026 (Hotep Conseil). Have the texts reviewed
+// by Lu on 24 December 2026, re-confirmed 25 December 2026
+// (Hotep Conseil, SARL unipersonnelle). Have the texts reviewed
 // before commercial launch. Wording matches the actual product:
 // free trial of 3 engagements, Founder €49/month, cloud AI or BYOK,
 // Stripe billing, Resend email, Tavily web research on request.
@@ -30,7 +31,7 @@ export const LEGAL_CONTENT: Record<
   fr: {
     terms: {
       title: "Conditions générales d'utilisation et de vente",
-      updated: "Dernière mise à jour : 24 décembre 2026",
+      updated: "Dernière mise à jour : 25 décembre 2026",
       intro:
         "Les présentes conditions régissent l'utilisation de mckinsead, un outil d'aide à la décision stratégique assisté par intelligence artificielle, édité par " +
         COMPANY_FR +
@@ -84,7 +85,7 @@ export const LEGAL_CONTENT: Record<
     },
     privacy: {
       title: "Politique de confidentialité",
-      updated: "Dernière mise à jour : 24 décembre 2026",
+      updated: "Dernière mise à jour : 25 décembre 2026",
       intro:
         "Responsable du traitement : " +
         COMPANY_FR +
@@ -129,7 +130,7 @@ export const LEGAL_CONTENT: Record<
     },
     legal: {
       title: "Mentions légales",
-      updated: "Dernière mise à jour : 24 décembre 2026",
+      updated: "Dernière mise à jour : 25 décembre 2026",
       intro: "Informations légales du site mckinsead.com.",
       sections: [
         {
@@ -158,7 +159,7 @@ export const LEGAL_CONTENT: Record<
   en: {
     terms: {
       title: "Terms of Use and Sale",
-      updated: "Last updated: 24 December 2026",
+      updated: "Last updated: 25 December 2026",
       intro:
         "These terms govern your use of mckinsead, an AI-assisted strategic decision tool, published by " +
         COMPANY_EN +
@@ -212,7 +213,7 @@ export const LEGAL_CONTENT: Record<
     },
     privacy: {
       title: "Privacy Policy",
-      updated: "Last updated: 24 December 2026",
+      updated: "Last updated: 25 December 2026",
       intro:
         "Data controller: " +
         COMPANY_EN +
@@ -257,7 +258,7 @@ export const LEGAL_CONTENT: Record<
     },
     legal: {
       title: "Legal Notice",
-      updated: "Last updated: 24 December 2026",
+      updated: "Last updated: 25 December 2026",
       intro: "Legal information for mckinsead.com.",
       sections: [
         {
