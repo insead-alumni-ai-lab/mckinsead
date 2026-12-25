@@ -62,6 +62,12 @@ test("legal pages FR/EN with completed company info and real pricing", () => {
   assert.match(legal, /Vercel Inc\., 440 N Barranca Ave #4133, Covina, CA 91723/);
   assert.match(legal, /Convex, Inc\., 444 DeHaro Street, Suite 218, San Francisco, CA 94107/);
   assert.match(legal, /info@mckinsead\.com/);
+  assert.match(legal, /single-member SARL \(EURL\)/);
+  assert.match(legal, /Directeur de la publication : Yawo Kpotufe/);
+  assert.match(legal, /Publication director: Yawo Kpotufe/);
+  // Regression guard (25 Dec 2026): an earlier live legal notice showed a
+  // wrong company set; none of those values may come back.
+  assert.doesNotMatch(legal, /Sissoko|FR04850610833|Sèvres|21 avenue de l'Europe|Hotep Conseil, SAS/);
   for (const route of ["/cgv", "/confidentialite", "/mentions-legales", "/terms", "/privacy", "/legal"]) {
     assert.match(app, new RegExp(`path="${route}"`));
   }
