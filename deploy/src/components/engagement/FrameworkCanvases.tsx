@@ -36,6 +36,17 @@ import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { visualForFramework } from "./chartData";
+import {
+  normalizeAnsoffCells,
+  normalizeBcgProducts,
+  normalizeCategoryData,
+  normalizeForces,
+  normalizeRootCause,
+  normalizeSipocRows,
+  normalizeValueChain,
+  PESTEL_KEYS,
+  SWOT_KEYS,
+} from "./frameworkData";
 import { FrameworkVisual } from "./FrameworkVisual";
 import type { FrameworkProps } from "./types";
 
@@ -230,7 +241,12 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.strengths) setItems(parsed);
+        // Drop extra AI fields (citations/estimates) — rendering them as
+        // quadrants crashed production (colors[quadrant].bg on "citations").
+        const normalized = normalizeCategoryData(parsed, SWOT_KEYS);
+        if (Object.values(normalized).some(arr => arr.length > 0)) {
+          setItems(normalized);
+        }
       } catch {
         /* ignore parse errors */
       }
@@ -261,14 +277,14 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
   };
 
   const addItem = (quadrant: string) => {
-    const next = { ...items, [quadrant]: [...items[quadrant], ""] };
+    const next = { ...items, [quadrant]: [...(items[quadrant] ?? []), ""] };
     setItems(next);
   };
 
   const removeItem = (quadrant: string, index: number) => {
     const next = {
       ...items,
-      [quadrant]: items[quadrant].filter((_, i) => i !== index),
+      [quadrant]: (items[quadrant] ?? []).filter((_, i) => i !== index),
     };
     setItems(next);
     saveFramework({
@@ -281,7 +297,7 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
 
   const updateItem = (quadrant: string, index: number, value: string) => {
     const next = { ...items };
-    next[quadrant] = [...items[quadrant]];
+    next[quadrant] = [...(items[quadrant] ?? [])];
     next[quadrant][index] = value;
     setItems(next);
   };
@@ -331,11 +347,11 @@ export function SwotCanvas({ engagementId, data }: FrameworkProps) {
             {Object.entries(items).map(([quadrant, entries]) => (
               <div
                 key={quadrant}
-                className={`rounded-lg border p-4 ${colors[quadrant].bg} ${colors[quadrant].border}`}
+                className={`rounded-lg border p-4 ${(colors[quadrant] ?? colors.strengths).bg} ${(colors[quadrant] ?? colors.strengths).border}`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-sm capitalize flex items-center gap-2">
-                    <AppIcon icon={colors[quadrant].icon} className="text-xs" />{" "}
+                    <AppIcon icon={(colors[quadrant] ?? colors.strengths).icon} className="text-xs" />{" "}
                     {t(
                       quadrant === "strengths"
                         ? "engagement.framework.strengths"
@@ -455,7 +471,10 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.political) setPestelData(parsed);
+        const normalized = normalizeCategoryData(parsed, PESTEL_KEYS);
+        if (Object.values(normalized).some(arr => arr.length > 0)) {
+          setPestelData(normalized);
+        }
       } catch {
         /* ignore */
       }
@@ -463,7 +482,7 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
   }, [data?.data, data?.status]);
 
   const updateItem = (catId: string, index: number, value: string) => {
-    const next = { ...pestelData, [catId]: [...pestelData[catId]] };
+    const next = { ...pestelData, [catId]: [...(pestelData[catId] ?? [])] };
     next[catId][index] = value;
     setPestelData(next);
   };
@@ -536,7 +555,7 @@ export function PestelCanvas({ engagementId, data }: FrameworkProps) {
                         onClick={() => {
                           const next = {
                             ...pestelData,
-                            [cat.id]: pestelData[cat.id].filter(
+                            [cat.id]: (pestelData[cat.id] ?? []).filter(
                               (_, j) => j !== ii,
                             ),
                           };
@@ -598,7 +617,8 @@ export function Porter5Canvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.forces) setForces(parsed.forces);
+        const normalized = normalizeForces(parsed);
+        if (normalized.length > 0) setForces(normalized);
       } catch {
         /* ignore */
       }
@@ -774,7 +794,8 @@ export function BcgCanvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.products) setProducts(parsed.products);
+        const normalized = normalizeBcgProducts(parsed);
+        if (normalized.length > 0) setProducts(normalized);
       } catch {
         /* ignore */
       }
@@ -985,7 +1006,8 @@ export function AnsoffCanvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.cells) setCells(parsed.cells);
+        const normalized = normalizeAnsoffCells(parsed);
+        if (normalized.length > 0) setCells(normalized);
       } catch {
         /* ignore */
       }
@@ -1112,7 +1134,8 @@ export function SipocCanvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.rows) setRows(parsed.rows);
+        const normalized = normalizeSipocRows(parsed);
+        if (normalized.length > 0) setRows(normalized);
       } catch {
         /* ignore */
       }
@@ -1279,8 +1302,9 @@ export function ValueChainCanvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.primary) setPrimary(parsed.primary);
-        if (parsed.support) setSupport(parsed.support);
+        const normalized = normalizeValueChain(parsed);
+        if (normalized.primary.length > 0) setPrimary(normalized.primary);
+        if (normalized.support.length > 0) setSupport(normalized.support);
       } catch {
         /* ignore */
       }
@@ -1411,9 +1435,10 @@ export function RootCauseCanvas({ engagementId, data }: FrameworkProps) {
     if (data?.status === "done" && data.data !== "{}") {
       try {
         const parsed = JSON.parse(data.data);
-        if (parsed.problem) setProblem(parsed.problem);
-        if (parsed.whys) setWhys(parsed.whys);
-        if (parsed.ishikawa) setIshikawa(parsed.ishikawa);
+        const normalized = normalizeRootCause(parsed);
+        if (normalized.problem) setProblem(normalized.problem);
+        if (normalized.whys.length > 0) setWhys(normalized.whys);
+        if (normalized.ishikawa.length > 0) setIshikawa(normalized.ishikawa);
       } catch {
         /* ignore */
       }

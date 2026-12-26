@@ -979,7 +979,7 @@ export function AutopilotPanel({
         {step === "partner-review" &&
           (() => {
             const review = reviewData?.review;
-            const L = REVIEW_LABELS[review?.language ?? "en"];
+            const L = REVIEW_LABELS[review?.language ?? "en"] ?? REVIEW_LABELS.en;
             const ack = () => {
               setPartnerReviewAck(true);
               void setState({

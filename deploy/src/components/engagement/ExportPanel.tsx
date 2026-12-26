@@ -34,6 +34,7 @@ import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ActionPlanPanel } from "./ActionPlanPanel";
+import { normalizeCategoryData, PESTEL_KEYS } from "./frameworkData";
 import { buildVisuals } from "./chartData";
 import { lintDeck, lintSummary } from "./deckLint";
 import { MarpPreview, renderMermaidDiagrams } from "./MarpPreview";
@@ -221,7 +222,7 @@ export function ExportPanel({
     setExporting(true);
     setExportError("");
     try {
-      const th = themeColors[theme];
+      const th = themeColors[theme] ?? themeColors.navy;
       const now = formatDate(Date.now(), {
         year: "numeric",
         month: "long",
@@ -259,7 +260,8 @@ export function ExportPanel({
                 .join("") +
               `</div>`;
           } else if (fw.framework === "pestel") {
-            const d = parsed as Record<string, string[]>;
+            // Drop citations/estimates and other extra AI fields.
+            const d = normalizeCategoryData(parsed, PESTEL_KEYS);
             const pestelLabels: Record<string, string> = {
               political: t("panels.pestelPolitical"),
               economic: t("panels.pestelEconomic"),
@@ -271,7 +273,7 @@ export function ExportPanel({
             content = Object.entries(d)
               .map(
                 ([k, items]) =>
-                  `<div style="margin-bottom:8px"><span style="display:inline-block;background:${th.bg};color:white;padding:2px 8px;border border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;margin-bottom:4px">${escapeHtml(pestelLabels[k.toLowerCase()] ?? k)}</span><ul style="margin:4px 0 0;padding-left:18px;font-size:11px">${(items as string[]).map((i: string) => `<li style="margin-bottom:2px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
+                  `<div style="margin-bottom:8px"><span style="display:inline-block;background:${th.bg};color:white;padding:2px 8px;border border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase;margin-bottom:4px">${escapeHtml(pestelLabels[k.toLowerCase()] ?? k)}</span><ul style="margin:4px 0 0;padding-left:18px;font-size:11px">${items.map((i: string) => `<li style="margin-bottom:2px">${escapeHtml(i)}</li>`).join("")}</ul></div>`,
               )
               .join("");
           } else if (fw.framework === "porter5") {
