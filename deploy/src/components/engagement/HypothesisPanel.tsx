@@ -33,6 +33,7 @@ import { notify } from "@/lib/toast";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { visualForHypotheses } from "./chartData";
+import { normalizeHypotheses } from "./frameworkData";
 import { FrameworkVisual } from "./FrameworkVisual";
 import { type EngagementData, parseApprovedGates } from "./types";
 
@@ -64,7 +65,10 @@ export function HypothesisPanel({
   const saved: Hypothesis[] | null = engagement.hypothesisData
     ? (() => {
         try {
-          return JSON.parse(engagement.hypothesisData!);
+          const normalized = normalizeHypotheses(
+            JSON.parse(engagement.hypothesisData!),
+          );
+          return normalized.length > 0 ? normalized : null;
         } catch {
           return null;
         }
@@ -113,7 +117,7 @@ export function HypothesisPanel({
     try {
       const result = await generateHypothesisTree({ engagementId });
       if (result.success && result.hypotheses) {
-        setHypotheses(result.hypotheses);
+        setHypotheses(normalizeHypotheses(result.hypotheses));
       } else {
         notify.error(t("common.toast.generateFailed"));
       }
@@ -201,13 +205,13 @@ export function HypothesisPanel({
 
   // MECE analysis
   const totalNodes = hypotheses.reduce(
-    (sum, h) => sum + 1 + h.children.length,
+    (sum, h) => sum + 1 + (h.children ?? []).length,
     0,
   );
   const testedNodes = hypotheses.reduce((sum, h) => {
     const parentTested =
       h.status === "confirmed" || h.status === "rejected" ? 1 : 0;
-    const childTested = h.children.filter(
+    const childTested = (h.children ?? []).filter(
       c => c.status === "confirmed" || c.status === "rejected",
     ).length;
     return sum + parentTested + childTested;
@@ -221,7 +225,7 @@ export function HypothesisPanel({
       .map((h, i) => ({
         ...h,
         id: `H${i + 1}`,
-        children: h.children.map((c, ci) => ({
+        children: (h.children ?? []).map((c, ci) => ({
           ...c,
           id: `H${i + 1}.${ci + 1}`,
         })),
@@ -335,9 +339,9 @@ export function HypothesisPanel({
                           : "bg-slate-300 dark:bg-slate-600"
                   }`}
                   style={{ flex: 1 }}
-                  title={`${h.id}: ${statusConfig[h.status].label}`}
+                  title={`${h.id}: ${(statusConfig[h.status] ?? statusConfig.open).label}`}
                 />
-                {h.children.map((c, ci) => (
+                {(h.children ?? []).map((c, ci) => (
                   <div
                     key={`${hi}-${ci}`}
                     className={`rounded-full transition-all ${
@@ -350,7 +354,7 @@ export function HypothesisPanel({
                             : "bg-slate-300 dark:bg-slate-600"
                     }`}
                     style={{ flex: 0.6 }}
-                    title={`${c.id}: ${statusConfig[c.status].label}`}
+                    title={`${c.id}: ${(statusConfig[c.status] ?? statusConfig.open).label}`}
                   />
                 ))}
               </React.Fragment>
@@ -401,7 +405,7 @@ export function HypothesisPanel({
               className={`grid gap-4 ${hypotheses.length === 1 ? "grid-cols-1 max-w-md mx-auto" : hypotheses.length === 2 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"}`}
             >
               {hypotheses.map((h, hi) => {
-                const st = statusConfig[h.status];
+                const st = statusConfig[h.status] ?? statusConfig.open;
                 return (
                   <div key={h.id} className="flex flex-col items-center">
                     {/* Vertical connector from top bar */}
@@ -510,11 +514,11 @@ export function HypothesisPanel({
                         />
                       </div>
                       {/* Children */}
-                      {h.children.length > 0 && (
+                      {(h.children ?? []).length > 0 && (
                         <div className="mt-3 space-y-2">
                           <div className="w-px h-3 bg-border mx-auto" />
-                          {h.children.map((child, ci) => {
-                            const cst = statusConfig[child.status];
+                          {(h.children ?? []).map((child, ci) => {
+                            const cst = statusConfig[child.status] ?? statusConfig.open;
                             return (
                               <div
                                 key={child.id}
@@ -603,7 +607,7 @@ export function HypothesisPanel({
                         className="mt-2 text-xs gap-1 h-6 w-full"
                         onClick={() => {
                           const next = [...hypotheses];
-                          const childId = `${h.id}.${h.children.length + 1}`;
+                          const childId = `${h.id}.${(h.children ?? []).length + 1}`;
                           next[hi] = {
                             ...next[hi],
                             children: [
@@ -627,7 +631,7 @@ export function HypothesisPanel({
           /* List View (compact) */
           <div className="space-y-2">
             {hypotheses.map((h, hi) => {
-              const st = statusConfig[h.status];
+              const st = statusConfig[h.status] ?? statusConfig.open;
               return (
                 <div
                   key={h.id}
@@ -679,12 +683,12 @@ export function HypothesisPanel({
                     placeholder={t("engagement.hypothesis.enterPlaceholder")}
                     className="mb-2"
                   />
-                  {h.children.length > 0 && (
+                  {(h.children ?? []).length > 0 && (
                     <div className="ml-6 border border-l-2 border border-muted pl-3 space-y-1.5">
-                      {h.children.map((child, ci) => (
+                      {(h.children ?? []).map((child, ci) => (
                         <div key={child.id} className="flex items-center gap-2">
                           <span
-                            className={`size-2 rounded-full ${statusConfig[child.status].dot}`}
+                            className={`size-2 rounded-full ${(statusConfig[child.status] ?? statusConfig.open).dot}`}
                           />
                           <span className="font-mono text-xs">{child.id}</span>
                           <Input
@@ -760,7 +764,7 @@ export function HypothesisPanel({
                         children: [
                           ...next[hi].children,
                           {
-                            id: `${h.id}.${h.children.length + 1}`,
+                            id: `${h.id}.${(h.children ?? []).length + 1}`,
                             text: "",
                             status: "open",
                           },

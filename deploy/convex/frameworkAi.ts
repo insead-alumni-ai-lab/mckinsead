@@ -458,6 +458,32 @@ export const generateAll = action({
 });
 
 /** Generate an MECE hypothesis tree from scoping and completed framework data. */
+const HYPOTHESIS_STATUS_ALIASES: Record<string, string> = {
+  open: "open",
+  pending: "open",
+  untested: "open",
+  testing: "testing",
+  "in progress": "testing",
+  in_progress: "testing",
+  confirmed: "confirmed",
+  validated: "confirmed",
+  proven: "confirmed",
+  rejected: "rejected",
+  refuted: "rejected",
+  disproven: "rejected",
+};
+
+function normalizeHypothesisStatus(value: unknown): string {
+  if (typeof value !== "string") return "open";
+  return HYPOTHESIS_STATUS_ALIASES[value.trim().toLowerCase()] ?? "open";
+}
+
+function normalizePriorityValue(value: unknown): string {
+  if (typeof value !== "string") return "medium";
+  const lowered = value.trim().toLowerCase();
+  return ["high", "medium", "low"].includes(lowered) ? lowered : "medium";
+}
+
 export const generateHypothesisTree = action({
   args: {
     engagementId: v.id("engagements"),
@@ -569,16 +595,9 @@ Status must be open, testing, confirmed, or rejected. Priority must be high, med
       const hypotheses = parsed.map((item, index) => {
         const root = item as Record<string, unknown>;
         const children = Array.isArray(root.children) ? root.children : [];
-        const status =
-          typeof root.status === "string" &&
-          ["open", "testing", "confirmed", "rejected"].includes(root.status)
-            ? root.status
-            : "open";
-        const priority =
-          typeof root.priority === "string" &&
-          ["high", "medium", "low"].includes(root.priority)
-            ? root.priority
-            : "medium";
+        // Normalise case-insensitively: models emit "Open"/"VALIDATED" etc.
+        const status = normalizeHypothesisStatus(root.status);
+        const priority = normalizePriorityValue(root.priority);
         return {
           id: `H${index + 1}`,
           text: typeof root.text === "string" ? root.text : "",
@@ -589,16 +608,8 @@ Status must be open, testing, confirmed, or rejected. Priority must be high, med
           priority,
           children: children.map((child, childIndex) => {
             const sub = child as Record<string, unknown>;
-            const childStatus =
-              typeof sub.status === "string" &&
-              ["open", "testing", "confirmed", "rejected"].includes(sub.status)
-                ? sub.status
-                : "open";
-            const childPriority =
-              typeof sub.priority === "string" &&
-              ["high", "medium", "low"].includes(sub.priority)
-                ? sub.priority
-                : "medium";
+            const childStatus = normalizeHypothesisStatus(sub.status);
+            const childPriority = normalizePriorityValue(sub.priority);
             return {
               id: `H${index + 1}.${childIndex + 1}`,
               text: typeof sub.text === "string" ? sub.text : "",

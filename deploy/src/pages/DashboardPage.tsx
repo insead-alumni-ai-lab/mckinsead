@@ -1683,7 +1683,7 @@ export function DashboardPage() {
                           </span>
                           <div className="flex-1 bg-muted rounded-full h-2.5">
                             <div
-                              className={`${colors[stage]} rounded-full h-2.5 transition-all`}
+                              className={`${colors[stage] ?? "bg-muted"} rounded-full h-2.5 transition-all`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>

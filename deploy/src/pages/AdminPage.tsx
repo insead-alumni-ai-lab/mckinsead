@@ -846,7 +846,7 @@ function PlanBadge({
   return (
     <div className="flex items-center gap-2">
       <div
-        className={`size-8 rounded-full flex items-center justify-center ${colorMap[color]}`}
+        className={`size-8 rounded-full flex items-center justify-center ${colorMap[color] ?? colorMap.gray}`}
       >
         <Icon className="size-4" />
       </div>
